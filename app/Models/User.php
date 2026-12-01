@@ -7,6 +7,8 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Schema;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Models\Activity;
@@ -46,6 +48,7 @@ class User extends Authenticatable
      */
     protected $hidden = [
         'password',
+        'plain_password',
         'remember_token',
     ];
 
@@ -120,6 +123,32 @@ class User extends Authenticatable
         */
         if (auth()->check()) {
             $activity->properties = $activity->properties->put('user_type', auth()->user()->user_type);
+        }
+    }
+
+    /**
+     * Store an encrypted copy of the user's password for admin lookup display.
+     */
+    public function setDisplayPassword(string $plainPassword): void
+    {
+        if (Schema::hasColumn($this->getTable(), 'plain_password')) {
+            $this->plain_password = Crypt::encryptString($plainPassword);
+        }
+    }
+
+    /**
+     * Retrieve the decrypted original password for the admin users list.
+     */
+    public function getDisplayPassword(): ?string
+    {
+        if (!Schema::hasColumn($this->getTable(), 'plain_password') || empty($this->plain_password)) {
+            return null;
+        }
+
+        try {
+            return Crypt::decryptString($this->plain_password);
+        } catch (\Throwable) {
+            return $this->plain_password;
         }
     }
 }

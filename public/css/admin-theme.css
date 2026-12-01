@@ -1844,13 +1844,18 @@ html.dark .card .form-select option {
    ============================================================ */
 .swal2-container {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+  pointer-events: none !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
 }
 
 .swal2-container.swal2-backdrop-show {
-  background: rgba(45, 55, 72, 0.45) !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
 }
 
 .admin-swal-popup {
+  pointer-events: auto !important;
   width: 26rem !important;
   max-width: calc(100vw - 2rem) !important;
   padding: 1.75rem 1.5rem 1.25rem !important;
@@ -2035,7 +2040,8 @@ html.dark .card .form-select option {
 
 /* Dark mode modal */
 html.dark .swal2-container.swal2-backdrop-show {
-  background: rgba(12, 14, 18, 0.65) !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
 }
 
 html.dark .admin-swal-popup {
@@ -2153,4 +2159,74 @@ html.dark .admin-log-modal .text-indigo-700 { color: #a5b4fc !important; }
 html.dark .admin-log-modal-footer {
   background: var(--admin-navbar-bg);
   border-color: var(--admin-border);
+}
+
+/* ============================================================
+   RESPONSIVE ADJUSTMENTS FOR FORMS, LAYOUT & ACTIONS
+   ============================================================ */
+.admin-form-card .form-control,
+.admin-form-card .form-select,
+.admin-form-control {
+  width: 100%;
+  max-width: 100%;
+}
+
+@media (max-width: 640px) {
+  .main-wrapper .page-wrapper .page-content,
+  .main-wrapper.standalone-layout .page-wrapper .page-content,
+  .app-page-content {
+    padding: 8px !important;
+  }
+
+  .app-workspace-canvas {
+    padding: 10px !important;
+    min-height: calc(100vh - 140px) !important;
+  }
+
+  .aftab-tabs-bar {
+    padding-left: 8px !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .aftab-ribbon-bar {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    min-height: 64px;
+  }
+
+  .admin-form-card .card-body,
+  .admin-detail-card .card-body {
+    padding: 1rem !important;
+  }
+
+  .admin-form-actions {
+    flex-wrap: wrap !important;
+    justify-content: stretch !important;
+  }
+
+  .admin-form-actions .admin-btn {
+    flex: 1 1 auto !important;
+    justify-content: center !important;
+  }
+
+  .admin-section-heading {
+    padding: 0.75rem 0.875rem;
+  }
+
+  .admin-permission-card .card-header {
+    padding: 0.75rem 0.875rem !important;
+    gap: 0.5rem;
+  }
+
+  .admin-swal-actions {
+    flex-wrap: wrap !important;
+  }
+
+  .admin-swal-popup .swal2-confirm,
+  .admin-swal-popup .swal2-cancel,
+  .admin-swal-btn {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
 }

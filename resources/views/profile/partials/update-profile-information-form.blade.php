@@ -56,9 +56,9 @@
             </div>
         </div>
 
-        <div class="pt-3 flex items-center justify-between gap-3">
+        <div class="pt-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <p class="text-xs text-slate-400">Changes are saved to your account immediately.</p>
-            <button type="submit" class="admin-btn admin-btn-primary">
+            <button type="submit" class="admin-btn admin-btn-primary w-full sm:w-auto justify-center">
                 <i class="fas fa-check text-xs"></i> {{ __('Save Changes') }}
             </button>
 

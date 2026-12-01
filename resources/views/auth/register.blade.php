@@ -167,6 +167,34 @@
         }
         .foot a { color: #0645ad; text-decoration: underline; }
         .foot a:hover { color: #c62828; }
+
+        @media (max-width: 480px) {
+            body { padding: 10px; }
+            .win-body { padding: 14px 12px 10px; }
+            .title { font-size: 22px; }
+            .box { padding: 12px; }
+            .row { flex-wrap: wrap; gap: 4px 6px; }
+            .row label {
+                flex: 0 0 100%;
+                width: 100%;
+                text-align: left;
+            }
+            .row input[type="text"],
+            .row input[type="email"],
+            .row input[type="password"] {
+                height: 30px;
+            }
+            .error { margin: -2px 0 8px 0; }
+            .agree { margin: 10px 0 0 0; }
+            .actions { flex-wrap: wrap; }
+            .actions .btn { flex: 1 1 auto; height: 30px; }
+            .foot {
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+                gap: 4px;
+            }
+        }
     </style>
 </head>
 

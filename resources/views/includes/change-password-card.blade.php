@@ -8,23 +8,35 @@
      class="users-window-wrapper">
 
     <div class="change-password-dialog">
-        <!-- Blue gradient title bar: clearly identifies the open form -->
+        <!-- Dark metallic title bar -->
         <div class="aftab-dialog-titlebar">
             <div class="title-left">
-                <span class="window-icon">&#9634;</span>
+                <span class="window-icon"><i class="fa-solid fa-circle-dot"></i></span>
                 <span class="window-title-text">AFTAB TRADERS | User Change Password Form</span>
+            </div>
+            <div class="title-controls">
+                <button type="button" @click="closeModal()" class="window-ctrl-btn" title="Minimize" aria-label="Minimize">
+                    <i class="fa-solid fa-minus"></i>
+                </button>
+                <button type="button" @click="closeModal()" class="window-ctrl-btn window-ctrl-close" title="Close" aria-label="Close">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
             </div>
         </div>
 
-        <div class="aftab-dialog-body">
+        <div class="aftab-dialog-body" style="padding: 12px 14px !important;">
+            <h2 class="dialog-main-heading">Change Password</h2>
+
             <!-- Open-tab indicator -->
             <div class="change-password-tabs">
                 <button type="button" class="change-password-tab active">
-                    <span class="tab-bullet">&#9634;</span> Change Password
+                    <i class="fa-solid fa-key" style="color: #f59e0b;"></i> Change Password
                 </button>
             </div>
 
             <div class="change-password-form-box">
+                <div class="dialog-panel-subbar" style="margin: -14px -16px 12px !important;">&gt;&gt; Password Security</div>
+
                 @if (session('status') === 'password-updated')
                     <div class="change-password-success">Password updated successfully.</div>
                 @endif
@@ -67,8 +79,8 @@
                     </div>
 
                     <div class="change-password-actions">
-                        <button type="submit" class="bevel-btn"><span class="btn-icon">&#9634;</span> Update</button>
-                        <button type="button" @click="closeModal()" class="bevel-btn"><span class="btn-icon">&#9634;</span> Exit</button>
+                        <button type="submit" class="bevel-btn bevel-btn-wide"><i class="fa-solid fa-floppy-disk btn-icon-save"></i><span>Update</span></button>
+                        <button type="button" @click="closeModal()" class="bevel-btn bevel-btn-wide"><i class="fa-solid fa-square-xmark btn-icon-exit"></i><span>Exit</span></button>
                     </div>
                 </form>
             </div>
@@ -77,89 +89,90 @@
 </div>
 
 <style>
+    .change-password-dialog,
+    .change-password-dialog * {
+        box-sizing: border-box;
+    }
+
     .change-password-dialog {
         width: 100% !important;
-        max-width: 640px !important;
-        background-color: #cbd2e0 !important;
-        border: 2px solid #6f86ad !important;
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.28) !important;
-        border-radius: 4px !important;
+        max-width: 660px !important;
+        background-color: #eaedf1 !important;
+        border: 1px solid #3f444d !important;
+        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3) !important;
+        border-radius: 3px !important;
         overflow: hidden !important;
-        font-family: Arial, Tahoma, 'Segoe UI', sans-serif !important;
+        font-family: 'Segoe UI', Tahoma, Arial, sans-serif !important;
     }
 
     .change-password-dialog .aftab-dialog-titlebar {
-        background: linear-gradient(180deg, #34405a 0%, #222b3d 100%) !important;
-        height: 28px !important;
+        background: linear-gradient(180deg, #52565e 0%, #31343a 52%, #26292e 100%) !important;
+        min-height: 30px !important;
         display: flex !important;
         align-items: center !important;
         justify-content: space-between !important;
-        padding: 0 8px 0 10px !important;
-        border-bottom: 1px solid #1b2233 !important;
+        gap: 8px !important;
+        padding: 4px 8px 4px 10px !important;
+        border-bottom: 1px solid #1c1e22 !important;
     }
 
     .change-password-dialog .aftab-dialog-titlebar .title-left {
         display: flex !important;
         align-items: center !important;
-        gap: 8px !important;
+        gap: 7px !important;
+        min-width: 0 !important;
+        flex: 1 1 auto !important;
     }
 
     .change-password-dialog .window-icon {
-        color: #ffffff !important;
-        font-size: 12px !important;
+        color: #f87171 !important;
+        font-size: 13px !important;
+        flex-shrink: 0 !important;
     }
 
     .change-password-dialog .window-title-text {
-        color: #ffffff !important;
+        color: #f8fafc !important;
         font-size: 12px !important;
-        font-weight: 700 !important;
+        font-weight: 500 !important;
         letter-spacing: .2px !important;
-    }
-
-    .change-password-dialog .window-red-close-btn {
-        background-color: #d32f2f !important;
-        color: #ffffff !important;
-        width: 20px !important;
-        height: 18px !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        font-size: 11px !important;
-        font-weight: bold !important;
-        cursor: pointer !important;
-        border: 1px solid #b71c1c !important;
-        border-radius: 2px !important;
-        line-height: 1 !important;
-        padding: 0 !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
     }
 
     .change-password-tabs {
         display: flex !important;
         align-items: flex-end !important;
+        flex-wrap: wrap !important;
         gap: 2px !important;
-        padding: 8px 14px 0 !important;
+        padding: 0 0 0 2px !important;
     }
 
     .change-password-tab {
-        background: #8f9cac !important;
-        color: #172033 !important;
-        border: 1px solid #5f6f82 !important;
-        border-bottom-color: #5f6f82 !important;
-        border-radius: 3px 3px 0 0 !important;
+        background: linear-gradient(180deg, #ffffff 0%, #f1f3f6 100%) !important;
+        color: #1f2937 !important;
+        border: 1px solid #9ca3af !important;
+        border-bottom: 1px solid #f1f3f6 !important;
+        border-radius: 4px 4px 0 0 !important;
         font-size: 12px !important;
         font-weight: 600 !important;
-        padding: 4px 16px !important;
+        padding: 5px 14px !important;
         display: inline-flex !important;
         align-items: center !important;
         gap: 6px !important;
         cursor: default !important;
+        max-width: 100% !important;
+        position: relative !important;
+        z-index: 2 !important;
+        margin-bottom: -1px !important;
     }
 
     .change-password-form-box {
-        background-color: #cbd2e0 !important;
-        border: 1px solid #b8b19d !important;
-        margin: 0 14px 14px !important;
+        background-color: #f1f3f6 !important;
+        border: 1px solid #9ca3af !important;
+        margin: 0 !important;
         padding: 14px 16px !important;
+        box-shadow: inset 1px 1px 0 #ffffff !important;
     }
 
     .change-password-form {
@@ -167,59 +180,69 @@
         flex-direction: column !important;
         gap: 10px !important;
         margin: 0 !important;
+        width: 100% !important;
     }
 
     .change-password-dialog .form-field-row {
         display: flex !important;
         align-items: center !important;
         gap: 10px !important;
+        width: 100% !important;
     }
 
     .change-password-dialog .field-label-red {
-        color: #2b3648 !important;
+        color: #111827 !important;
         font-weight: 700 !important;
         font-size: 12px !important;
+        width: 150px !important;
         min-width: 150px !important;
         text-align: right !important;
+        flex-shrink: 0 !important;
     }
 
     .change-password-dialog .field-input-box {
-        background: #f4f7fa !important;
-        border: 1px solid #8ea2bd !important;
+        background: #ffffff !important;
+        border: 1px solid #9ca3af !important;
         height: 26px !important;
         padding: 2px 6px !important;
         font-size: 12px !important;
-        color: #1e293b !important;
+        color: #111827 !important;
         outline: none !important;
-        border-radius: 2px !important;
-        flex: 1 !important;
+        border-radius: 0 !important;
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.06) !important;
     }
 
     .change-password-dialog .field-input-box:focus {
-        border-color: #34405a !important;
-        box-shadow: 0 0 0 1px #34405a !important;
+        border-color: #2563eb !important;
+        box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.25) !important;
     }
 
     .change-password-actions {
         display: flex !important;
         justify-content: flex-end !important;
-        gap: 8px !important;
-        margin-top: 4px !important;
+        flex-wrap: wrap !important;
+        gap: 10px !important;
+        margin-top: 6px !important;
     }
 
     .change-password-dialog .bevel-btn {
-        border: 1px solid #7a8a9e !important;
-        background: linear-gradient(180deg, #f8fafc 0%, #d7dee9 100%) !important;
-        color: #1e293b !important;
-        padding: 4px 18px !important;
-        font-size: 11px !important;
-        font-weight: 600 !important;
+        background: linear-gradient(180deg, #ffffff 0%, #e5e7eb 55%, #d1d5db 100%) !important;
+        border: 1px solid #9ca3af !important;
         border-radius: 3px !important;
+        padding: 5px 14px !important;
+        font-size: 12px !important;
+        font-weight: 600 !important;
+        color: #1f2937 !important;
+        cursor: pointer !important;
         display: inline-flex !important;
         align-items: center !important;
-        gap: 5px !important;
-        cursor: pointer !important;
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06) !important;
+        justify-content: center !important;
+        gap: 7px !important;
+        box-shadow: inset 1px 1px 0 #ffffff, 0 1px 2px rgba(0, 0, 0, 0.08) !important;
     }
 
     .change-password-success {
@@ -241,6 +264,45 @@
         margin: 0 0 10px !important;
         padding: 6px 10px 6px 26px !important;
         border-radius: 2px !important;
+    }
+
+    @media (max-width: 640px) {
+        .change-password-tabs {
+            padding: 4px 0 0 !important;
+        }
+
+        .change-password-form-box {
+            margin: 0 !important;
+            padding: 12px 10px !important;
+        }
+
+        .change-password-form-box .dialog-panel-subbar {
+            margin: -12px -10px 10px !important;
+        }
+
+        .change-password-dialog .form-field-row {
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 4px !important;
+        }
+
+        .change-password-dialog .field-label-red {
+            width: 100% !important;
+            min-width: 0 !important;
+            text-align: left !important;
+        }
+
+        .change-password-dialog .field-input-box {
+            height: 30px !important;
+        }
+
+        .change-password-actions {
+            justify-content: stretch !important;
+        }
+
+        .change-password-actions .bevel-btn {
+            flex: 1 1 auto !important;
+        }
     }
 </style>
 

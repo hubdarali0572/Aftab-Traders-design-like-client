@@ -28,6 +28,8 @@
         '<p class="admin-swal-message">This record will be permanently deleted and cannot be recovered.</p>',
       icon: 'warning',
       iconColor: isDark ? '#fbbf24' : '#d97706',
+      backdrop: false,
+      allowOutsideClick: true,
       showCancelButton: true,
       confirmButtonText: '<i class="fas fa-trash-alt"></i> Delete',
       cancelButtonText: 'Cancel',

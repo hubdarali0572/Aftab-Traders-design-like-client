@@ -1,16 +1,16 @@
 <section class="space-y-4" x-data="{ confirmDelete: false }">
     <div class="rounded-xl border border-red-200 dark:border-red-900/40 bg-red-50/70 dark:bg-red-950/20 p-4">
-        <div class="flex items-start justify-between gap-3">
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
             <div class="flex items-start gap-3">
-                <span class="mt-0.5 flex h-8 w-8 items-center justify-center rounded-lg bg-red-100 dark:bg-red-900/40 text-red-600 dark:text-red-300">
+                <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-red-100 dark:bg-red-900/40 text-red-600 dark:text-red-300">
                     <i class="fas fa-triangle-exclamation text-sm"></i>
                 </span>
-                <p class="text-xs text-red-700 dark:text-red-300 leading-relaxed max-w-[15rem]">
+                <p class="text-xs text-red-700 dark:text-red-300 leading-relaxed sm:max-w-[15rem]">
                     Once deleted, all resources and data will be permanently removed. This action cannot be undone.
                 </p>
             </div>
             <button type="button" @click="confirmDelete = !confirmDelete"
-                class="admin-btn bg-red-600 text-white hover:bg-red-700 border border-red-600 !px-3 !py-2 !text-xs">
+                class="admin-btn bg-red-600 text-white hover:bg-red-700 border border-red-600 !px-3 !py-2 !text-xs w-full sm:w-auto justify-center shrink-0">
                 {{ __('Delete Account') }}
             </button>
         </div>
@@ -35,7 +35,7 @@
                 @endif
             </div>
 
-            <div class="flex items-center gap-3">
+            <div class="flex flex-wrap items-center gap-3">
                 <button type="button" @click="confirmDelete = false" class="admin-btn admin-btn-secondary">
                     {{ __('Cancel') }}
                 </button>

@@ -57,8 +57,17 @@ class RolesAndPermissionsSeeder extends Seeder
     {
 
         // Create roles
-        $superAdminRole = Role::firstOrCreate(['name' => 'SuperAdmin']);
+        $superAdminRole = Role::firstOrCreate([
+            'name' => 'SuperAdmin',
+            'guard_name' => 'web',
+        ]);
         // Assign permissions to roles
         $superAdminRole->givePermissionTo(Permission::all());
+
+        // Ensure the default User role exists
+        Role::firstOrCreate([
+            'name' => 'User',
+            'guard_name' => 'web',
+        ]);
     }
 }

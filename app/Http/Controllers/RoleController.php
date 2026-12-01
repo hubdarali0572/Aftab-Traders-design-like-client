@@ -202,10 +202,8 @@ class RoleController extends Controller
             $user = User::find($id);
 
             if ($user) {
-                // Assign role using Spatie if not already assigned
-                if (!$user->hasRole($role->name)) {
-                    $user->assignRole($role->name);
-                }
+                // Sync Spatie role so reassigning replaces any previous role (e.g. default 'User')
+                $user->syncRoles([$role]);
 
                 // Also update role_id in users table
                 $user->role_id = $role->id;

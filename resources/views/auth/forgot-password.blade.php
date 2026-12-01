@@ -154,6 +154,19 @@
         }
         .foot a { color: #0645ad; text-decoration: underline; }
         .foot a:hover { color: #c62828; }
+
+        @media (max-width: 480px) {
+            body { padding: 10px; }
+            .win-body { padding: 14px 12px 10px; }
+            .title { font-size: 22px; }
+            .box { padding: 12px; }
+            .row { flex-direction: column; align-items: stretch; gap: 4px; }
+            .row label { width: 100%; text-align: left; }
+            .row input[type="email"] { height: 30px; }
+            .error { margin: -2px 0 8px 0; }
+            .actions { flex-wrap: wrap; }
+            .actions .btn { flex: 1 1 auto; height: 30px; }
+        }
     </style>
 </head>
 

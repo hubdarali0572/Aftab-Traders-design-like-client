@@ -170,7 +170,7 @@
         .error { margin: 6px 0 0; color: var(--danger); font-size: 12.5px; font-weight: 600; }
         .field.has-error input { border-color: var(--danger); }
 
-        .actions { display: flex; gap: 10px; margin-top: 22px; }
+        .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
         .btn {
             height: 46px;
             display: inline-flex; align-items: center; justify-content: center; gap: 8px;

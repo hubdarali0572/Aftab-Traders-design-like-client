@@ -13,7 +13,7 @@
 
 <body class="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-900 flex items-center justify-center p-4">
 
-    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl p-8">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl p-5 sm:p-8">
         <div class="flex flex-col items-center mb-6">
             <span class="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-600 text-white text-xl shadow-lg shadow-indigo-600/30 mb-4">
                 <i class="fas fa-lock-open"></i>
