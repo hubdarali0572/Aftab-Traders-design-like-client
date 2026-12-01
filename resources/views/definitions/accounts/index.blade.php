@@ -1,0 +1,225 @@
+@extends('layout.master')
+
+@section('title', 'Accounts Management')
+
+@section('content')
+    @include('includes.messages')
+    @include('definitions.accounts.partials.styles')
+
+    <div x-data="accountsManager()"
+         x-show="headerTab === 'definitions'"
+         @header-tab-changed.window="headerTab = $event.detail"
+         @open-users-modal.window="headerTab = 'users'"
+         @open-change-password-modal.window="headerTab = 'users'"
+         @open-profile-modal.window="headerTab = 'users'"
+         @open-accounts-window.window="openWindow()"
+         @keydown.escape.window="if (deleteModalOpen) closeDeleteModal()"
+         class="accounts-window-wrapper">
+
+        <div class="aftab-accounts-dialog">
+            <!-- Dark Metallic Title Bar -->
+            <div class="acc-titlebar">
+                <div class="acc-title-left">
+                    <span class="acc-title-icon"><i class="fa-solid fa-circle-dot"></i></span>
+                    <span class="acc-title-text">AFTAB TRADERS | Accounts Management</span>
+                </div>
+                <div class="acc-title-controls">
+                    <button type="button" @click="minimizeWindow()" class="acc-ctrl-btn" title="Minimize" aria-label="Minimize">
+                        <i class="fa-solid fa-minus"></i>
+                    </button>
+                    <button type="button" @click="exitToDashboard()" class="acc-ctrl-btn acc-ctrl-close" title="Close" aria-label="Close">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="acc-dialog-body" x-show="!isMinimized">
+                <h2 class="acc-main-heading">Accounts Manager</h2>
+
+                @include('definitions.accounts.partials.details-form')
+
+                @include('definitions.accounts.partials.accounts-table')
+            </div>
+        </div>
+
+        <!-- Hidden Delete Form -->
+        <form id="accounts-delete-form" :action="deleteAction" method="POST" style="display: none;">
+            @csrf
+            @method('DELETE')
+        </form>
+
+        @include('definitions.accounts.partials.delete-modal')
+    </div>
+
+    @include('includes.users-management-modal')
+    @include('includes.change-password-card')
+    @include('includes.profile-card')
+
+    <script>
+        function accountsManager() {
+            const rawAccounts = @json($accounts);
+
+            return {
+                headerTab: @json((session('active_form') === 'users_management' || old('active_form') === 'users_management' || session('status') === 'password-updated' || $errors->hasBag('updatePassword') || session('status') === 'profile-updated' || session('active_form') === 'profile_card' || old('active_form') === 'profile_card') ? 'users' : 'definitions'),
+                isMinimized: false,
+                searchQuery: '',
+                isEditMode: {{ old('editing_account_id') ? 'true' : 'false' }},
+                formAction: @json(old('editing_account_id') ? url('accounts/' . old('editing_account_id')) : route('accounts.store')),
+                deleteAction: '',
+                deleteModalOpen: false,
+                deleteTarget: null,
+                accountsList: rawAccounts,
+                formData: {
+                    id: @json(old('editing_account_id')),
+                    account_type: @json(old('account_type', 'Customer')),
+                    account_title: @json(old('account_title', '')),
+                    name: @json(old('name', '')),
+                    email: @json(old('email', '')),
+                    phone: @json(old('phone', '')),
+                    country: @json(old('country', '')),
+                    city_type: @json(old('city_type', 'Local')),
+                    city: @json(old('city', '')),
+                    address: @json(old('address', '')),
+                    comments: @json(old('comments', '')),
+                    mobile_1: @json(old('mobile_1', '')),
+                    mobile_2: @json(old('mobile_2', '')),
+                    mobile_3: @json(old('mobile_3', '')),
+                    mobile_4: @json(old('mobile_4', '')),
+                    bank_account_title: @json(old('bank_account_title', '')),
+                    bank_account_no: @json(old('bank_account_no', '')),
+                    bank_name: @json(old('bank_name', '')),
+                    fax: @json(old('fax', '')),
+                    supplier_email: @json(old('supplier_email', '')),
+                    is_active: {{ old('name') !== null ? (old('is_active') ? 'true' : 'false') : 'true' }},
+                },
+
+                get filteredAccounts() {
+                    if (!this.searchQuery.trim()) {
+                        return this.accountsList;
+                    }
+                    const q = this.searchQuery.toLowerCase();
+                    return this.accountsList.filter(acc =>
+                        (acc.name && acc.name.toLowerCase().includes(q)) ||
+                        (acc.account_title && acc.account_title.toLowerCase().includes(q)) ||
+                        (acc.city && acc.city.toLowerCase().includes(q)) ||
+                        (acc.address && acc.address.toLowerCase().includes(q)) ||
+                        String(acc.id).includes(q)
+                    );
+                },
+
+                openWindow() {
+                    this.headerTab = 'definitions';
+                    this.isMinimized = false;
+                },
+
+                minimizeWindow() {
+                    this.isMinimized = !this.isMinimized;
+                },
+
+                exitToDashboard() {
+                    window.location.href = '{{ route("dashboard.index") }}';
+                },
+
+                formatDate(value) {
+                    if (!value) {
+                        return '';
+                    }
+                    const date = new Date(value);
+                    if (Number.isNaN(date.getTime())) {
+                        return '';
+                    }
+                    return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+                },
+
+                selectAccount(acc) {
+                    this.isEditMode = true;
+                    this.formAction = '{{ url("accounts") }}/' + acc.id;
+                    this.formData = {
+                        id: acc.id,
+                        account_type: acc.account_type || 'Customer',
+                        account_title: acc.account_title || '',
+                        name: acc.name || '',
+                        email: acc.email || '',
+                        phone: acc.phone || '',
+                        country: acc.country || '',
+                        city_type: acc.city_type || 'Local',
+                        city: acc.city || '',
+                        address: acc.address || '',
+                        comments: acc.comments || '',
+                        mobile_1: acc.mobile_1 || '',
+                        mobile_2: acc.mobile_2 || '',
+                        mobile_3: acc.mobile_3 || '',
+                        mobile_4: acc.mobile_4 || '',
+                        bank_account_title: acc.bank_account_title || '',
+                        bank_account_no: acc.bank_account_no || '',
+                        bank_name: acc.bank_name || '',
+                        fax: acc.fax || '',
+                        supplier_email: acc.supplier_email || '',
+                        is_active: Boolean(acc.is_active),
+                    };
+                },
+
+                resetForm() {
+                    this.isEditMode = false;
+                    this.formAction = '{{ route("accounts.store") }}';
+                    this.formData = {
+                        id: null,
+                        account_type: 'Customer',
+                        account_title: '',
+                        name: '',
+                        email: '',
+                        phone: '',
+                        country: '',
+                        city_type: 'Local',
+                        city: '',
+                        address: '',
+                        comments: '',
+                        mobile_1: '',
+                        mobile_2: '',
+                        mobile_3: '',
+                        mobile_4: '',
+                        bank_account_title: '',
+                        bank_account_no: '',
+                        bank_name: '',
+                        fax: '',
+                        supplier_email: '',
+                        is_active: true,
+                    };
+                },
+
+                submitForm() {
+                    const form = document.getElementById('accounts-mgmt-form');
+                    if (!this.formData.name || !this.formData.name.trim()) {
+                        alert('Please enter Account Name.');
+                        return;
+                    }
+                    form.submit();
+                },
+
+                openDeleteModal(acc) {
+                    this.deleteTarget = acc;
+                    this.deleteAction = '{{ url("accounts") }}/' + acc.id;
+                    this.deleteModalOpen = true;
+                },
+
+                closeDeleteModal() {
+                    this.deleteModalOpen = false;
+                    this.deleteTarget = null;
+                },
+
+                confirmDeleteAccount() {
+                    if (!this.deleteTarget) {
+                        return;
+                    }
+                    this.deleteAction = '{{ url("accounts") }}/' + this.deleteTarget.id;
+                    this.$nextTick(() => {
+                        const delForm = document.getElementById('accounts-delete-form');
+                        if (delForm) {
+                            delForm.submit();
+                        }
+                    });
+                },
+            };
+        }
+    </script>
+@endsection

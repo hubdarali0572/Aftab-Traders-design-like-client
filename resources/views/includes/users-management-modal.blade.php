@@ -5,7 +5,17 @@
         return $data;
     });
 
-    $shouldOpenUsersModal = session('active_form') === 'users_management' || old('active_form') === 'users_management';
+    $isPasswordOrProfileOpen = session('status') === 'password-updated'
+        || $errors->hasBag('updatePassword')
+        || request('open') === 'password'
+        || session('status') === 'profile-updated'
+        || session('active_form') === 'profile_card'
+        || old('active_form') === 'profile_card';
+
+    $shouldOpenUsersModal = session('active_form') === 'users_management'
+        || old('active_form') === 'users_management'
+        || request('open') === 'users'
+        || (request()->routeIs('dashboard.*') && !$isPasswordOrProfileOpen);
     $initialUsersTab = session('active_tab') ?? old('active_tab') ?? 'account';
     if (!in_array($initialUsersTab, ['account', 'personal', 'rights'], true)) {
         $initialUsersTab = 'account';
@@ -18,6 +28,7 @@
      @open-users-modal.window="openModal()"
      @open-change-password-modal.window="closeModal()"
      @open-profile-modal.window="closeModal()"
+     @header-tab-changed.window="handleHeaderTab($event.detail)"
      @keydown.escape.window="deleteModalOpen ? closeDeleteModal() : closeModal()"
      class="users-window-wrapper">
 
@@ -1454,6 +1465,7 @@ function usersManagement() {
 
     return {
         isOpen: {{ $shouldOpenUsersModal ? 'true' : 'false' }},
+        suspendedByHeaderTab: false,
         innerTab: @json($initialUsersTab),
         searchQuery: '',
         isEditMode: false,
@@ -1523,18 +1535,35 @@ function usersManagement() {
             );
         },
 
+        handleHeaderTab(tab) {
+            if (tab !== 'users') {
+                if (this.isOpen) {
+                    this.suspendedByHeaderTab = true;
+                    this.deleteModalOpen = false;
+                    this.isOpen = false;
+                }
+            } else if (this.suspendedByHeaderTab) {
+                this.suspendedByHeaderTab = false;
+                this.isOpen = true;
+            }
+        },
+
         openModal() {
             this.isOpen = true;
             this.deleteModalOpen = false;
             this.deleteTarget = null;
-            this.resetForm();
+            if (this.suspendedByHeaderTab) {
+                this.suspendedByHeaderTab = false;
+            }
             window.scrollTo({ top: 0, behavior: 'smooth' });
         },
 
         closeModal() {
+            this.suspendedByHeaderTab = false;
             this.deleteModalOpen = false;
             this.deleteTarget = null;
             this.isOpen = false;
+            window.dispatchEvent(new CustomEvent('close-inline-modals'));
         },
 
         closeToDashboard() {
@@ -1546,7 +1575,9 @@ function usersManagement() {
                 return;
             }
 
+            this.suspendedByHeaderTab = false;
             this.isOpen = false;
+            window.dispatchEvent(new CustomEvent('close-inline-modals'));
         },
 
         formatDate(value) {

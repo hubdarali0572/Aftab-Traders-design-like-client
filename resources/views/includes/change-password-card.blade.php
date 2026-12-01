@@ -4,6 +4,7 @@
      @open-change-password-modal.window="openModal()"
      @open-users-modal.window="closeModal()"
      @open-profile-modal.window="closeModal()"
+     @header-tab-changed.window="handleHeaderTab($event.detail)"
      @keydown.escape.window="closeModal()"
      class="users-window-wrapper">
 
@@ -309,15 +310,31 @@
 <script>
     function changePasswordCard() {
         return {
-            isOpen: {{ ($errors->hasBag('updatePassword') || session('status') === 'password-updated') ? 'true' : 'false' }},
+            isOpen: {{ ($errors->hasBag('updatePassword') || session('status') === 'password-updated' || request('open') === 'password') ? 'true' : 'false' }},
+            suspendedByHeaderTab: false,
+
+            handleHeaderTab(tab) {
+                if (tab !== 'users') {
+                    if (this.isOpen) {
+                        this.suspendedByHeaderTab = true;
+                        this.isOpen = false;
+                    }
+                } else if (this.suspendedByHeaderTab) {
+                    this.suspendedByHeaderTab = false;
+                    this.isOpen = true;
+                }
+            },
 
             openModal() {
+                this.suspendedByHeaderTab = false;
                 this.isOpen = true;
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             },
 
             closeModal() {
+                this.suspendedByHeaderTab = false;
                 this.isOpen = false;
+                window.dispatchEvent(new CustomEvent('close-inline-modals'));
             }
         };
     }

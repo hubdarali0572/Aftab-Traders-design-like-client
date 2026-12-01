@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\ProfileController;
@@ -30,6 +31,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::resource('dashboard', DashboardController::class);
     Route::resource('users', UserController::class);
+    Route::resource('accounts', AccountController::class)->only(['index', 'store', 'update', 'destroy']);
 
 
         //  Role Route

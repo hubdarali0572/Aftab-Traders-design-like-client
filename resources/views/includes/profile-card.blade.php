@@ -8,6 +8,7 @@
      @open-profile-modal.window="openModal()"
      @open-users-modal.window="closeModal()"
      @open-change-password-modal.window="closeModal()"
+     @header-tab-changed.window="handleHeaderTab($event.detail)"
      @keydown.escape.window="closeModal()"
      class="users-window-wrapper">
 
@@ -120,14 +121,30 @@
     function profileCard() {
         return {
             isOpen: {{ (session('status') === 'profile-updated' || old('active_form') === 'profile_card' || session('active_form') === 'profile_card') ? 'true' : 'false' }},
+            suspendedByHeaderTab: false,
+
+            handleHeaderTab(tab) {
+                if (tab !== 'users') {
+                    if (this.isOpen) {
+                        this.suspendedByHeaderTab = true;
+                        this.isOpen = false;
+                    }
+                } else if (this.suspendedByHeaderTab) {
+                    this.suspendedByHeaderTab = false;
+                    this.isOpen = true;
+                }
+            },
 
             openModal() {
+                this.suspendedByHeaderTab = false;
                 this.isOpen = true;
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             },
 
             closeModal() {
+                this.suspendedByHeaderTab = false;
                 this.isOpen = false;
+                window.dispatchEvent(new CustomEvent('close-inline-modals'));
             },
 
             closeToDashboard() {
@@ -139,7 +156,9 @@
                     return;
                 }
 
+                this.suspendedByHeaderTab = false;
                 this.isOpen = false;
+                window.dispatchEvent(new CustomEvent('close-inline-modals'));
             },
 
             refreshForm() {
