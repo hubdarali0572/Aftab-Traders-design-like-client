@@ -14,9 +14,6 @@
                 <span class="window-icon">&#9634;</span>
                 <span class="window-title-text">AFTAB TRADERS | User Change Password Form</span>
             </div>
-            <button type="button" @click="closeModal()" class="window-red-close-btn" title="Close">
-                &#10005;
-            </button>
         </div>
 
         <div class="aftab-dialog-body">

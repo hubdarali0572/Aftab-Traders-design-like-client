@@ -22,35 +22,29 @@ class RolesAndPermissionsSeeder extends Seeder
     {
         $permissions = [
 
-            // for user
-            'view user',
-            'create user',
-            'edit user',
-            'show user',
-            'delete user',
+            // Users
+            'add new users',
+            'add new customers',
 
-            // for Student enrollment
+            // Definitions
+            'add new product',
 
-            'view enrollment',
-            'create enrollment',
-            'edit enrollment',
-            'show enrollment',
-            'delete enrollment',
-            // for Student Contact
+            // Stock Management
+            'stock management',
 
-            'view contact',
-            'create contact',
-            'edit contact',
-            'show contact',
-            'delete contact',
-            // for Role
+            // Invoice / Voucher Preview
+            'invoice voucher preview',
 
-            'view role',
-            'create role',
-            'edit role',
-            'show role',
-            'delete role',
-
+            // Reports
+            'sale invoice',
+            'retail invoice',
+            'payment voucher',
+            'bank statement adjustment form',
+            'bank statement entry',
+            'ledger report',
+            'debitors report',
+            'e day book report',
+            'bank statement report',
 
         ];
 

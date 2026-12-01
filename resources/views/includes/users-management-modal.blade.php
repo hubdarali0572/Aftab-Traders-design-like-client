@@ -18,9 +18,6 @@
                 <span class="window-icon">&#9634;</span>
                 <span class="window-title-text">User Registration Form</span>
             </div>
-            <button type="button" @click="closeToDashboard()" class="window-red-close-btn" title="Close">
-                &#10005;
-            </button>
         </div>
 
         <div class="aftab-dialog-body">
