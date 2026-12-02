@@ -17,6 +17,9 @@
     } elseif (request()->routeIs('products.*')) {
         $currentRouteTab = 'definitions';
         $initialActiveAction = 'product';
+    } elseif (request()->routeIs('sale-invoices.*')) {
+        $currentRouteTab = 'main-menu';
+        $initialActiveAction = 'sale-invoice';
     }
 
     $hasInlineModals = request()->routeIs('dashboard.*') || request()->routeIs('accounts.*');
@@ -245,30 +248,86 @@
                                 <span class="ribbon-btn-label">Assign Role</span>
                             </a>
                         @endcan
-
+                    </div>
                 </div>
             @endif
         </div>
 
         <!-- MAIN MENU TAB ACTIONS -->
-        <div x-show="activeTab === 'main-menu'" class="flex items-stretch gap-2" style="display: none;">
+        <div x-show="activeTab === 'main-menu'" class="flex items-stretch gap-1" style="display: none;">
+            <!-- Group 1: Sale Invoices -->
             <div class="ribbon-group">
                 <div class="ribbon-group-items">
-                    <a href="{{ url('dashboard') }}" class="ribbon-action-btn group text-decoration-none" title="Dashboard">
-                        <span class="ribbon-icon-box border-blue-400 text-blue-600 dark:text-blue-400 group-hover:bg-blue-50">
-                            <i class="fas fa-gauge-high text-xs"></i>
+                    <a href="{{ route('sale-invoices.create') }}"
+                       class="ribbon-action-btn {{ request()->routeIs('sale-invoices.*') ? 'ribbon-action-active' : '' }} group text-decoration-none"
+                       title="Sale Invoice">
+                        <span class="ribbon-icon-box border-sky-400 text-sky-600 dark:text-sky-400">
+                            <i class="fas fa-file-invoice-dollar text-xs"></i>
                         </span>
-                        <span class="ribbon-btn-label">Dashboard</span>
+                        <span class="ribbon-btn-label">Sale Invoice</span>
                     </a>
 
-                    <a href="{{ url('/') }}" target="_blank" class="ribbon-action-btn group text-decoration-none" title="View Site">
-                        <span class="ribbon-icon-box border-teal-400 text-teal-600 dark:text-teal-400 group-hover:bg-teal-50">
-                            <i class="fas fa-globe text-xs"></i>
+                    <button type="button" class="ribbon-action-btn group border-0 cursor-pointer" title="Retail Invoice">
+                        <span class="ribbon-icon-box border-blue-400 text-blue-600 dark:text-blue-400">
+                            <i class="fas fa-cash-register text-xs"></i>
                         </span>
-                        <span class="ribbon-btn-label">View Site</span>
-                    </a>
+                        <span class="ribbon-btn-label">Retail Invoice</span>
+                    </button>
+
+                    <button type="button" class="ribbon-action-btn group border-0 cursor-pointer" title="Payment Voucher">
+                        <span class="ribbon-icon-box border-amber-400 text-amber-600 dark:text-amber-400">
+                            <i class="fas fa-coins text-xs"></i>
+                        </span>
+                        <span class="ribbon-btn-label">Payment Voucher</span>
+                    </button>
                 </div>
-                <div class="ribbon-group-title">Navigation</div>
+                <div class="ribbon-group-title">Sale Invoices</div>
+            </div>
+
+            <!-- Group 2: Stock -->
+            <div class="ribbon-group">
+                <div class="ribbon-group-items">
+                    <button type="button" class="ribbon-action-btn group border-0 cursor-pointer" title="Stock OUT">
+                        <span class="ribbon-icon-box border-emerald-400 text-emerald-600 dark:text-emerald-400">
+                            <i class="fas fa-dolly text-xs"></i>
+                        </span>
+                        <span class="ribbon-btn-label">Stock OUT</span>
+                    </button>
+
+                    <button type="button" class="ribbon-action-btn group border-0 cursor-pointer" title="Stock Status">
+                        <span class="ribbon-icon-box border-orange-400 text-orange-600 dark:text-orange-400">
+                            <i class="fas fa-box-open text-xs"></i>
+                        </span>
+                        <span class="ribbon-btn-label">Stock Status</span>
+                    </button>
+                </div>
+                <div class="ribbon-group-title">Stock</div>
+            </div>
+
+            <!-- Group 3: Reports -->
+            <div class="ribbon-group">
+                <div class="ribbon-group-items">
+                    <button type="button" class="ribbon-action-btn group border-0 cursor-pointer" title="Reports">
+                        <span class="ribbon-icon-box border-cyan-400 text-cyan-600 dark:text-cyan-400">
+                            <i class="fas fa-chart-bar text-xs"></i>
+                        </span>
+                        <span class="ribbon-btn-label">Reports</span>
+                    </button>
+                </div>
+                <div class="ribbon-group-title">Reports</div>
+            </div>
+
+            <!-- Group 4: Look and Feel -->
+            <div class="ribbon-group">
+                <div class="ribbon-group-items">
+                    <button type="button" onclick="toggleTheme()" class="ribbon-action-btn group border-0 cursor-pointer" title="Select Themes">
+                        <span class="ribbon-icon-box border-indigo-400 text-indigo-600 dark:text-indigo-400">
+                            <i class="fas fa-palette text-xs"></i>
+                        </span>
+                        <span class="ribbon-btn-label">Select Themes</span>
+                    </button>
+                </div>
+                <div class="ribbon-group-title">Look and Feel</div>
             </div>
         </div>
     </div>

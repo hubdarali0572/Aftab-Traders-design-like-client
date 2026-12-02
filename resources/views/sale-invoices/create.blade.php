@@ -1,0 +1,1166 @@
+@extends('layout.master')
+
+@section('title', 'Credit Sale Invoice Form')
+
+@push('style')
+<style>
+    .csi-window {
+        background-color: #d8e2ee;
+        border: 1px solid #9db0c7;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        color: #1e293b;
+        min-height: calc(100vh - 115px);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    .csi-title {
+        text-align: center;
+        font-size: 16px;
+        font-weight: 700;
+        color: #475569;
+        padding: 6px 0 8px;
+        letter-spacing: 0.2px;
+    }
+
+    .csi-customer-select {
+        background-color: #2f6fed;
+        color: #ffffff;
+        font-weight: 700;
+        font-size: 15px;
+        border: 1px solid #1d4ed8;
+        height: 30px;
+        padding: 2px 8px;
+        outline: none;
+    }
+
+    .csi-customer-select option {
+        background-color: #ffffff;
+        color: #111827;
+        font-weight: 600;
+    }
+
+    .csi-entry-bar {
+        background-color: #cfdbe8;
+        border-top: 1px solid #a8b9cd;
+        border-bottom: 1px solid #a8b9cd;
+        padding: 6px 10px;
+    }
+
+    .csi-label {
+        font-size: 11px;
+        font-weight: 700;
+        color: #1e293b;
+        margin-bottom: 2px;
+        display: block;
+    }
+
+    .csi-input,
+    .csi-select {
+        height: 26px;
+        border: 1px solid #8fa3ba;
+        background-color: #ffffff;
+        color: #0f172a;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 2px 6px;
+        outline: none;
+    }
+
+    .csi-input:focus,
+    .csi-select:focus {
+        border-color: #2563eb;
+    }
+
+    .csi-grid-wrap {
+        background-color: #9aa5b1;
+        border: 1px solid #7b8a9b;
+        height: 360px;
+        overflow-y: auto;
+    }
+
+    .csi-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+    }
+
+    .csi-table thead th {
+        background: linear-gradient(to bottom, #f1f5f9, #dbe3ec);
+        color: #1e293b;
+        font-weight: 600;
+        font-size: 11px;
+        border-bottom: 1px solid #94a3b8;
+        border-right: 1px solid #cbd5e1;
+        padding: 4px 6px;
+        text-align: left;
+        position: sticky;
+        top: 0;
+        z-index: 2;
+    }
+
+    .csi-table tbody tr {
+        background-color: #ffffff;
+        border-bottom: 1px solid #cbd5e1;
+    }
+
+    .csi-table tbody tr:hover {
+        background-color: #eff6ff;
+    }
+
+    .csi-table tbody td {
+        padding: 4px 6px;
+        border-right: 1px solid #e2e8f0;
+        font-size: 12px;
+        font-weight: 500;
+        color: #0f172a;
+    }
+
+    .csi-sr-cell {
+        background-color: #1d70b8;
+        color: #ffffff !important;
+        font-weight: 700 !important;
+        text-align: center;
+        width: 36px;
+    }
+
+    .csi-summary-input {
+        height: 26px;
+        width: 125px;
+        border: 1px solid #8fa3ba;
+        background-color: #eef2f6;
+        color: #0f172a;
+        font-size: 13px;
+        font-weight: 700;
+        text-align: right;
+        padding: 2px 6px;
+        outline: none;
+    }
+
+    .csi-summary-input.editable {
+        background-color: #ffffff;
+    }
+
+    .csi-win-btn {
+        background: linear-gradient(to bottom, #f8fafc, #dbe4ee);
+        border: 1px solid #8fa3ba;
+        border-radius: 2px;
+        height: 30px;
+        padding: 0 12px;
+        font-size: 11px;
+        font-weight: 600;
+        color: #1e293b;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        cursor: pointer;
+    }
+
+    .csi-win-btn:hover {
+        background: linear-gradient(to bottom, #ffffff, #e2e8f0);
+        border-color: #64748b;
+    }
+
+    .csi-statusbar {
+        background-color: #1e3a5f;
+        color: #e2e8f0;
+        font-size: 11px;
+        padding: 3px 12px;
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        border-top: 1px solid #0f172a;
+    }
+
+    @media print {
+        @page {
+            size: A4 portrait;
+            margin: 8mm;
+        }
+        html, body,
+        .main-wrapper,
+        .page-wrapper,
+        .page-content,
+        .app-workspace-canvas {
+            height: auto !important;
+            min-height: 0 !important;
+            overflow: visible !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            background: #ffffff !important;
+            background-color: #ffffff !important;
+            border: none !important;
+            box-shadow: none !important;
+        }
+        .aftab-fixed-header,
+        .csi-statusbar,
+        .csi-window > .flex-1,
+        .no-print {
+            display: none !important;
+        }
+        .csi-window {
+            min-height: 0 !important;
+            border: none !important;
+            background: #ffffff !important;
+        }
+        .fixed {
+            position: static !important;
+            background: transparent !important;
+            padding: 0 !important;
+            display: block !important;
+        }
+        #invoice-print-sheet,
+        .print-modal-box {
+            width: 100% !important;
+            max-width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            box-shadow: none !important;
+            border: none !important;
+        }
+        #invoice-print-sheet {
+            padding: 8px 12px !important;
+            page-break-inside: avoid !important;
+        }
+    }
+</style>
+@endpush
+
+@section('content')
+<div class="csi-window"
+     x-data="creditSaleInvoice({
+        accounts: @js($accounts),
+        products: @js($products),
+        storeUrl: '{{ route('sale-invoices.store') }}',
+        customerInvoicesUrlBase: '{{ url('sale-invoices/customer') }}',
+        verifyPasswordUrl: '{{ route('sale-invoices.verify-password') }}',
+        currentUserName: '{{ strtoupper(auth()->user()->name ?? 'USER') }}',
+        exitUrl: '{{ route('dashboard.index') }}',
+        csrfToken: '{{ csrf_token() }}'
+     })">
+
+    <div class="p-2 sm:p-3 flex-1">
+        <!-- Form Title -->
+        <div class="csi-title">Credit Sale Invoice Form</div>
+
+        <!-- Status / Error Banner -->
+        <template x-if="statusMessage">
+            <div class="mb-2 px-3 py-1.5 text-xs font-semibold rounded border"
+                 :class="statusError ? 'bg-red-100 border-red-400 text-red-800' : 'bg-emerald-100 border-emerald-400 text-emerald-800'"
+                 x-text="statusMessage"></div>
+        </template>
+
+        <!-- Top Customer & Teller Row -->
+        <div class="flex flex-wrap items-start gap-4 mb-2 px-1">
+            <div class="flex items-center gap-2 flex-1 min-w-[320px] max-w-[680px]">
+                <label class="text-[13px] font-bold text-[#1d4ed8] whitespace-nowrap">Select Customer:</label>
+                <select x-model="selectedAccountId" @change="loadCustomerInvoices()" class="csi-customer-select w-full">
+                    <option value="">-- Select Customer --</option>
+                    <template x-for="acc in accounts" :key="acc.id">
+                        <option :value="acc.id" x-text="acc.name || acc.account_title"></option>
+                    </template>
+                </select>
+            </div>
+
+            <div class="flex items-start gap-2">
+                <label class="text-[11px] font-bold text-slate-800 mt-1 whitespace-nowrap">Teller Name:</label>
+                <div>
+                    <input type="text" x-model="tellerName" class="csi-input w-40" placeholder="">
+                    <div class="text-[13px] font-bold text-slate-900 mt-0.5" x-text="tellerBalance">0.00000</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Entry Row -->
+        <div class="csi-entry-bar mb-2">
+            <div class="flex flex-wrap items-end gap-2">
+                <!-- Quantity -->
+                <div class="w-20">
+                    <label class="csi-label">Quantity</label>
+                    <input type="number" step="0.01" min="0" x-model="entry.qty" @keydown.enter.prevent="addItem()" class="csi-input w-full text-center">
+                </div>
+
+                <!-- Type -->
+                <div class="w-24">
+                    <label class="csi-label">Type</label>
+                    <select x-model="entry.type" class="csi-select w-full">
+                        <option value="CARTON" selected>CARTON</option>
+                        <option value="PCS">PCS</option>
+                    </select>
+                </div>
+
+                <!-- Product -->
+                <div class="flex-1 min-w-[280px]">
+                    <div class="flex items-center justify-between text-[11px] font-bold text-slate-800 mb-0.5">
+                        <span>Product:</span>
+                        <span class="text-slate-600">CTNs: <span x-text="selectedProductCtns">0</span></span>
+                        <span class="text-slate-600">PCS: <span x-text="selectedProductPcs">0</span></span>
+                    </div>
+                    <select x-model="entry.productId" @change="onProductChange()" class="csi-select w-full">
+                        <option value="">-- Select Product --</option>
+                        <template x-for="prod in products" :key="prod.id">
+                            <option :value="prod.id" x-text="prod.name + (prod.pcs ? ' [' + prod.pcs + ']' : '')"></option>
+                        </template>
+                    </select>
+                </div>
+
+                <!-- Colour -->
+                <div class="w-28">
+                    <label class="csi-label">Colour</label>
+                    <select x-model="entry.colourId" @change="onColourChange()" class="csi-select w-full">
+                        <option value="">-- Colour --</option>
+                        <template x-for="col in availableColours" :key="col.id">
+                            <option :value="col.id" x-text="col.colour"></option>
+                        </template>
+                    </select>
+                </div>
+
+                <!-- Rate -->
+                <div class="w-24">
+                    <label class="csi-label text-center">Rate</label>
+                    <input type="number" step="0.01" min="0" x-model="entry.rate" @keydown.enter.prevent="addItem()" class="csi-input w-full text-right">
+                </div>
+
+                <!-- Add Button -->
+                <div>
+                    <button type="button" @click="addItem()" class="csi-win-btn h-[26px] px-3">
+                        <i class="fas fa-plus text-emerald-600 text-xs"></i>
+                        <span>Add</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Body: Items Grid (Left) + Summary & Buttons (Right) -->
+        <div class="flex flex-col lg:flex-row gap-3 items-stretch">
+            <!-- Left: Items Grid -->
+            <div class="flex-1 csi-grid-wrap">
+                <table class="csi-table">
+                    <thead>
+                        <tr>
+                            <th class="w-10 text-center">Sr#</th>
+                            <th class="w-16">Qty</th>
+                            <th class="w-24">Type</th>
+                            <th>Product Name</th>
+                            <th class="w-24">Colour</th>
+                            <th class="w-20 text-right">Rate</th>
+                            <th class="w-24 text-right">Total(Rs)</th>
+                            <th class="w-16 text-center">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template x-for="(item, index) in items" :key="index">
+                            <tr>
+                                <td class="csi-sr-cell" x-text="index + 1"></td>
+                                <td x-text="item.qty"></td>
+                                <td x-text="item.type"></td>
+                                <td x-text="item.productName"></td>
+                                <td x-text="item.colour"></td>
+                                <td class="text-right" x-text="Number(item.rate).toFixed(0)"></td>
+                                <td class="text-right font-semibold" x-text="Number(item.total).toFixed(0)"></td>
+                                <td class="text-center">
+                                    <button type="button" @click="removeItem(index)" class="text-red-600 hover:text-red-800 font-bold text-xs cursor-pointer" title="Remove">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Right: Summary & Actions -->
+            <div class="w-full lg:w-[270px] flex flex-col justify-between py-1">
+                <div class="space-y-2">
+                    <div class="flex items-center justify-end gap-2">
+                        <label class="text-[12px] font-bold text-slate-900">Total Amount:</label>
+                        <input type="text" readonly :value="formatMoney(totalAmount)" class="csi-summary-input">
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2">
+                        <label class="text-[12px] font-bold text-slate-900">Other Expenses:</label>
+                        <input type="number" step="0.01" min="0" x-model="otherExpenses" class="csi-summary-input editable">
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2">
+                        <label class="text-[12px] font-bold text-slate-900">Grand Total:</label>
+                        <input type="text" readonly :value="formatMoney(grandTotal)" class="csi-summary-input">
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2">
+                        <label class="text-[12px] font-bold text-slate-900">Adj. Amount:</label>
+                        <input type="number" step="0.01" x-model="adjAmount" class="csi-summary-input editable">
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2">
+                        <label class="text-[12px] font-bold text-slate-900">Net Amount:</label>
+                        <input type="text" readonly :value="formatMoney(netAmount, 0)" class="csi-summary-input font-extrabold">
+                    </div>
+                </div>
+
+                <div class="mt-6 space-y-4">
+                    <div class="flex items-center justify-around text-[12px] font-bold text-slate-900">
+                        <span>CTNs: <span x-text="totalCtns">0</span></span>
+                        <span>PCs: <span x-text="totalPcs">0</span></span>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2">
+                        <button type="button" @click="confirmSave()" :disabled="saving" class="csi-win-btn">
+                            <i class="fas fa-save text-slate-600"></i>
+                            <span x-text="saving ? 'Saving...' : 'Save'"></span>
+                        </button>
+                        <button type="button" @click="resetForm()" class="csi-win-btn">
+                            <i class="fas fa-sync-alt text-blue-600"></i>
+                            <span>Refresh</span>
+                        </button>
+                        <a :href="exitUrl" class="csi-win-btn text-decoration-none">
+                            <i class="fas fa-times-circle text-red-600"></i>
+                            <span>Exit</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Customer Generated Invoices Table -->
+        <template x-if="selectedAccountId">
+            <div class="mt-3 border border-[#8fa3ba] bg-white">
+                <div class="bg-[#cfdbe8] border-b border-[#8fa3ba] px-3 py-1.5 text-xs font-bold text-slate-800 flex flex-wrap items-center justify-between gap-2">
+                    <span>Generated Invoices</span>
+                    <div class="flex items-center gap-2">
+                        <input type="text"
+                               x-model="invoiceSearch"
+                               placeholder="Search by Inv #, Product Name, Colour..."
+                               class="csi-input w-64 !h-[24px] !text-[11px] font-normal">
+                        <span class="text-[11px] font-semibold text-slate-600" x-text="filteredCustomerInvoices.length + ' invoice(s)'"></span>
+                    </div>
+                </div>
+                <div class="max-h-48 overflow-y-auto">
+                    <table class="csi-table">
+                        <thead>
+                            <tr>
+                                <th class="w-16 text-center">Inv #</th>
+                                <th class="w-32">Date</th>
+                                <th>Customer Name</th>
+                                <th>Teller Name</th>
+                                <th class="w-16 text-right">CTNs</th>
+                                <th class="w-16 text-right">PCs</th>
+                                <th class="w-24 text-right">Total Amount</th>
+                                <th class="w-24 text-right">Other Exp.</th>
+                                <th class="w-24 text-right">Grand Total</th>
+                                <th class="w-24 text-right">Adj. Amount</th>
+                                <th class="w-24 text-right">Net Amount</th>
+                                <th class="w-20 text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template x-if="loadingInvoices">
+                                <tr>
+                                    <td colspan="12" class="text-center py-3 text-slate-500">Loading invoices...</td>
+                                </tr>
+                            </template>
+                            <template x-if="!loadingInvoices && filteredCustomerInvoices.length === 0">
+                                <tr>
+                                    <td colspan="12" class="text-center py-3 text-slate-500">No generated invoices found for this customer.</td>
+                                </tr>
+                            </template>
+                            <template x-for="inv in filteredCustomerInvoices" :key="inv.id">
+                                <tr>
+                                    <td class="text-center font-bold" x-text="inv.id"></td>
+                                    <td x-text="formatDate(inv.created_at)"></td>
+                                    <td class="font-semibold" x-text="inv.customer_name || '-'"></td>
+                                    <td x-text="inv.teller_name || '-'"></td>
+                                    <td class="text-right" x-text="Number(inv.total_ctns || 0)"></td>
+                                    <td class="text-right" x-text="Number(inv.total_pcs || 0)"></td>
+                                    <td class="text-right" x-text="formatMoney(inv.total_amount)"></td>
+                                    <td class="text-right" x-text="formatMoney(inv.other_expenses)"></td>
+                                    <td class="text-right" x-text="formatMoney(inv.grand_total)"></td>
+                                    <td class="text-right" x-text="formatMoney(inv.adj_amount)"></td>
+                                    <td class="text-right font-bold" x-text="formatMoney(inv.net_amount)"></td>
+                                    <td class="text-center">
+                                        <button type="button" @click="printInvoice = inv; showPrintPreview = true" class="csi-win-btn !h-[22px] !px-2 !text-[11px]">
+                                            <i class="fas fa-eye text-blue-600"></i>
+                                            <span>View</span>
+                                        </button>
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </template>
+    </div>
+
+    <!-- Invoice Detail Modal (Same Credit Sale Invoice Design) -->
+    <template x-if="viewingInvoice">
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-3" @keydown.escape.window="viewingInvoice = null">
+            <div class="w-full max-w-5xl bg-[#d8e2ee] border-2 border-[#64748b] shadow-2xl">
+                <!-- Title Bar -->
+                <div class="bg-[#1e3a5f] text-white px-3 py-1.5 flex items-center justify-between text-xs font-bold">
+                    <span>Credit Sale Invoice Detail — Inv #<span x-text="viewingInvoice.id"></span></span>
+                    <button type="button" @click="viewingInvoice = null" class="text-white/80 hover:text-white cursor-pointer">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+
+                <div class="p-3">
+                    <!-- Top Info Row -->
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
+                        <div class="flex items-center gap-2 flex-1 min-w-[260px]">
+                            <span class="text-[12px] font-bold text-[#1d4ed8] whitespace-nowrap">Customer:</span>
+                            <div class="csi-customer-select flex-1 flex items-center" x-text="viewingInvoice.customer_name"></div>
+                        </div>
+                        <div class="flex items-center gap-4 text-[12px] font-bold text-slate-800">
+                            <span>Teller: <span class="font-semibold" x-text="viewingInvoice.teller_name || '-'"></span></span>
+                            <span>Date: <span class="font-semibold" x-text="formatDate(viewingInvoice.created_at)"></span></span>
+                        </div>
+                    </div>
+
+                    <!-- Body: Items Grid + Summary -->
+                    <div class="flex flex-col lg:flex-row gap-3 items-stretch">
+                        <div class="flex-1 csi-grid-wrap !h-72">
+                            <table class="csi-table">
+                                <thead>
+                                    <tr>
+                                        <th class="w-10 text-center">Sr#</th>
+                                        <th class="w-16">Qty</th>
+                                        <th class="w-24">Type</th>
+                                        <th>Product Name</th>
+                                        <th class="w-24">Colour</th>
+                                        <th class="w-20 text-right">Rate</th>
+                                        <th class="w-24 text-right">Total(Rs)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <template x-for="(item, idx) in (viewingInvoice.items || [])" :key="item.id || idx">
+                                        <tr>
+                                            <td class="csi-sr-cell" x-text="idx + 1"></td>
+                                            <td x-text="Number(item.qty)"></td>
+                                            <td x-text="item.type"></td>
+                                            <td x-text="item.product_name"></td>
+                                            <td x-text="item.colour || '-'"></td>
+                                            <td class="text-right" x-text="Number(item.rate).toFixed(0)"></td>
+                                            <td class="text-right font-semibold" x-text="Number(item.total).toFixed(0)"></td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="w-full lg:w-[260px] flex flex-col justify-between py-1">
+                            <div class="space-y-2">
+                                <div class="flex items-center justify-end gap-2">
+                                    <label class="text-[12px] font-bold text-slate-900">Total Amount:</label>
+                                    <input type="text" readonly :value="formatMoney(viewingInvoice.total_amount)" class="csi-summary-input">
+                                </div>
+                                <div class="flex items-center justify-end gap-2">
+                                    <label class="text-[12px] font-bold text-slate-900">Other Expenses:</label>
+                                    <input type="text" readonly :value="formatMoney(viewingInvoice.other_expenses)" class="csi-summary-input">
+                                </div>
+                                <div class="flex items-center justify-end gap-2">
+                                    <label class="text-[12px] font-bold text-slate-900">Grand Total:</label>
+                                    <input type="text" readonly :value="formatMoney(viewingInvoice.grand_total)" class="csi-summary-input">
+                                </div>
+                                <div class="flex items-center justify-end gap-2">
+                                    <label class="text-[12px] font-bold text-slate-900">Adj. Amount:</label>
+                                    <input type="text" readonly :value="formatMoney(viewingInvoice.adj_amount)" class="csi-summary-input">
+                                </div>
+                                <div class="flex items-center justify-end gap-2">
+                                    <label class="text-[12px] font-bold text-slate-900">Net Amount:</label>
+                                    <input type="text" readonly :value="formatMoney(viewingInvoice.net_amount, 0)" class="csi-summary-input font-extrabold">
+                                </div>
+                            </div>
+
+                            <div class="mt-4 space-y-3">
+                                <div class="flex items-center justify-around text-[12px] font-bold text-slate-900">
+                                    <span>CTNs: <span x-text="Number(viewingInvoice.total_ctns || 0)">0</span></span>
+                                    <span>PCs: <span x-text="Number(viewingInvoice.total_pcs || 0)">0</span></span>
+                                </div>
+                                <div class="flex justify-end">
+                                    <button type="button" @click="viewingInvoice = null" class="csi-win-btn">
+                                        <i class="fas fa-times-circle text-red-600"></i>
+                                        <span>Close</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Preview Footer -->
+                <div class="no-print bg-[#e2e8f0] border-t border-[#94a3b8] px-4 py-2 flex items-center justify-end gap-2">
+                    <button type="button" @click="window.print()" class="csi-win-btn !h-[28px] !px-4">
+                        <i class="fas fa-print text-blue-700"></i>
+                        <span>Print</span>
+                    </button>
+                    <button type="button" @click="showPrintPreview = false" class="csi-win-btn !h-[28px] !px-4">
+                        <i class="fas fa-times text-red-600"></i>
+                        <span>Close</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- Confirm Save Modal (AFTAB TRADERS) -->
+    <template x-if="showConfirmSave">
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40" @keydown.escape.window="showConfirmSave = false">
+            <div class="w-[330px] bg-[#eceef1] border-2 border-[#334155] shadow-2xl">
+                <div class="bg-[#1f2937] text-white px-2.5 py-1 text-[11px] font-semibold tracking-wide">
+                    AFTAB TRADERS
+                </div>
+                <div class="p-4">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-9 h-9 rounded-full bg-[#1d63b8] text-white flex items-center justify-center text-lg font-bold shrink-0 shadow-inner border border-[#60a5fa]">
+                            ?
+                        </div>
+                        <div class="text-[12px] font-medium text-slate-900">
+                            Are you sure to Add Sale Invoice ?
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-center gap-3">
+                        <button type="button" @click="showConfirmSave = false; saveInvoice()" class="csi-win-btn w-20 !h-[26px]">
+                            Yes
+                        </button>
+                        <button type="button" @click="showConfirmSave = false" class="csi-win-btn w-20 !h-[26px] !border-[#38bdf8] !bg-gradient-to-b !from-[#e0f2fe] !to-[#bae6fd]">
+                            No
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- Password Confirmation Modal (InvoicePreviewForm) -->
+    <template x-if="showPasswordModal">
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45" @keydown.escape.window="showPasswordModal = false">
+            <div class="w-[360px] bg-[#eceef1] border-2 border-[#334155] shadow-2xl">
+                <div class="bg-gradient-to-r from-[#1f2937] to-[#374151] text-white px-2.5 py-1 flex items-center justify-between text-[11px] font-semibold">
+                    <div class="flex items-center gap-1.5">
+                        <i class="fas fa-lock text-amber-400"></i>
+                        <span>InvoicePreviewForm</span>
+                    </div>
+                    <button type="button" @click="showPasswordModal = false" class="text-white/80 hover:text-white cursor-pointer">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+
+                <div class="p-4">
+                    <div class="text-center text-[20px] font-bold text-[#334155] mb-3 tracking-tight">
+                        Password Confirmation
+                    </div>
+
+                    <template x-if="passwordError">
+                        <div class="mb-2 px-2 py-1 text-[11px] font-semibold bg-red-100 border border-red-400 text-red-700" x-text="passwordError"></div>
+                    </template>
+
+                    <div class="flex items-center gap-2 mb-4">
+                        <label class="text-[12px] font-bold text-slate-800 whitespace-nowrap">Enter Password:</label>
+                        <input type="password"
+                               x-model="confirmPassword"
+                               @keydown.enter.prevent="submitPasswordConfirmation()"
+                               class="csi-input flex-1 !h-[26px]"
+                               autofocus>
+                        <span class="text-red-600 font-bold text-sm">*</span>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2">
+                        <button type="button" @click="submitPasswordConfirmation()" :disabled="verifyingPassword" class="csi-win-btn w-24 !h-[28px]">
+                            <i class="fas fa-check text-emerald-600"></i>
+                            <span x-text="verifyingPassword ? 'Checking...' : 'OK'"></span>
+                        </button>
+                        <button type="button" @click="showPasswordModal = false" class="csi-win-btn w-24 !h-[28px]">
+                            <i class="fas fa-times-circle text-red-600"></i>
+                            <span>Exit</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- Invoice Print Preview Modal -->
+    <template x-if="showPrintPreview && printInvoice">
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 overflow-y-auto" @keydown.escape.window="showPrintPreview = false">
+            <div class="print-modal-box w-full max-w-4xl bg-white border-2 border-[#1e3a5f] shadow-2xl">
+                <!-- Preview Header -->
+                <div class="no-print bg-[#1e3a5f] text-white px-3 py-1.5 flex items-center justify-between text-xs font-bold">
+                    <span>Invoice Print Preview — #<span x-text="printInvoice.id"></span></span>
+                </div>
+
+                <!-- Printable Invoice Sheet -->
+                <div id="invoice-print-sheet" class="p-6 bg-white text-slate-900 font-sans">
+                    <!-- Top Header -->
+                    <div class="flex items-start justify-between gap-6 mb-3">
+                        <div class="w-1/2">
+                            <div class="bg-[#0b3d75] text-white text-center py-2 px-4 text-2xl font-extrabold tracking-wide">
+                                AFTAB TRADERS
+                            </div>
+                            <div class="text-center mt-0.5 text-[28px] leading-none font-black tracking-[0.28em] text-white select-none" style="-webkit-text-stroke: 1.5px #1e293b; transform: scaleX(1.12);">
+                                POWER<sup class="text-[11px] font-bold tracking-normal" style="-webkit-text-stroke: 0px #1e293b;">®</sup>
+                            </div>
+                        </div>
+
+                        <div class="w-1/2">
+                            <div class="bg-[#0b3d75] text-white text-center py-1 px-3 text-sm font-bold mb-1.5">
+                                Credit Sale Invoice
+                            </div>
+                            <table class="w-full text-[12px]">
+                                <tr>
+                                    <td class="font-bold w-28 py-0.5">Invoice No:</td>
+                                    <td class="font-semibold" x-text="printInvoice.id"></td>
+                                </tr>
+                                <tr>
+                                    <td class="font-bold py-0.5">Invoice Date:</td>
+                                    <td x-text="formatDateTime(printInvoice.created_at)"></td>
+                                </tr>
+                                <tr>
+                                    <td class="font-bold py-0.5">User Name:</td>
+                                    <td class="uppercase" x-text="currentUserName"></td>
+                                </tr>
+                                <tr>
+                                    <td class="font-bold py-0.5">Teller Name:</td>
+                                    <td x-text="printInvoice.teller_name || ''"></td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Customer Name Bar -->
+                    <div class="bg-[#6b7280] text-white text-center py-0.5 text-sm font-bold">
+                        Customer Name
+                    </div>
+                    <div class="text-center py-1.5 text-base font-extrabold uppercase tracking-wide mb-2" x-text="printInvoice.customer_name"></div>
+
+                    <!-- Items Table -->
+                    <table class="w-full border-collapse text-[12px] mb-4">
+                        <thead>
+                            <tr class="bg-[#0b3d75] text-white">
+                                <th class="border border-[#0b3d75] px-2 py-1 text-center w-12">Sr#</th>
+                                <th class="border border-[#0b3d75] px-2 py-1 text-center w-16">Qty</th>
+                                <th class="border border-[#0b3d75] px-2 py-1 text-center w-24">Type</th>
+                                <th class="border border-[#0b3d75] px-2 py-1 text-left">Product Name</th>
+                                <th class="border border-[#0b3d75] px-2 py-1 text-right w-24">Rate</th>
+                                <th class="border border-[#0b3d75] px-2 py-1 text-right w-28">Total Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template x-for="(item, idx) in (printInvoice.items || [])" :key="item.id || idx">
+                                <tr class="border-b border-slate-300">
+                                    <td class="border-x border-slate-300 px-2 py-1 text-center font-bold" x-text="idx + 1"></td>
+                                    <td class="border-x border-slate-300 px-2 py-1 text-center" x-text="Number(item.qty)"></td>
+                                    <td class="border-x border-slate-300 px-2 py-1 text-center" x-text="item.type"></td>
+                                    <td class="border-x border-slate-300 px-2 py-1" x-text="item.product_name + (item.colour ? ' - ' + item.colour : '')"></td>
+                                    <td class="border-x border-slate-300 px-2 py-1 text-right" x-text="formatMoney(item.rate)"></td>
+                                    <td class="border-x border-slate-300 px-2 py-1 text-right font-semibold" x-text="formatMoney(item.total)"></td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+
+                    <!-- Footer: Contact/Packing (Left) + Totals (Right) -->
+                    <div class="flex items-start justify-between gap-6 text-[12px]">
+                        <div class="space-y-0.5">
+                            <div>Phone: 042-37376005, 37635891</div>
+                            <div>Mobile: 0300-9454729</div>
+                            <div>Email: danishaftab2930@gmail.com</div>
+                            <div>Web: www.powerlights.com.pk</div>
+                            <div class="pt-2 font-bold text-[13px]">
+                                Total Packing: CTN:<span x-text="Number(printInvoice.total_ctns || 0)">0</span> , PCS:<span x-text="Number(printInvoice.total_pcs || 0)">0</span>
+                            </div>
+                            <div class="pt-8">
+                                <div class="w-40 border-t border-slate-800 text-center text-[11px] font-bold pt-0.5">
+                                    Signature
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="w-64 space-y-1">
+                            <div class="flex justify-between">
+                                <span class="font-bold">Total Amount:</span>
+                                <span x-text="formatMoney(printInvoice.total_amount)"></span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="font-bold">Other Amount:</span>
+                                <span x-text="formatMoney(printInvoice.other_expenses)"></span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="font-bold">Grand Total:</span>
+                                <span x-text="formatMoney(printInvoice.grand_total)"></span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="font-bold">Adj. Amount:</span>
+                                <span x-text="formatMoney(printInvoice.adj_amount)"></span>
+                            </div>
+                            <div class="flex justify-between font-bold text-[13px] pt-0.5">
+                                <span>Net Amount:</span>
+                                <span x-text="formatMoney(printInvoice.net_amount, 0)"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Preview Footer -->
+                <div class="no-print bg-[#e2e8f0] border-t border-[#94a3b8] px-4 py-2 flex items-center justify-end gap-2">
+                    <button type="button" @click="window.print()" class="csi-win-btn !h-[28px] !px-4">
+                        <i class="fas fa-print text-blue-700"></i>
+                        <span>Print</span>
+                    </button>
+                    <button type="button" @click="showPrintPreview = false" class="csi-win-btn !h-[28px] !px-4">
+                        <i class="fas fa-times text-red-600"></i>
+                        <span>Close</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- Bottom MDI Status Bar -->
+    <div class="csi-statusbar">
+        <span>User Name: <strong class="uppercase">{{ auth()->user()->name ?? 'USER' }}</strong></span>
+        <span>Date: <strong>{{ now()->format('l, F d, Y') }}</strong></span>
+    </div>
+</div>
+@endsection
+
+@push('custom-scripts')
+<script>
+function creditSaleInvoice(config) {
+    return {
+        accounts: config.accounts || [],
+        products: config.products || [],
+        storeUrl: config.storeUrl,
+        customerInvoicesUrlBase: config.customerInvoicesUrlBase,
+        verifyPasswordUrl: config.verifyPasswordUrl,
+        currentUserName: config.currentUserName,
+        exitUrl: config.exitUrl,
+        csrfToken: config.csrfToken,
+
+        selectedAccountId: '',
+        customerInvoices: [],
+        invoiceSearch: '',
+        loadingInvoices: false,
+        viewingInvoice: null,
+        showConfirmSave: false,
+        showPasswordModal: false,
+        confirmPassword: '',
+        passwordError: '',
+        verifyingPassword: false,
+        lastSavedInvoice: null,
+        showPrintPreview: false,
+        printInvoice: null,
+        tellerName: '',
+        tellerBalance: '0.00000',
+        otherExpenses: '',
+        adjAmount: '0.00',
+        items: [],
+        saving: false,
+        statusMessage: '',
+        statusError: false,
+        statusTimer: null,
+
+        entry: {
+            qty: '',
+            type: 'CARTON',
+            productId: '',
+            colourId: '',
+            rate: ''
+        },
+
+        get filteredCustomerInvoices() {
+            const q = this.invoiceSearch.trim().toLowerCase();
+            if (!q) return this.customerInvoices;
+            if (/^\d+$/.test(q)) {
+                return this.customerInvoices.filter(inv => String(inv.id) === q);
+            }
+            return this.customerInvoices.filter(inv =>
+                (inv.items || []).some(item =>
+                    (item.product_name && item.product_name.toLowerCase().includes(q)) ||
+                    (item.colour && item.colour.toLowerCase().includes(q))
+                )
+            );
+        },
+
+        get selectedProduct() {
+            return this.products.find(p => String(p.id) === String(this.entry.productId)) || null;
+        },
+
+        get availableColours() {
+            return this.selectedProduct ? (this.selectedProduct.colours || []) : [];
+        },
+
+        get selectedProductCtns() {
+            if (!this.selectedProduct) return 0;
+            const col = this.availableColours.find(c => String(c.id) === String(this.entry.colourId));
+            if (col) {
+                return Number(col.qty_shop || 0) + Number(col.qty_godown || 0);
+            }
+            return 0;
+        },
+
+        get selectedProductPcs() {
+            return this.selectedProduct ? (this.selectedProduct.pcs || 0) : 0;
+        },
+
+        get totalAmount() {
+            return this.items.reduce((sum, item) => sum + Number(item.total || 0), 0);
+        },
+
+        get grandTotal() {
+            return this.totalAmount + Number(this.otherExpenses || 0);
+        },
+
+        get netAmount() {
+            return this.grandTotal - Number(this.adjAmount || 0);
+        },
+
+        get totalCtns() {
+            return this.items
+                .filter(i => i.type === 'CARTON')
+                .reduce((sum, i) => sum + Number(i.qty || 0), 0);
+        },
+
+        get totalPcs() {
+            return this.items
+                .filter(i => i.type !== 'CARTON')
+                .reduce((sum, i) => sum + Number(i.qty || 0), 0);
+        },
+
+        onProductChange() {
+            this.entry.colourId = '';
+            if (this.selectedProduct) {
+                this.entry.rate = this.selectedProduct.rate || '';
+                if (this.availableColours.length > 0) {
+                    this.entry.colourId = String(this.availableColours[0].id);
+                    this.onColourChange();
+                }
+            } else {
+                this.entry.rate = '';
+            }
+        },
+
+        onColourChange() {
+            const col = this.availableColours.find(c => String(c.id) === String(this.entry.colourId));
+            if (col && col.rate !== null && col.rate !== undefined && Number(col.rate) > 0) {
+                this.entry.rate = col.rate;
+            } else if (this.selectedProduct) {
+                this.entry.rate = this.selectedProduct.rate || '';
+            }
+        },
+
+        addItem() {
+            this.statusMessage = '';
+            const qty = Number(this.entry.qty);
+            const rate = Number(this.entry.rate);
+
+            if (!qty || qty <= 0) {
+                this.showStatus('Please enter a valid Quantity.', true);
+                return;
+            }
+            if (!this.selectedProduct) {
+                this.showStatus('Please select a Product.', true);
+                return;
+            }
+            if (isNaN(rate) || rate < 0) {
+                this.showStatus('Please enter a valid Rate.', true);
+                return;
+            }
+
+            const col = this.availableColours.find(c => String(c.id) === String(this.entry.colourId));
+            const total = qty * rate;
+
+            this.items.push({
+                product_id: this.selectedProduct.id,
+                product_colour_id: col ? col.id : null,
+                qty: qty,
+                type: this.entry.type,
+                productName: this.selectedProduct.name + (this.selectedProduct.pcs ? ` [${this.selectedProduct.pcs}]` : ''),
+                colour: col ? col.colour : '',
+                rate: rate,
+                total: total
+            });
+
+            this.entry.qty = '';
+        },
+
+        removeItem(index) {
+            this.items.splice(index, 1);
+        },
+
+        formatMoney(val, decimals = 2) {
+            return Number(val || 0).toLocaleString('en-US', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            });
+        },
+
+        showStatus(msg, isError = false) {
+            this.statusMessage = msg;
+            this.statusError = isError;
+            if (this.statusTimer) {
+                clearTimeout(this.statusTimer);
+            }
+            this.statusTimer = setTimeout(() => {
+                this.statusMessage = '';
+            }, 3000);
+        },
+
+        resetForm() {
+            this.selectedAccountId = '';
+            this.customerInvoices = [];
+            this.tellerName = '';
+            this.otherExpenses = '';
+            this.adjAmount = '0.00';
+            this.items = [];
+            this.entry = { qty: '', type: 'CARTON', productId: '', colourId: '', rate: '' };
+            this.statusMessage = '';
+        },
+
+        formatDate(dateStr) {
+            if (!dateStr) return '-';
+            const d = new Date(dateStr);
+            return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        },
+
+        formatDateTime(dateStr) {
+            if (!dateStr) return '-';
+            const d = new Date(dateStr);
+            return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ' ' +
+                d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+        },
+
+        async loadCustomerInvoices() {
+            if (!this.selectedAccountId) {
+                this.customerInvoices = [];
+                return;
+            }
+            this.loadingInvoices = true;
+            try {
+                const res = await fetch(`${this.customerInvoicesUrlBase}/${this.selectedAccountId}`, {
+                    headers: { 'Accept': 'application/json' }
+                });
+                const data = await res.json();
+                this.customerInvoices = data.invoices || [];
+            } catch (e) {
+                this.customerInvoices = [];
+            } finally {
+                this.loadingInvoices = false;
+            }
+        },
+
+        confirmSave() {
+            const acc = this.accounts.find(a => String(a.id) === String(this.selectedAccountId));
+            if (!acc) {
+                this.showStatus('Please select a customer.', true);
+                return;
+            }
+            if (this.items.length === 0) {
+                this.showStatus('Please add at least one item.', true);
+                return;
+            }
+            this.showConfirmSave = true;
+        },
+
+        async saveInvoice() {
+            const acc = this.accounts.find(a => String(a.id) === String(this.selectedAccountId));
+            if (!acc) {
+                this.showStatus('Please select a customer.', true);
+                return;
+            }
+            if (this.items.length === 0) {
+                this.showStatus('Please add at least one item.', true);
+                return;
+            }
+
+            this.saving = true;
+            this.statusMessage = '';
+
+            try {
+                const res = await fetch(this.storeUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': this.csrfToken
+                    },
+                    body: JSON.stringify({
+                        account_id: acc.id,
+                        customer_name: acc.name || acc.account_title,
+                        teller_name: this.tellerName,
+                        other_expenses: this.otherExpenses || 0,
+                        adj_amount: this.adjAmount || 0,
+                        items: this.items.map(i => ({
+                            product_id: i.product_id,
+                            product_colour_id: i.product_colour_id,
+                            qty: i.qty,
+                            type: i.type,
+                            colour: i.colour,
+                            rate: i.rate
+                        }))
+                    })
+                });
+
+                const data = await res.json();
+                if (!res.ok) {
+                    const firstErr = data.errors ? Object.values(data.errors)[0][0] : (data.message || 'Failed to save invoice.');
+                    this.showStatus(firstErr, true);
+                    return;
+                }
+
+                this.showStatus(data.message || 'Credit Sale Invoice saved successfully.', false);
+                this.items = [];
+                this.otherExpenses = '';
+                this.adjAmount = '0.00';
+                this.loadCustomerInvoices();
+
+                if (data.invoice) {
+                    this.lastSavedInvoice = data.invoice;
+                    this.confirmPassword = '';
+                    this.passwordError = '';
+                    this.showPasswordModal = true;
+                }
+            } catch (err) {
+                this.showStatus('Network error while saving invoice.', true);
+            } finally {
+                this.saving = false;
+            }
+        },
+
+        async submitPasswordConfirmation() {
+            if (!this.confirmPassword) {
+                this.passwordError = 'Please enter your password.';
+                return;
+            }
+            this.verifyingPassword = true;
+            this.passwordError = '';
+            try {
+                const res = await fetch(this.verifyPasswordUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': this.csrfToken
+                    },
+                    body: JSON.stringify({ password: this.confirmPassword })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    this.passwordError = data.message || 'Invalid password.';
+                    return;
+                }
+                this.showPasswordModal = false;
+                this.printInvoice = this.lastSavedInvoice;
+                this.showPrintPreview = true;
+            } catch (e) {
+                this.passwordError = 'Network error while verifying password.';
+            } finally {
+                this.verifyingPassword = false;
+            }
+        }
+    };
+}
+</script>
+@endpush

@@ -12,6 +12,7 @@ use App\Http\Controllers\StudentAdmissionController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductDetailController;
 use App\Http\Controllers\ProductStockController;
+use App\Http\Controllers\SaleInvoiceController;
 
 // frontend routes
 
@@ -44,6 +45,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('products/{product}/colours/{colour}/stock-in', [ProductStockController::class, 'storeIn'])->name('products.stock-in.store');
     Route::get('products/{product}/colours/{colour}/stock-out', [ProductStockController::class, 'createOut'])->name('products.stock-out.create');
     Route::post('products/{product}/colours/{colour}/stock-out', [ProductStockController::class, 'storeOut'])->name('products.stock-out.store');
+
+    // Sale Invoices Routes
+    Route::get('sale-invoices/create', [SaleInvoiceController::class, 'create'])->name('sale-invoices.create');
+    Route::post('sale-invoices', [SaleInvoiceController::class, 'store'])->name('sale-invoices.store');
+    Route::get('sale-invoices/customer/{account}', [SaleInvoiceController::class, 'byCustomer'])->name('sale-invoices.by-customer');
+    Route::post('sale-invoices/verify-password', [SaleInvoiceController::class, 'verifyPassword'])->name('sale-invoices.verify-password');
 
 
         //  Role Route
