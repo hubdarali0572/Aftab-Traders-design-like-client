@@ -259,11 +259,11 @@
                 @csrf
 
                 <div class="field @error('email') has-error @enderror">
-                    <label for="email">User name or Email</label>
+                    <label for="email">User name</label>
                     <div class="control">
                         <i class="fa-regular fa-user lead-icon"></i>
                         <input type="text" id="email" name="email" value="{{ old('email') }}"
-                               placeholder="Username or email" required autofocus autocomplete="username">
+                               placeholder="User name" required autofocus autocomplete="username">
                     </div>
                     @error('email')
                         <p class="error">{{ $message }}</p>
@@ -291,9 +291,9 @@
                     </button>
                 </div>
 
-                <div class="foot" style="margin-top:10px;text-align:center;">
+                {{-- <div class="foot" style="margin-top:10px;text-align:center;">
                     <a href="{{ route('password.request') }}">Forgot your password?</a>
-                </div>
+                </div> --}}
             </form>
 
             <div class="foot">&copy; {{ date('Y') }} Aftab Traders. All rights reserved.</div>
