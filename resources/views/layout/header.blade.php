@@ -116,7 +116,7 @@
         <div class="flex items-end gap-4">
             <!-- Users Tab -->
             <button type="button"
-                    @click="activeTab = 'users'; window.dispatchEvent(new CustomEvent('header-tab-changed', { detail: 'users' }))"
+                    @click="@if ($hasInlineModals) activeTab = 'users'; window.dispatchEvent(new CustomEvent('header-tab-changed', { detail: 'users' })); window.dispatchEvent(new CustomEvent('open-users-modal')) @else window.location.href = '{{ route('dashboard.index', ['open' => 'users']) }}' @endif"
                     :class="activeTab === 'users' ? 'active' : ''"
                     class="aftab-tab-btn">
                 Users
@@ -124,7 +124,7 @@
 
             <!-- Definitions Tab -->
             <button type="button"
-                    @click="activeTab = 'definitions'; window.dispatchEvent(new CustomEvent('header-tab-changed', { detail: 'definitions' }))"
+                    @click="@if (request()->routeIs('accounts.*')) activeTab = 'definitions'; window.dispatchEvent(new CustomEvent('header-tab-changed', { detail: 'definitions' })); window.dispatchEvent(new CustomEvent('open-accounts-window')) @else window.location.href = '{{ route('accounts.index') }}' @endif"
                     :class="activeTab === 'definitions' ? 'active' : ''"
                     class="aftab-tab-btn">
                 Definitions
@@ -132,7 +132,7 @@
 
             <!-- Main Menu Tab -->
             <button type="button"
-                    @click="activeTab = 'main-menu'; window.dispatchEvent(new CustomEvent('header-tab-changed', { detail: 'main-menu' }))"
+                    @click="@if (request()->routeIs('sale-invoices.*')) activeTab = 'main-menu'; window.dispatchEvent(new CustomEvent('header-tab-changed', { detail: 'main-menu' })) @else window.location.href = '{{ route('sale-invoices.create') }}' @endif"
                     :class="activeTab === 'main-menu' ? 'active' : ''"
                     class="aftab-tab-btn">
                 Main Menu
