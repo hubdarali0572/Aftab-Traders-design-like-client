@@ -183,7 +183,7 @@
             <form method="POST" action="{{ route('password.email') }}" id="forgotForm" class="box">
                 @csrf
 
-                <p class="subtitle">Enter your email to receive a reset link</p>
+                <p class="subtitle">Enter your registered email to reset your password</p>
 
                 @if (session('status'))
                     <p class="status">{{ session('status') }}</p>
@@ -191,15 +191,18 @@
 
                 <div class="row">
                     <label for="email">Email:</label>
-                    <input type="email" id="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="email">
+                    <input type="email" id="email" name="email" value="{{ old('email', $email ?? '') }}" required autofocus autocomplete="email">
                 </div>
                 @error('email')
                     <p class="error">{{ $message }}</p>
                 @enderror
+                @if (!empty($emailError))
+                    <p class="error">{{ $emailError }}</p>
+                @endif
 
                 <div class="actions">
                     <button type="submit" id="submitBtn" class="btn">
-                        <i class="fa-solid fa-paper-plane"></i> <span id="btnText">Send Link</span>
+                        <i class="fa-solid fa-check"></i> <span id="btnText">Verify Email</span>
                     </button>
                     <a href="{{ route('login') }}" class="btn">
                         <i class="fa-solid fa-arrow-left"></i> Back

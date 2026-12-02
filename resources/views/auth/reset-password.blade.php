@@ -5,95 +5,242 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Reset Password | Aftab Traders</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
+
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
-    <style> body { font-family: 'Inter', sans-serif; } </style>
+    <style>
+        * { box-sizing: border-box; }
+
+        html, body { min-height: 100%; margin: 0; }
+
+        body {
+            font-family: Tahoma, Verdana, 'Segoe UI', sans-serif;
+            font-size: 12px;
+            color: #111;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background:
+                radial-gradient(circle at 15% 20%, rgba(255,255,255,.55), transparent 35%),
+                radial-gradient(circle at 85% 80%, rgba(255,255,255,.35), transparent 40%),
+                linear-gradient(135deg, #9fd3e6, #4aa3c7 55%, #2b7ea3);
+        }
+
+        .win {
+            width: 100%;
+            max-width: 440px;
+            background: #ece9d8;
+            border: 1px solid #5b7fa3;
+            border-radius: 6px 6px 3px 3px;
+            box-shadow: 0 10px 30px rgba(0,0,0,.35);
+            overflow: hidden;
+        }
+
+        .win-bar {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 8px;
+            color: #fff;
+            font-weight: 700;
+            font-size: 12px;
+            background: linear-gradient(#3d95e8, #0b5ed7 45%, #0a4fc0);
+            text-shadow: 1px 1px 0 rgba(0,0,0,.4);
+        }
+        .win-bar i { font-size: 11px; }
+
+        .win-body { padding: 18px 22px 12px; }
+
+        .title {
+            margin: 4px 0 14px;
+            text-align: center;
+            font-family: 'Times New Roman', Georgia, serif;
+            font-size: 26px;
+            font-weight: 700;
+            color: #1a2b6d;
+            text-decoration: underline;
+            text-underline-offset: 4px;
+            letter-spacing: .3px;
+        }
+
+        .box {
+            background: #f6f6f2;
+            border: 2px groove #fff;
+            outline: 1px solid #a8a6a0;
+            padding: 12px 18px 14px;
+        }
+
+        .subtitle {
+            margin: 0 0 12px;
+            text-align: center;
+            font-weight: 700;
+            text-decoration: underline;
+        }
+
+        .status {
+            margin: 0 0 10px;
+            padding: 6px 10px;
+            color: #14532d;
+            background: #e6f4e6;
+            border: 1px solid #7fb87f;
+            font-size: 11px;
+        }
+
+        .row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+        .row label {
+            width: 100px;
+            flex: none;
+            font-weight: 700;
+            text-align: right;
+        }
+        .row input[type="email"],
+        .row input[type="password"] {
+            flex: 1;
+            min-width: 0;
+            height: 24px;
+            padding: 2px 6px;
+            font: inherit;
+            background: #fff;
+            border: 1px solid #7f9db9;
+            border-top-color: #5d7a96;
+            box-shadow: inset 1px 1px 2px rgba(0,0,0,.18);
+        }
+        .row input:focus { outline: 2px solid #3d95e8; outline-offset: 0; }
+
+        .error {
+            margin: -2px 0 8px 110px;
+            color: #b00020;
+            font-size: 11px;
+        }
+
+        .actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 12px;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-width: 74px;
+            height: 26px;
+            padding: 0 12px;
+            font: inherit;
+            font-weight: 700;
+            color: #111;
+            text-decoration: none;
+            cursor: pointer;
+            background: linear-gradient(#fff, #e3e1d3);
+            border: 1px solid #003c74;
+            border-radius: 3px;
+        }
+        .btn:hover { background: linear-gradient(#fff, #f2e3b0); border-color: #e5a800; }
+        .btn:active { background: #d6d3c3; }
+        .btn:focus-visible { outline: 2px dotted #000; outline-offset: 2px; }
+        .btn .fa-arrow-left { color: #0b5ed7; }
+
+        .foot {
+            padding: 8px 2px 0;
+            font-size: 10px;
+        }
+        .foot a { color: #0645ad; text-decoration: underline; }
+        .foot a:hover { color: #c62828; }
+
+        @media (max-width: 480px) {
+            body { padding: 10px; }
+            .win-body { padding: 14px 12px 10px; }
+            .title { font-size: 22px; }
+            .box { padding: 12px; }
+            .row { flex-direction: column; align-items: stretch; gap: 4px; }
+            .row label { width: 100%; text-align: left; }
+            .row input { height: 30px; }
+            .error { margin: -2px 0 8px 0; }
+            .actions { flex-wrap: wrap; }
+            .actions .btn { flex: 1 1 auto; height: 30px; }
+        }
+    </style>
 </head>
 
-<body class="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-900 flex items-center justify-center p-4">
+<body>
 
-    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl p-5 sm:p-8">
-        <div class="flex flex-col items-center mb-6">
-            <span class="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-600 text-white text-xl shadow-lg shadow-indigo-600/30 mb-4">
-                <i class="fas fa-lock-open"></i>
-            </span>
-            <h1 class="text-xl font-bold text-slate-900">Reset Password</h1>
-            <p class="text-sm text-slate-500 text-center mt-2">Choose a new password for your account.</p>
+    <main class="win" role="main">
+        <div class="win-bar">
+            <i class="fas fa-key"></i> Aftab Traders
         </div>
 
-        <form method="POST" action="{{ route('password.store') }}" class="space-y-4">
-            @csrf
-            <input type="hidden" name="token" value="{{ $request->route('token') }}">
+        <div class="win-body">
+            <h1 class="title">Reset Password</h1>
 
-            <div>
-                <label class="block text-sm font-semibold text-slate-700 mb-1.5">Email Address</label>
-                <div class="relative">
-                    <i class="fas fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-                    <input type="email" name="email" value="{{ old('email', $request->email) }}" required autofocus autocomplete="username"
-                        placeholder="you@example.com"
-                        class="w-full rounded-lg border border-slate-300 pl-10 pr-4 py-2.5 text-sm text-slate-800 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none transition">
+            @php
+                $resetEmail = old('email');
+                if (!$resetEmail && isset($request) && $request) {
+                    $resetEmail = $request->email;
+                }
+                if (!$resetEmail && isset($email)) {
+                    $resetEmail = $email;
+                }
+                $resetToken = isset($request) && $request ? $request->route('token') : null;
+            @endphp
+
+            <form method="POST" action="{{ route('password.store') }}" class="box">
+                @csrf
+                @if (!empty($resetToken))
+                    <input type="hidden" name="token" value="{{ $resetToken }}">
+                @endif
+
+                <p class="subtitle">Choose a new password for your account</p>
+
+                @if (session('status'))
+                    <p class="status">{{ session('status') }}</p>
+                @endif
+
+                <div class="row">
+                    <label for="email">Email:</label>
+                    <input type="email" id="email" name="email" value="{{ $resetEmail }}" required autofocus autocomplete="email" @if (!empty($resetToken)) readonly @endif>
                 </div>
                 @error('email')
-                    <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                    <p class="error">{{ $message }}</p>
                 @enderror
-            </div>
 
-            <div>
-                <label class="block text-sm font-semibold text-slate-700 mb-1.5">New Password</label>
-                <div class="relative">
-                    <i class="fas fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-                    <input type="password" id="password" name="password" required autocomplete="new-password"
-                        placeholder="Enter new password"
-                        class="w-full rounded-lg border border-slate-300 pl-10 pr-10 py-2.5 text-sm text-slate-800 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none transition">
-                    <i class="fa-solid fa-eye absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 cursor-pointer hover:text-slate-600 text-sm"
-                        onclick="togglePassword('password', this)"></i>
+                <div class="row">
+                    <label for="password">New Password:</label>
+                    <input type="password" id="password" name="password" required autocomplete="new-password">
                 </div>
                 @error('password')
-                    <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                    <p class="error">{{ $message }}</p>
                 @enderror
-            </div>
 
-            <div>
-                <label class="block text-sm font-semibold text-slate-700 mb-1.5">Confirm Password</label>
-                <div class="relative">
-                    <i class="fas fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-                    <input type="password" id="password_confirmation" name="password_confirmation" required autocomplete="new-password"
-                        placeholder="Confirm new password"
-                        class="w-full rounded-lg border border-slate-300 pl-10 pr-10 py-2.5 text-sm text-slate-800 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none transition">
-                    <i class="fa-solid fa-eye absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 cursor-pointer hover:text-slate-600 text-sm"
-                        onclick="togglePassword('password_confirmation', this)"></i>
+                <div class="row">
+                    <label for="password_confirmation">Confirm Password:</label>
+                    <input type="password" id="password_confirmation" name="password_confirmation" required autocomplete="new-password">
                 </div>
                 @error('password_confirmation')
-                    <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                    <p class="error">{{ $message }}</p>
                 @enderror
-            </div>
 
-            <button type="submit"
-                class="w-full bg-indigo-600 text-white py-2.5 rounded-lg font-semibold hover:bg-indigo-700 shadow-lg shadow-indigo-600/25 transition">
-                Reset Password
-            </button>
+                <div class="actions">
+                    <button type="submit" class="btn">
+                        <i class="fa-solid fa-check"></i> Reset Password
+                    </button>
+                    <a href="{{ route('login') }}" class="btn">
+                        <i class="fa-solid fa-arrow-left"></i> Back
+                    </a>
+                </div>
 
-            <div class="text-center">
-                <a href="{{ route('login') }}" class="text-sm font-medium text-indigo-600 hover:text-indigo-700 hover:underline">
-                    <i class="fas fa-arrow-left mr-1 text-xs"></i> Back to Login
-                </a>
-            </div>
-        </form>
-    </div>
-
-    <script>
-        function togglePassword(fieldId, icon) {
-            const input = document.getElementById(fieldId);
-            if (input.type === "password") {
-                input.type = "text";
-                icon.classList.replace("fa-eye", "fa-eye-slash");
-            } else {
-                input.type = "password";
-                icon.classList.replace("fa-eye-slash", "fa-eye");
-            }
-        }
-    </script>
+                <div class="foot">
+                    Remembered it? <a href="{{ route('login') }}">Back to Login</a>
+                </div>
+            </form>
+        </div>
+    </main>
 
 </body>
 

@@ -3,17 +3,14 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\RedirectResponse;
+use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Password;
 use Illuminate\View\View;
-use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class PasswordResetLinkController extends Controller
 {
     /**
-     * Display the password reset link request view.
+     * Display the forgot password view.
      */
     public function create(): View
     {
@@ -21,33 +18,30 @@ class PasswordResetLinkController extends Controller
     }
 
     /**
-     * Handle an incoming password reset link request.
-     *
-     * @throws \Illuminate\Validation\ValidationException
+     * Verify the email and show the reset password form directly.
+     * No password reset email or token is sent.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): View
     {
-        $request->validate([
+        $validated = $request->validate([
             'email' => ['required', 'email'],
+        ], [
+            'email.required' => 'Please enter your email address.',
+            'email.email' => 'Please enter a valid email address.',
         ]);
 
-        try {
-            $status = Password::sendResetLink(
-                $request->only('email')
-            );
-        } catch (TransportExceptionInterface $e) {
-            Log::error('Password reset email failed: '.$e->getMessage());
+        $user = User::where('email', $validated['email'])->first();
 
-            return back()
-                ->withInput($request->only('email'))
-                ->withErrors([
-                    'email' => 'Unable to send reset email right now. Please try again later or contact the administrator.',
-                ]);
+        if (! $user) {
+            return view('auth.forgot-password', [
+                'email' => $validated['email'],
+                'emailError' => 'No account found with this email address.',
+            ]);
         }
 
-        return $status == Password::RESET_LINK_SENT
-                    ? back()->with('status', __($status))
-                    : back()->withInput($request->only('email'))
-                        ->withErrors(['email' => __($status)]);
+        return view('auth.reset-password', [
+            'email' => $user->email,
+            'verified' => true,
+        ]);
     }
 }

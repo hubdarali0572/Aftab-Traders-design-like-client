@@ -170,6 +170,17 @@
         .error { margin: 6px 0 0; color: var(--danger); font-size: 12.5px; font-weight: 600; }
         .field.has-error input { border-color: var(--danger); }
 
+        .status {
+            margin: 0 0 14px;
+            padding: 10px 12px;
+            color: #14532d;
+            background: #e6f4e6;
+            border: 1px solid #7fb87f;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
         .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
         .btn {
             height: 46px;
@@ -240,6 +251,10 @@
 
         <section class="panel">
 
+            @if (session('status'))
+                <p class="status">{{ session('status') }}</p>
+            @endif
+
             <form method="POST" action="{{ route('login') }}" id="loginForm" novalidate>
                 @csrf
 
@@ -274,6 +289,10 @@
                     <button type="submit" id="submitBtn" class="btn btn-primary">
                         <i class="fa-solid fa-right-to-bracket"></i> <span id="btnText">Login</span>
                     </button>
+                </div>
+
+                <div class="foot" style="margin-top:10px;text-align:center;">
+                    <a href="{{ route('password.request') }}">Forgot your password?</a>
                 </div>
             </form>
 
