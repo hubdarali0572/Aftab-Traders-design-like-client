@@ -181,8 +181,8 @@
                                                 <tr @click="selectUser(user)"
                                                     :class="formData.id === user.id ? 'row-selected' : (idx % 2 === 1 ? 'row-alt' : '')"
                                                     class="table-data-row">
-                                                    <td x-text="user.full_name || user.name"></td>
-                                                    <td x-text="user.email || user.name"></td>
+                                                    <td x-text="user.full_name"></td>
+                                                    <td x-text="user.name"></td>
                                                     <td x-text="user.display_password || '••••••'"></td>
                                                     <td x-text="formatDate(user.created_at)"></td>
                                                     <td style="text-align: center;">
