@@ -67,6 +67,17 @@ class User extends Authenticatable
         ];
     }
 
+    public function isSuperAdmin(): bool
+    {
+        return $this->user_type === 'SuperAdmin' || $this->hasRole('SuperAdmin');
+    }
+
+    public function hasModule(string $module): bool
+    {
+        return $this->isSuperAdmin()
+            || in_array($module, $this->modules ?? [], true);
+    }
+
 
     /**
      * CONFIGURATION: Activity Log Options

@@ -8,7 +8,7 @@
     } elseif (session('status') === 'password-updated' || $errors->hasBag('updatePassword') || request('open') === 'password') {
         $currentRouteTab = 'users';
         $initialActiveAction = 'password';
-    } elseif (session('status') === 'profile-updated' || session('active_form') === 'profile_card' || old('active_form') === 'profile_card') {
+    } elseif (session('status') === 'profile-updated' || session('active_form') === 'profile_card' || old('active_form') === 'profile_card' || request('open') === 'profile') {
         $currentRouteTab = 'users';
         $initialActiveAction = 'profile';
     } elseif (request()->routeIs('dashboard.*')) {
@@ -30,6 +30,38 @@
     }
 
     $hasInlineModals = request()->routeIs('dashboard.*') || request()->routeIs('accounts.*');
+    $loggedInUser = auth()->user();
+    $isSuperAdmin = $loggedInUser?->isSuperAdmin() ?? false;
+    $hasModule = static fn (string $module): bool => $loggedInUser?->hasModule($module) ?? false;
+    $showUsersTab = $hasModule('Add New Users');
+    $showDefinitionsTab = $hasModule('Add New Customers') || $hasModule('Add New Product');
+    $showSalesGroup = $hasModule('Sale Invoice') || $hasModule('Retail Invoice') || $hasModule('Payment Voucher');
+    $showReportsGroup = $hasModule('Invoice / Voucher Preview')
+        || $hasModule('Ledger Report')
+        || $hasModule('Debitors Report')
+        || $hasModule('E Day Book Report')
+        || $hasModule('CBM Report')
+        || $hasModule('Retail Sale Report');
+    $showMainMenuTab = $showSalesGroup || $hasModule('Stock Management') || $showReportsGroup;
+    $definitionsTargetRoute = $hasModule('Add New Customers') ? 'accounts.index' : 'products.index';
+    $mainMenuTargets = [
+        'Sale Invoice' => 'sale-invoices.create',
+        'Retail Invoice' => 'retail-invoices.create',
+        'Payment Voucher' => 'payment-vouchers.create',
+        'Invoice / Voucher Preview' => 'reports.invoice-preview',
+        'Ledger Report' => 'reports.ledger',
+        'Debitors Report' => 'reports.debtor',
+        'E Day Book Report' => 'reports.day-book',
+        'CBM Report' => 'reports.cbm',
+        'Retail Sale Report' => 'reports.retail-sale',
+    ];
+    $mainMenuTargetRoute = null;
+    foreach ($mainMenuTargets as $module => $targetRoute) {
+        if ($hasModule($module)) {
+            $mainMenuTargetRoute = $targetRoute;
+            break;
+        }
+    }
 @endphp
 
 <style>
@@ -88,7 +120,7 @@
                                 <i class="fas fa-key"></i><span>Update Password</span>
                             </button>
                         @else
-                            <a href="{{ route('profile.edit') }}" style="display:flex;align-items:center;gap:9px;padding:7px 12px;color:#243247;font-size:12px;font-weight:500;text-decoration:none;">
+                            <a href="{{ route('dashboard.index', ['open' => 'profile']) }}" style="display:flex;align-items:center;gap:9px;padding:7px 12px;color:#243247;font-size:12px;font-weight:500;text-decoration:none;">
                                 <i class="fas fa-user"></i><span>Profile</span>
                             </a>
                             <a href="{{ route('dashboard.index', ['open' => 'password']) }}" style="display:flex;align-items:center;gap:9px;padding:7px 12px;color:#243247;font-size:12px;font-weight:500;text-decoration:none;">
@@ -115,28 +147,34 @@
     <div class="aftab-tabs-bar flex items-end justify-between px-2 pt-1 h-8 select-none">
         <div class="flex items-end gap-4">
             <!-- Users Tab -->
-            <button type="button"
-                    @click="@if ($hasInlineModals) activeTab = 'users'; window.dispatchEvent(new CustomEvent('header-tab-changed', { detail: 'users' })); window.dispatchEvent(new CustomEvent('open-users-modal')) @else window.location.href = '{{ route('dashboard.index', ['open' => 'users']) }}' @endif"
-                    :class="activeTab === 'users' ? 'active' : ''"
-                    class="aftab-tab-btn">
-                Users
-            </button>
+            @if ($showUsersTab)
+                <button type="button"
+                        @click="@if ($hasInlineModals) activeTab = 'users'; window.dispatchEvent(new CustomEvent('header-tab-changed', { detail: 'users' })); window.dispatchEvent(new CustomEvent('open-users-modal')) @else window.location.href = '{{ route('dashboard.index', ['open' => 'users']) }}' @endif"
+                        :class="activeTab === 'users' ? 'active' : ''"
+                        class="aftab-tab-btn">
+                    Users
+                </button>
+            @endif
 
             <!-- Definitions Tab -->
-            <button type="button"
-                    @click="@if (request()->routeIs('accounts.*')) activeTab = 'definitions'; window.dispatchEvent(new CustomEvent('header-tab-changed', { detail: 'definitions' })); window.dispatchEvent(new CustomEvent('open-accounts-window')) @else window.location.href = '{{ route('accounts.index') }}' @endif"
-                    :class="activeTab === 'definitions' ? 'active' : ''"
-                    class="aftab-tab-btn">
-                Definitions
-            </button>
+            @if ($showDefinitionsTab)
+                <button type="button"
+                        @click="@if ($definitionsTargetRoute === 'accounts.index' && request()->routeIs('accounts.*')) activeTab = 'definitions'; window.dispatchEvent(new CustomEvent('header-tab-changed', { detail: 'definitions' })); window.dispatchEvent(new CustomEvent('open-accounts-window')) @elseif ($definitionsTargetRoute === 'products.index' && request()->routeIs('products.*')) activeTab = 'definitions'; window.dispatchEvent(new CustomEvent('header-tab-changed', { detail: 'definitions' })) @else window.location.href = '{{ route($definitionsTargetRoute) }}' @endif"
+                        :class="activeTab === 'definitions' ? 'active' : ''"
+                        class="aftab-tab-btn">
+                    Definitions
+                </button>
+            @endif
 
             <!-- Main Menu Tab -->
-            <button type="button"
-                    @click="@if (request()->routeIs('sale-invoices.*')) activeTab = 'main-menu'; window.dispatchEvent(new CustomEvent('header-tab-changed', { detail: 'main-menu' })) @else window.location.href = '{{ route('sale-invoices.create') }}' @endif"
-                    :class="activeTab === 'main-menu' ? 'active' : ''"
-                    class="aftab-tab-btn">
-                Main Menu
-            </button>
+            @if ($showMainMenuTab)
+                <button type="button"
+                        @click="@if ($mainMenuTargetRoute && request()->routeIs($mainMenuTargetRoute)) activeTab = 'main-menu'; window.dispatchEvent(new CustomEvent('header-tab-changed', { detail: 'main-menu' })) @elseif ($mainMenuTargetRoute) window.location.href = '{{ route($mainMenuTargetRoute) }}' @else activeTab = 'main-menu'; window.dispatchEvent(new CustomEvent('header-tab-changed', { detail: 'main-menu' })) @endif"
+                        :class="activeTab === 'main-menu' ? 'active' : ''"
+                        class="aftab-tab-btn">
+                    Main Menu
+                </button>
+            @endif
         </div>
 
         <div class="text-[11px] text-slate-200 font-medium pb-1 pr-2 hidden sm:block">
@@ -147,112 +185,99 @@
     <!-- 3. Ribbon Action Toolbar (Light Gray Strip) -->
     <div class="aftab-ribbon-bar border-b px-3 py-1 flex items-stretch gap-2 select-none">
         <!-- USERS TAB ACTIONS -->
-        <div x-show="activeTab === 'users'" class="flex items-stretch gap-2">
-            <div class="ribbon-group">
-                <div class="ribbon-group-items">
-                    @if ($hasInlineModals)
-                        <button type="button"
-                                @click="activeAction = 'users'; window.dispatchEvent(new CustomEvent('open-users-modal'))"
-                                :class="activeAction === 'users' ? 'ribbon-action-active' : ''"
-                                class="ribbon-action-btn group border-0 cursor-pointer"
-                                title="Add New">
-                            <span class="ribbon-icon-box border-cyan-400 text-cyan-600 dark:text-cyan-400 group-hover:bg-cyan-50">
-                                <i class="fas fa-user-plus text-xs"></i>
-                            </span>
-                            <span class="ribbon-btn-label">Add New</span>
-                        </button>
-
-                        <button type="button"
-                                @click="activeAction = 'password'; window.dispatchEvent(new CustomEvent('open-change-password-modal'))"
-                                :class="activeAction === 'password' ? 'ribbon-action-active' : ''"
-                                class="ribbon-action-btn group border-0 cursor-pointer"
-                                title="Change Password">
-                            <span class="ribbon-icon-box border-amber-400 text-amber-600 dark:text-amber-400 group-hover:bg-amber-50">
-                                <i class="fas fa-key text-xs"></i>
-                            </span>
-                            <span class="ribbon-btn-label">Change Password</span>
-                        </button>
-                    @else
-                        <a href="{{ route('dashboard.index', ['open' => 'users']) }}"
-                           class="ribbon-action-btn group text-decoration-none"
-                           title="Add New">
-                            <span class="ribbon-icon-box border-cyan-400 text-cyan-600 dark:text-cyan-400 group-hover:bg-cyan-50">
-                                <i class="fas fa-user-plus text-xs"></i>
-                            </span>
-                            <span class="ribbon-btn-label">Add New</span>
-                        </a>
-
-                        <a href="{{ route('dashboard.index', ['open' => 'password']) }}"
-                           class="ribbon-action-btn group text-decoration-none"
-                           title="Change Password">
-                            <span class="ribbon-icon-box border-amber-400 text-amber-600 dark:text-amber-400 group-hover:bg-amber-50">
-                                <i class="fas fa-key text-xs"></i>
-                            </span>
-                            <span class="ribbon-btn-label">Change Password</span>
-                        </a>
-                    @endif
+        @if ($showUsersTab)
+            <div x-show="activeTab === 'users'" class="flex items-stretch gap-2">
+                <div class="ribbon-group">
+                    <div class="ribbon-group-items">
+                        @if ($hasInlineModals)
+                            <button type="button"
+                                    @click="activeAction = 'users'; window.dispatchEvent(new CustomEvent('open-users-modal'))"
+                                    :class="activeAction === 'users' ? 'ribbon-action-active' : ''"
+                                    class="ribbon-action-btn group border-0 cursor-pointer"
+                                    title="Add New">
+                                <span class="ribbon-icon-box border-cyan-400 text-cyan-600 dark:text-cyan-400 group-hover:bg-cyan-50">
+                                    <i class="fas fa-user-plus text-xs"></i>
+                                </span>
+                                <span class="ribbon-btn-label">Add New</span>
+                            </button>
+                        @else
+                            <a href="{{ route('dashboard.index', ['open' => 'users']) }}"
+                               class="ribbon-action-btn group text-decoration-none"
+                               title="Add New">
+                                <span class="ribbon-icon-box border-cyan-400 text-cyan-600 dark:text-cyan-400 group-hover:bg-cyan-50">
+                                    <i class="fas fa-user-plus text-xs"></i>
+                                </span>
+                                <span class="ribbon-btn-label">Add New</span>
+                            </a>
+                        @endif
+                    </div>
+                    <div class="ribbon-group-title">Users</div>
                 </div>
-                <div class="ribbon-group-title">Users</div>
             </div>
-        </div>
+        @endif
 
         <!-- DEFINITIONS TAB ACTIONS (Matches Reference Images 1 & 2) -->
-        <div x-show="activeTab === 'definitions'" class="flex items-stretch gap-1" style="display: none;">
-            <div class="ribbon-group">
-                <div class="ribbon-group-items">
-                    @if (request()->routeIs('accounts.*'))
-                        <button type="button"
-                                @click="window.dispatchEvent(new CustomEvent('open-accounts-window'))"
-                                class="ribbon-action-btn ribbon-action-active group border-0 cursor-pointer"
-                                title="Add Accounts">
-                            <span class="ribbon-icon-box border-sky-400 text-sky-600 dark:text-sky-400">
-                                <i class="fas fa-users text-xs"></i>
-                            </span>
-                            <span class="ribbon-btn-label">Add Accounts</span>
-                        </button>
-                    @else
-                        <a href="{{ route('accounts.index') }}"
-                           class="ribbon-action-btn group text-decoration-none"
-                           title="Add Accounts">
-                            <span class="ribbon-icon-box border-sky-400 text-sky-600 dark:text-sky-400">
-                                <i class="fas fa-users text-xs"></i>
-                            </span>
-                            <span class="ribbon-btn-label">Add Accounts</span>
-                        </a>
-                    @endif
-                </div>
-                <div class="ribbon-group-title">Accounts</div>
-            </div>
+        @if ($showDefinitionsTab)
+            <div x-show="activeTab === 'definitions'" class="flex items-stretch gap-1" style="display: none;">
+                @if ($hasModule('Add New Customers'))
+                    <div class="ribbon-group">
+                        <div class="ribbon-group-items">
+                            @if (request()->routeIs('accounts.*'))
+                                <button type="button"
+                                        @click="window.dispatchEvent(new CustomEvent('open-accounts-window'))"
+                                        class="ribbon-action-btn ribbon-action-active group border-0 cursor-pointer"
+                                        title="Add Accounts">
+                                    <span class="ribbon-icon-box border-sky-400 text-sky-600 dark:text-sky-400">
+                                        <i class="fas fa-users text-xs"></i>
+                                    </span>
+                                    <span class="ribbon-btn-label">Add Accounts</span>
+                                </button>
+                            @else
+                                <a href="{{ route('accounts.index') }}"
+                                   class="ribbon-action-btn group text-decoration-none"
+                                   title="Add Accounts">
+                                    <span class="ribbon-icon-box border-sky-400 text-sky-600 dark:text-sky-400">
+                                        <i class="fas fa-users text-xs"></i>
+                                    </span>
+                                    <span class="ribbon-btn-label">Add Accounts</span>
+                                </a>
+                            @endif
+                        </div>
+                        <div class="ribbon-group-title">Accounts</div>
+                    </div>
+                @endif
 
-            <div class="ribbon-group">
-                <div class="ribbon-group-items">
-                    <a href="{{ route('products.index') }}"
-                       class="ribbon-action-btn {{ request()->routeIs('products.*') ? 'ribbon-action-active' : '' }} group text-decoration-none"
-                       title="Add Product">
-                        <span class="ribbon-icon-box border-blue-500 text-blue-700 dark:text-blue-400">
-                            <i class="fas fa-plus text-xs"></i>
-                        </span>
-                        <span class="ribbon-btn-label">Add Product</span>
-                    </a>
+                @if ($hasModule('Add New Product'))
+                    <div class="ribbon-group">
+                        <div class="ribbon-group-items">
+                            <a href="{{ route('products.index') }}"
+                               class="ribbon-action-btn {{ request()->routeIs('products.*') ? 'ribbon-action-active' : '' }} group text-decoration-none"
+                               title="Add Product">
+                                <span class="ribbon-icon-box border-blue-500 text-blue-700 dark:text-blue-400">
+                                    <i class="fas fa-plus text-xs"></i>
+                                </span>
+                                <span class="ribbon-btn-label">Add Product</span>
+                            </a>
 
-                    {{-- <button type="button" class="ribbon-action-btn group border-0 cursor-pointer" title="Send SMS">
-                        <span class="ribbon-icon-box border-indigo-400 text-indigo-700 dark:text-indigo-400">
-                            <i class="fas fa-comment-sms text-xs"></i>
-                        </span>
-                        <span class="ribbon-btn-label">Send SMS</span>
-                    </button>
+                            {{-- <button type="button" class="ribbon-action-btn group border-0 cursor-pointer" title="Send SMS">
+                                <span class="ribbon-icon-box border-indigo-400 text-indigo-700 dark:text-indigo-400">
+                                    <i class="fas fa-comment-sms text-xs"></i>
+                                </span>
+                                <span class="ribbon-btn-label">Send SMS</span>
+                            </button>
 
-                    <button type="button" class="ribbon-action-btn group border-0 cursor-pointer" title="SMS Status">
-                        <span class="ribbon-icon-box border-emerald-500 text-emerald-600 dark:text-emerald-400">
-                            <i class="fas fa-envelope-open-text text-xs"></i>
-                        </span>
-                        <span class="ribbon-btn-label">SMS Status</span>
-                    </button> --}}
-                </div>
-                <div class="ribbon-group-title">Products</div>
-            </div>
+                            <button type="button" class="ribbon-action-btn group border-0 cursor-pointer" title="SMS Status">
+                                <span class="ribbon-icon-box border-emerald-500 text-emerald-600 dark:text-emerald-400">
+                                    <i class="fas fa-envelope-open-text text-xs"></i>
+                                </span>
+                                <span class="ribbon-btn-label">SMS Status</span>
+                            </button> --}}
+                        </div>
+                        <div class="ribbon-group-title">Products</div>
+                    </div>
+                @endif
 
-            @if ((auth()->check() && auth()->user()->can('view role')) || (auth()->check() && auth()->user()->user_type === 'SuperAdmin'))
+            @if ($isSuperAdmin || (auth()->check() && auth()->user()->can('view role')))
                 <div class="ribbon-group">
                     <div class="ribbon-group-items">
                         @can('view role')
@@ -277,62 +302,73 @@
                     </div>
                 </div>
             @endif
-        </div>
+            </div>
+        @endif
 
         <!-- MAIN MENU TAB ACTIONS -->
+        @if ($showMainMenuTab)
         <div x-show="activeTab === 'main-menu'" class="flex items-stretch gap-1" style="display: none;">
             <!-- Group 1: Sale Invoices -->
+            @if ($showSalesGroup)
             <div class="ribbon-group">
                 <div class="ribbon-group-items">
-                    <a href="{{ route('sale-invoices.create') }}"
-                       class="ribbon-action-btn {{ request()->routeIs('sale-invoices.*') ? 'ribbon-action-active' : '' }} group text-decoration-none"
-                       title="Sale Invoice">
-                        <span class="ribbon-icon-box border-sky-400 text-sky-600 dark:text-sky-400">
-                            <i class="fas fa-file-invoice-dollar text-xs"></i>
-                        </span>
-                        <span class="ribbon-btn-label">Sale Invoice</span>
-                    </a>
-
-                    <a href="{{ route('retail-invoices.create') }}"
-                       class="ribbon-action-btn {{ request()->routeIs('retail-invoices.*') ? 'ribbon-action-active' : '' }} group text-decoration-none"
-                       title="Retail Invoice">
-                        <span class="ribbon-icon-box border-blue-400 text-blue-600 dark:text-blue-400">
-                            <i class="fas fa-cash-register text-xs"></i>
-                        </span>
-                        <span class="ribbon-btn-label">Retail Invoice</span>
-                    </a>
-
-                    <div class="relative" x-data="{ pvOpen: false }" @click.outside="pvOpen = false">
-                        <button type="button"
-                                @click="pvOpen = !pvOpen"
-                                class="ribbon-action-btn {{ request()->routeIs('payment-vouchers.*') ? 'ribbon-action-active' : '' }} group border-0 cursor-pointer"
-                                title="Payment Voucher">
-                            <span class="ribbon-icon-box border-amber-400 text-amber-600 dark:text-amber-400">
-                                <i class="fas fa-coins text-xs"></i>
+                    @if ($hasModule('Sale Invoice'))
+                        <a href="{{ route('sale-invoices.create') }}"
+                           class="ribbon-action-btn {{ request()->routeIs('sale-invoices.*') ? 'ribbon-action-active' : '' }} group text-decoration-none"
+                           title="Sale Invoice">
+                            <span class="ribbon-icon-box border-sky-400 text-sky-600 dark:text-sky-400">
+                                <i class="fas fa-file-invoice-dollar text-xs"></i>
                             </span>
-                            <span class="ribbon-btn-label">Payment Voucher <i class="fas fa-caret-down text-[9px] ml-0.5"></i></span>
-                        </button>
+                            <span class="ribbon-btn-label">Sale Invoice</span>
+                        </a>
+                    @endif
 
-                        <div x-show="pvOpen" x-cloak
-                             class="absolute left-0 top-full mt-0.5 w-48 bg-white border border-slate-400 shadow-lg z-50 py-0.5 text-[11px] text-slate-800">
+                    @if ($hasModule('Retail Invoice'))
+                        <a href="{{ route('retail-invoices.create') }}"
+                           class="ribbon-action-btn {{ request()->routeIs('retail-invoices.*') ? 'ribbon-action-active' : '' }} group text-decoration-none"
+                           title="Retail Invoice">
+                            <span class="ribbon-icon-box border-blue-400 text-blue-600 dark:text-blue-400">
+                                <i class="fas fa-cash-register text-xs"></i>
+                            </span>
+                            <span class="ribbon-btn-label">Retail Invoice</span>
+                        </a>
+                    @endif
+
+                    @if ($hasModule('Payment Voucher'))
+                        <div class="relative" x-data="{ pvOpen: false }" @click.outside="pvOpen = false">
                             <button type="button"
-                                    @click="pvOpen = false"
-                                    class="w-full text-left px-3 py-1.5 hover:bg-amber-100 flex items-center gap-2 cursor-pointer">
-                                <span class="w-3 inline-block"></span>
-                                <span>Combined Payment Voucher</span>
+                                    @click="pvOpen = !pvOpen"
+                                    class="ribbon-action-btn {{ request()->routeIs('payment-vouchers.*') ? 'ribbon-action-active' : '' }} group border-0 cursor-pointer"
+                                    title="Payment Voucher">
+                                <span class="ribbon-icon-box border-amber-400 text-amber-600 dark:text-amber-400">
+                                    <i class="fas fa-coins text-xs"></i>
+                                </span>
+                                <span class="ribbon-btn-label">Payment Voucher <i class="fas fa-caret-down text-[9px] ml-0.5"></i></span>
                             </button>
-                            <a href="{{ route('payment-vouchers.create') }}"
-                               class="w-full text-left px-3 py-1.5 hover:bg-amber-100 flex items-center gap-2 text-decoration-none text-slate-800 {{ request()->routeIs('payment-vouchers.*') ? 'bg-amber-50 font-semibold' : '' }}">
-                                <i class="fas fa-check text-[10px] text-amber-600 w-3 {{ request()->routeIs('payment-vouchers.*') ? '' : 'opacity-0' }}"></i>
-                                <span>Single Payment Voucher</span>
-                            </a>
+
+                            <div x-show="pvOpen" x-cloak
+                                 class="absolute left-0 top-full mt-0.5 w-48 bg-white border border-slate-400 shadow-lg z-50 py-0.5 text-[11px] text-slate-800">
+                                <button type="button"
+                                        @click="pvOpen = false"
+                                        class="w-full text-left px-3 py-1.5 hover:bg-amber-100 flex items-center gap-2 cursor-pointer">
+                                    <span class="w-3 inline-block"></span>
+                                    <span>Combined Payment Voucher</span>
+                                </button>
+                                <a href="{{ route('payment-vouchers.create') }}"
+                                   class="w-full text-left px-3 py-1.5 hover:bg-amber-100 flex items-center gap-2 text-decoration-none text-slate-800 {{ request()->routeIs('payment-vouchers.*') ? 'bg-amber-50 font-semibold' : '' }}">
+                                    <i class="fas fa-check text-[10px] text-amber-600 w-3 {{ request()->routeIs('payment-vouchers.*') ? '' : 'opacity-0' }}"></i>
+                                    <span>Single Payment Voucher</span>
+                                </a>
+                            </div>
                         </div>
-                    </div>
+                    @endif
                 </div>
                 <div class="ribbon-group-title">Sale Invoices</div>
             </div>
+            @endif
 
             <!-- Group 2: Stock -->
+            @if ($hasModule('Stock Management'))
             <div class="ribbon-group">
                 <div class="ribbon-group-items">
                     {{-- <button type="button" class="ribbon-action-btn group border-0 cursor-pointer" title="Stock OUT">
@@ -351,8 +387,10 @@
                 </div>
                 <div class="ribbon-group-title">Stock</div>
             </div>
+            @endif
 
             <!-- Group 3: Reports -->
+            @if ($showReportsGroup)
             <div class="ribbon-group">
                 <div class="ribbon-group-items">
                     <div class="relative" x-data="{ rptOpen: false }" @click.outside="rptOpen = false">
@@ -368,41 +406,55 @@
 
                         <div x-show="rptOpen" x-cloak
                              class="absolute left-0 top-full mt-0.5 w-52 bg-white border border-slate-400 shadow-lg z-50 py-0.5 text-[11px] text-slate-800">
-                            <a href="{{ route('reports.invoice-preview') }}"
-                               class="w-full text-left px-3 py-1.5 hover:bg-amber-100 flex items-center gap-2 text-decoration-none text-slate-800 {{ request()->routeIs('reports.invoice-preview') ? 'bg-amber-50 font-semibold' : '' }}">
-                                <i class="fas fa-check text-[10px] text-slate-700 w-3 {{ request()->routeIs('reports.invoice-preview') ? '' : 'opacity-0' }}"></i>
-                                <span>Invoice Preview Report</span>
-                            </a>
-                            <a href="{{ route('reports.ledger') }}"
-                               class="w-full text-left px-3 py-1.5 hover:bg-amber-100 flex items-center gap-2 text-decoration-none text-slate-800 {{ request()->routeIs('reports.ledger') ? 'bg-amber-50 font-semibold' : '' }}">
-                                <i class="fas fa-check text-[10px] text-slate-700 w-3 {{ request()->routeIs('reports.ledger') ? '' : 'opacity-0' }}"></i>
-                                <span>Ledger Report</span>
-                            </a>
-                            <a href="{{ route('reports.debtor') }}"
-                               class="w-full text-left px-3 py-1.5 hover:bg-amber-100 flex items-center gap-2 text-decoration-none text-slate-800 {{ request()->routeIs('reports.debtor') ? 'bg-amber-50 font-semibold' : '' }}">
-                                <i class="fas fa-check text-[10px] text-slate-700 w-3 {{ request()->routeIs('reports.debtor') ? '' : 'opacity-0' }}"></i>
-                                <span>Debitors Report</span>
-                            </a>
-                            <a href="{{ route('reports.day-book') }}"
-                               class="w-full text-left px-3 py-1.5 hover:bg-amber-100 flex items-center gap-2 text-decoration-none text-slate-800 {{ request()->routeIs('reports.day-book') ? 'bg-amber-50 font-semibold' : '' }}">
-                                <i class="fas fa-check text-[10px] text-slate-700 w-3 {{ request()->routeIs('reports.day-book') ? '' : 'opacity-0' }}"></i>
-                                <span>Day Book Report</span>
-                            </a>
-                            <a href="{{ route('reports.cbm') }}"
-                               class="w-full text-left px-3 py-1.5 hover:bg-amber-100 flex items-center gap-2 text-decoration-none text-slate-800 {{ request()->routeIs('reports.cbm') ? 'bg-amber-50 font-semibold' : '' }}">
-                                <i class="fas fa-check text-[10px] text-slate-700 w-3 {{ request()->routeIs('reports.cbm') ? '' : 'opacity-0' }}"></i>
-                                <span>CBM Report</span>
-                            </a>
-                            <a href="{{ route('reports.retail-sale') }}"
-                               class="w-full text-left px-3 py-1.5 hover:bg-amber-100 flex items-center gap-2 text-decoration-none text-slate-800 {{ request()->routeIs('reports.retail-sale') ? 'bg-amber-50 font-semibold' : '' }}">
-                                <i class="fas fa-check text-[10px] text-slate-700 w-3 {{ request()->routeIs('reports.retail-sale') ? '' : 'opacity-0' }}"></i>
-                                <span>Retail Sale Report</span>
-                            </a>
+                            @if ($hasModule('Invoice / Voucher Preview'))
+                                <a href="{{ route('reports.invoice-preview') }}"
+                                   class="w-full text-left px-3 py-1.5 hover:bg-amber-100 flex items-center gap-2 text-decoration-none text-slate-800 {{ request()->routeIs('reports.invoice-preview') ? 'bg-amber-50 font-semibold' : '' }}">
+                                    <i class="fas fa-check text-[10px] text-slate-700 w-3 {{ request()->routeIs('reports.invoice-preview') ? '' : 'opacity-0' }}"></i>
+                                    <span>Invoice Preview Report</span>
+                                </a>
+                            @endif
+                            @if ($hasModule('Ledger Report'))
+                                <a href="{{ route('reports.ledger') }}"
+                                   class="w-full text-left px-3 py-1.5 hover:bg-amber-100 flex items-center gap-2 text-decoration-none text-slate-800 {{ request()->routeIs('reports.ledger') ? 'bg-amber-50 font-semibold' : '' }}">
+                                    <i class="fas fa-check text-[10px] text-slate-700 w-3 {{ request()->routeIs('reports.ledger') ? '' : 'opacity-0' }}"></i>
+                                    <span>Ledger Report</span>
+                                </a>
+                            @endif
+                            @if ($hasModule('Debitors Report'))
+                                <a href="{{ route('reports.debtor') }}"
+                                   class="w-full text-left px-3 py-1.5 hover:bg-amber-100 flex items-center gap-2 text-decoration-none text-slate-800 {{ request()->routeIs('reports.debtor') ? 'bg-amber-50 font-semibold' : '' }}">
+                                    <i class="fas fa-check text-[10px] text-slate-700 w-3 {{ request()->routeIs('reports.debtor') ? '' : 'opacity-0' }}"></i>
+                                    <span>Debitors Report</span>
+                                </a>
+                            @endif
+                            @if ($hasModule('E Day Book Report'))
+                                <a href="{{ route('reports.day-book') }}"
+                                   class="w-full text-left px-3 py-1.5 hover:bg-amber-100 flex items-center gap-2 text-decoration-none text-slate-800 {{ request()->routeIs('reports.day-book') ? 'bg-amber-50 font-semibold' : '' }}">
+                                    <i class="fas fa-check text-[10px] text-slate-700 w-3 {{ request()->routeIs('reports.day-book') ? '' : 'opacity-0' }}"></i>
+                                    <span>Day Book Report</span>
+                                </a>
+                            @endif
+                            @if ($hasModule('CBM Report'))
+                                <a href="{{ route('reports.cbm') }}"
+                                   class="w-full text-left px-3 py-1.5 hover:bg-amber-100 flex items-center gap-2 text-decoration-none text-slate-800 {{ request()->routeIs('reports.cbm') ? 'bg-amber-50 font-semibold' : '' }}">
+                                    <i class="fas fa-check text-[10px] text-slate-700 w-3 {{ request()->routeIs('reports.cbm') ? '' : 'opacity-0' }}"></i>
+                                    <span>CBM Report</span>
+                                </a>
+                            @endif
+                            @if ($hasModule('Retail Sale Report'))
+                                <a href="{{ route('reports.retail-sale') }}"
+                                   class="w-full text-left px-3 py-1.5 hover:bg-amber-100 flex items-center gap-2 text-decoration-none text-slate-800 {{ request()->routeIs('reports.retail-sale') ? 'bg-amber-50 font-semibold' : '' }}">
+                                    <i class="fas fa-check text-[10px] text-slate-700 w-3 {{ request()->routeIs('reports.retail-sale') ? '' : 'opacity-0' }}"></i>
+                                    <span>Retail Sale Report</span>
+                                </a>
+                            @endif
                         </div>
                     </div>
                 </div>
                 <div class="ribbon-group-title">Reports</div>
             </div>
+            @endif
         </div>
+        @endif
     </div>
 </header>

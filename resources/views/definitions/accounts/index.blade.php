@@ -59,7 +59,9 @@
         @include('definitions.accounts.partials.delete-modal')
     </div>
 
-    @include('includes.users-management-modal')
+    @if (auth()->user()->hasModule('Add New Users'))
+        @include('includes.users-management-modal')
+    @endif
     @include('includes.change-password-card')
     @include('includes.profile-card')
 

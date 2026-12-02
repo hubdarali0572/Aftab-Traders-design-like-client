@@ -14,10 +14,13 @@
         || session('active_form') === 'profile_card'
         || old('active_form') === 'profile_card';
 
-    $shouldOpenUsersModal = session('active_form') === 'users_management'
+    $canManageUsers = auth()->user()?->hasModule('Add New Users') ?? false;
+    $shouldOpenUsersModal = $canManageUsers && (
+        session('active_form') === 'users_management'
         || old('active_form') === 'users_management'
         || request('open') === 'users'
-        || (request()->routeIs('dashboard.*') && !$isPasswordOrProfileOpen);
+        || (request()->routeIs('dashboard.*') && !$isPasswordOrProfileOpen)
+    );
     $initialUsersTab = session('active_tab') ?? old('active_tab') ?? 'account';
     if (!in_array($initialUsersTab, ['account', 'personal', 'rights'], true)) {
         $initialUsersTab = 'account';

@@ -120,7 +120,7 @@
 <script>
     function profileCard() {
         return {
-            isOpen: {{ (session('status') === 'profile-updated' || old('active_form') === 'profile_card' || session('active_form') === 'profile_card') ? 'true' : 'false' }},
+            isOpen: {{ (session('status') === 'profile-updated' || old('active_form') === 'profile_card' || session('active_form') === 'profile_card' || request('open') === 'profile') ? 'true' : 'false' }},
             suspendedByHeaderTab: false,
 
             handleHeaderTab(tab) {
