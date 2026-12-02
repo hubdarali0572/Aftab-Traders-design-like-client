@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="icon" type="image/png" href="{{ asset('assets/images/others/logo.png') }}">
-    <title>{{ config('title', 'Aftab Traders') }}</title>
+    <title>{{ config('title', 'Aftab Traders Decorations Made in China Lights') }}</title>
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.bunny.net">

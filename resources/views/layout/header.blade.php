@@ -91,7 +91,7 @@
             <span class="aftab-title-icon flex items-center justify-center w-4 h-4 rounded text-[11px] bg-white/20 text-white border border-white/40">
                 <i class="fas fa-cubes"></i>
             </span>
-            <span class="aftab-title-text font-bold text-white text-xs tracking-wide">Aftab Traders</span>
+           <span class="aftab-title-text font-bold text-white text-xs tracking-wide">Aftab Traders Decorations Made in China Lights</span>
         </div>
 
         <div class="flex items-center gap-3">
@@ -105,8 +105,8 @@
                         <span class="header-profile-avatar">
                             {{ strtoupper(substr(auth()->user()->name, 0, 2)) }}
                         </span>
-                        <span class="hidden sm:inline-block header-profile-name">
-                            {{ auth()->user()->name }} ({{ auth()->user()->user_type ?? 'User' }})
+                        <span class="header-profile-name">
+                            {{ auth()->user()->full_name ?: auth()->user()->name }} ({{ auth()->user()->user_type ?? 'User' }})
                         </span>
                         <i class="fas fa-chevron-down header-profile-chevron"></i>
                     </button>

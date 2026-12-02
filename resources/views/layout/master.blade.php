@@ -14,7 +14,7 @@
   <link rel="icon" type="image/png" href="{{ asset('assets/images/others/logo.png') }}">
 
   <!-- Page Title -->
-  <title>@yield('title') | Aftab Traders</title>
+  <title>@yield('title') | Aftab Traders Decorations Made in China Lights</title>
 
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
