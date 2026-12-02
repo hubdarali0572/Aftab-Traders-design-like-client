@@ -35,16 +35,52 @@ class SaleInvoiceController extends Controller
                 ->get()
             : collect();
 
-        return view('sale-invoices.create', compact('accounts', 'products'));
+        return view('sale-invoices.create', [
+            'accounts' => $accounts,
+            'products' => $products,
+            'invoiceType' => 'credit',
+            'invoiceTitle' => 'Credit Sale Invoice Form',
+            'printTitle' => 'Credit Sale Invoice',
+        ]);
+    }
+
+    /**
+     * Show the Retail Sale Invoice Form.
+     */
+    public function createRetail(): View
+    {
+        $accounts = Schema::hasTable('accounts')
+            ? Account::orderBy('name', 'asc')->get(['id', 'name', 'account_title'])
+            : collect();
+
+        $products = Schema::hasTable('products')
+            ? Product::with(['colours' => function ($query) {
+                $query->where('is_active', true)->orderBy('colour', 'asc');
+            }])
+                ->where('is_active', true)
+                ->orderBy('name', 'asc')
+                ->get()
+            : collect();
+
+        return view('sale-invoices.create', [
+            'accounts' => $accounts,
+            'products' => $products,
+            'invoiceType' => 'retail',
+            'invoiceTitle' => 'Retail Sale Invoice Form',
+            'printTitle' => 'Retail Sale Invoice',
+        ]);
     }
 
     /**
      * Return all generated invoices for the selected customer.
      */
-    public function byCustomer(Account $account): JsonResponse
+    public function byCustomer(Request $request, Account $account): JsonResponse
     {
+        $type = $request->query('type');
+
         $invoices = SaleInvoice::with('items')
             ->where('account_id', $account->id)
+            ->when(in_array($type, ['credit', 'retail'], true), fn ($q) => $q->where('invoice_type', $type))
             ->orderByDesc('id')
             ->get([
                 'id',
@@ -72,6 +108,7 @@ class SaleInvoiceController extends Controller
     {
         $validated = $request->validate([
             'account_id' => ['nullable', 'exists:accounts,id'],
+            'invoice_type' => ['nullable', 'in:credit,retail'],
             'customer_name' => ['required', 'string', 'max:255'],
             'teller_name' => ['nullable', 'string', 'max:255'],
             'other_expenses' => ['nullable', 'numeric', 'min:0'],
@@ -180,6 +217,7 @@ class SaleInvoiceController extends Controller
             $invoice = SaleInvoice::create([
                 'user_id' => auth()->id(),
                 'account_id' => $validated['account_id'] ?? null,
+                'invoice_type' => $validated['invoice_type'] ?? 'credit',
                 'customer_name' => $validated['customer_name'],
                 'teller_name' => $validated['teller_name'] ?? null,
                 'total_amount' => $totalAmount,

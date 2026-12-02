@@ -1,6 +1,6 @@
 @extends('layout.master')
 
-@section('title', 'Credit Sale Invoice Form')
+@section('title', $invoiceTitle ?? 'Credit Sale Invoice Form')
 
 @push('style')
 <style>
@@ -236,6 +236,7 @@
         storeUrl: '{{ route('sale-invoices.store') }}',
         customerInvoicesUrlBase: '{{ url('sale-invoices/customer') }}',
         verifyPasswordUrl: '{{ route('sale-invoices.verify-password') }}',
+        invoiceType: '{{ $invoiceType ?? 'credit' }}',
         currentUserName: '{{ strtoupper(auth()->user()->name ?? 'USER') }}',
         exitUrl: '{{ route('dashboard.index') }}',
         csrfToken: '{{ csrf_token() }}'
@@ -243,7 +244,7 @@
 
     <div class="p-2 sm:p-3 flex-1">
         <!-- Form Title -->
-        <div class="csi-title">Credit Sale Invoice Form</div>
+        <div class="csi-title">{{ $invoiceTitle ?? 'Credit Sale Invoice Form' }}</div>
 
         <!-- Status / Error Banner -->
         <template x-if="statusMessage">
@@ -617,8 +618,8 @@
                         <div class="w-9 h-9 rounded-full bg-[#1d63b8] text-white flex items-center justify-center text-lg font-bold shrink-0 shadow-inner border border-[#60a5fa]">
                             ?
                         </div>
-                        <div class="text-[12px] font-medium text-slate-900">
-                            Are you sure to Add Sale Invoice ?
+                        <div class="text-[12px] font-medium text-slate-900"
+                             x-text="invoiceType === 'retail' ? 'Are you sure to Add Retail Invoice ?' : 'Are you sure to Add Sale Invoice ?'">
                         </div>
                     </div>
                     <div class="flex items-center justify-center gap-3">
@@ -706,7 +707,7 @@
 
                         <div class="w-1/2">
                             <div class="bg-[#0b3d75] text-white text-center py-1 px-3 text-sm font-bold mb-1.5">
-                                Credit Sale Invoice
+                                {{ $printTitle ?? 'Credit Sale Invoice' }}
                             </div>
                             <table class="w-full text-[12px]">
                                 <tr>
@@ -835,6 +836,7 @@ function creditSaleInvoice(config) {
         storeUrl: config.storeUrl,
         customerInvoicesUrlBase: config.customerInvoicesUrlBase,
         verifyPasswordUrl: config.verifyPasswordUrl,
+        invoiceType: config.invoiceType || 'credit',
         currentUserName: config.currentUserName,
         exitUrl: config.exitUrl,
         csrfToken: config.csrfToken,
@@ -1039,7 +1041,7 @@ function creditSaleInvoice(config) {
             }
             this.loadingInvoices = true;
             try {
-                const res = await fetch(`${this.customerInvoicesUrlBase}/${this.selectedAccountId}`, {
+                const res = await fetch(`${this.customerInvoicesUrlBase}/${this.selectedAccountId}?type=${this.invoiceType}`, {
                     headers: { 'Accept': 'application/json' }
                 });
                 const data = await res.json();
@@ -1088,6 +1090,7 @@ function creditSaleInvoice(config) {
                     },
                     body: JSON.stringify({
                         account_id: acc.id,
+                        invoice_type: this.invoiceType,
                         customer_name: acc.name || acc.account_title,
                         teller_name: this.tellerName,
                         other_expenses: this.otherExpenses || 0,

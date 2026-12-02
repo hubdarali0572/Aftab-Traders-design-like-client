@@ -17,9 +17,9 @@
     } elseif (request()->routeIs('products.*')) {
         $currentRouteTab = 'definitions';
         $initialActiveAction = 'product';
-    } elseif (request()->routeIs('sale-invoices.*')) {
+    } elseif (request()->routeIs('sale-invoices.*') || request()->routeIs('retail-invoices.*')) {
         $currentRouteTab = 'main-menu';
-        $initialActiveAction = 'sale-invoice';
+        $initialActiveAction = request()->routeIs('retail-invoices.*') ? 'retail-invoice' : 'sale-invoice';
     }
 
     $hasInlineModals = request()->routeIs('dashboard.*') || request()->routeIs('accounts.*');
@@ -267,12 +267,14 @@
                         <span class="ribbon-btn-label">Sale Invoice</span>
                     </a>
 
-                    <button type="button" class="ribbon-action-btn group border-0 cursor-pointer" title="Retail Invoice">
+                    <a href="{{ route('retail-invoices.create') }}"
+                       class="ribbon-action-btn {{ request()->routeIs('retail-invoices.*') ? 'ribbon-action-active' : '' }} group text-decoration-none"
+                       title="Retail Invoice">
                         <span class="ribbon-icon-box border-blue-400 text-blue-600 dark:text-blue-400">
                             <i class="fas fa-cash-register text-xs"></i>
                         </span>
                         <span class="ribbon-btn-label">Retail Invoice</span>
-                    </button>
+                    </a>
 
                     <button type="button" class="ribbon-action-btn group border-0 cursor-pointer" title="Payment Voucher">
                         <span class="ribbon-icon-box border-amber-400 text-amber-600 dark:text-amber-400">
@@ -315,19 +317,6 @@
                     </button>
                 </div>
                 <div class="ribbon-group-title">Reports</div>
-            </div>
-
-            <!-- Group 4: Look and Feel -->
-            <div class="ribbon-group">
-                <div class="ribbon-group-items">
-                    <button type="button" onclick="toggleTheme()" class="ribbon-action-btn group border-0 cursor-pointer" title="Select Themes">
-                        <span class="ribbon-icon-box border-indigo-400 text-indigo-600 dark:text-indigo-400">
-                            <i class="fas fa-palette text-xs"></i>
-                        </span>
-                        <span class="ribbon-btn-label">Select Themes</span>
-                    </button>
-                </div>
-                <div class="ribbon-group-title">Look and Feel</div>
             </div>
         </div>
     </div>

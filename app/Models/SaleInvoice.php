@@ -14,6 +14,7 @@ class SaleInvoice extends Model
     protected $fillable = [
         'user_id',
         'account_id',
+        'invoice_type',
         'customer_name',
         'teller_name',
         'total_amount',
