@@ -17,9 +17,11 @@
     } elseif (request()->routeIs('products.*')) {
         $currentRouteTab = 'definitions';
         $initialActiveAction = 'product';
-    } elseif (request()->routeIs('sale-invoices.*') || request()->routeIs('retail-invoices.*')) {
+    } elseif (request()->routeIs('sale-invoices.*') || request()->routeIs('retail-invoices.*') || request()->routeIs('payment-vouchers.*')) {
         $currentRouteTab = 'main-menu';
-        $initialActiveAction = request()->routeIs('retail-invoices.*') ? 'retail-invoice' : 'sale-invoice';
+        $initialActiveAction = request()->routeIs('retail-invoices.*')
+            ? 'retail-invoice'
+            : (request()->routeIs('payment-vouchers.*') ? 'payment-voucher' : 'sale-invoice');
     }
 
     $hasInlineModals = request()->routeIs('dashboard.*') || request()->routeIs('accounts.*');
@@ -276,12 +278,32 @@
                         <span class="ribbon-btn-label">Retail Invoice</span>
                     </a>
 
-                    <button type="button" class="ribbon-action-btn group border-0 cursor-pointer" title="Payment Voucher">
-                        <span class="ribbon-icon-box border-amber-400 text-amber-600 dark:text-amber-400">
-                            <i class="fas fa-coins text-xs"></i>
-                        </span>
-                        <span class="ribbon-btn-label">Payment Voucher</span>
-                    </button>
+                    <div class="relative" x-data="{ pvOpen: false }" @click.outside="pvOpen = false">
+                        <button type="button"
+                                @click="pvOpen = !pvOpen"
+                                class="ribbon-action-btn {{ request()->routeIs('payment-vouchers.*') ? 'ribbon-action-active' : '' }} group border-0 cursor-pointer"
+                                title="Payment Voucher">
+                            <span class="ribbon-icon-box border-amber-400 text-amber-600 dark:text-amber-400">
+                                <i class="fas fa-coins text-xs"></i>
+                            </span>
+                            <span class="ribbon-btn-label">Payment Voucher <i class="fas fa-caret-down text-[9px] ml-0.5"></i></span>
+                        </button>
+
+                        <div x-show="pvOpen" x-cloak
+                             class="absolute left-0 top-full mt-0.5 w-48 bg-white border border-slate-400 shadow-lg z-50 py-0.5 text-[11px] text-slate-800">
+                            <button type="button"
+                                    @click="pvOpen = false"
+                                    class="w-full text-left px-3 py-1.5 hover:bg-amber-100 flex items-center gap-2 cursor-pointer">
+                                <span class="w-3 inline-block"></span>
+                                <span>Combined Payment Voucher</span>
+                            </button>
+                            <a href="{{ route('payment-vouchers.create') }}"
+                               class="w-full text-left px-3 py-1.5 hover:bg-amber-100 flex items-center gap-2 text-decoration-none text-slate-800 {{ request()->routeIs('payment-vouchers.*') ? 'bg-amber-50 font-semibold' : '' }}">
+                                <i class="fas fa-check text-[10px] text-amber-600 w-3 {{ request()->routeIs('payment-vouchers.*') ? '' : 'opacity-0' }}"></i>
+                                <span>Single Payment Voucher</span>
+                            </a>
+                        </div>
+                    </div>
                 </div>
                 <div class="ribbon-group-title">Sale Invoices</div>
             </div>
@@ -289,12 +311,12 @@
             <!-- Group 2: Stock -->
             <div class="ribbon-group">
                 <div class="ribbon-group-items">
-                    <button type="button" class="ribbon-action-btn group border-0 cursor-pointer" title="Stock OUT">
+                    {{-- <button type="button" class="ribbon-action-btn group border-0 cursor-pointer" title="Stock OUT">
                         <span class="ribbon-icon-box border-emerald-400 text-emerald-600 dark:text-emerald-400">
                             <i class="fas fa-dolly text-xs"></i>
                         </span>
                         <span class="ribbon-btn-label">Stock OUT</span>
-                    </button>
+                    </button> --}}
 
                     <button type="button" class="ribbon-action-btn group border-0 cursor-pointer" title="Stock Status">
                         <span class="ribbon-icon-box border-orange-400 text-orange-600 dark:text-orange-400">

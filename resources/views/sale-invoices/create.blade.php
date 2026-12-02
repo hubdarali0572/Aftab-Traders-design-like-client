@@ -818,12 +818,6 @@
             </div>
         </div>
     </template>
-
-    <!-- Bottom MDI Status Bar -->
-    <div class="csi-statusbar">
-        <span>User Name: <strong class="uppercase">{{ auth()->user()->name ?? 'USER' }}</strong></span>
-        <span>Date: <strong>{{ now()->format('l, F d, Y') }}</strong></span>
-    </div>
 </div>
 @endsection
 

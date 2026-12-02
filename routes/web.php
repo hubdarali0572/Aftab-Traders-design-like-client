@@ -13,6 +13,7 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductDetailController;
 use App\Http\Controllers\ProductStockController;
 use App\Http\Controllers\SaleInvoiceController;
+use App\Http\Controllers\PaymentVoucherController;
 
 // frontend routes
 
@@ -52,6 +53,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('sale-invoices', [SaleInvoiceController::class, 'store'])->name('sale-invoices.store');
     Route::get('sale-invoices/customer/{account}', [SaleInvoiceController::class, 'byCustomer'])->name('sale-invoices.by-customer');
     Route::post('sale-invoices/verify-password', [SaleInvoiceController::class, 'verifyPassword'])->name('sale-invoices.verify-password');
+
+    // Payment Vouchers Routes
+    Route::get('payment-vouchers/create', [PaymentVoucherController::class, 'create'])->name('payment-vouchers.create');
+    Route::post('payment-vouchers', [PaymentVoucherController::class, 'store'])->name('payment-vouchers.store');
 
 
         //  Role Route
