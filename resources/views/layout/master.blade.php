@@ -91,6 +91,11 @@
           @yield('content')
         </div>
       </div>
+      @if(auth()->check())
+        <div class="no-print" style="background-color:#1e3a5f;color:#e2e8f0;font-size:11px;padding:3px 12px;display:flex;align-items:center;gap:24px;border-top:1px solid #0f172a;">
+          <span><strong>Date: </strong>{{ now()->format('l, F d, Y') }}</span>
+        </div>
+      @endif
     </div>
   </div>
 

@@ -17,11 +17,13 @@
     } elseif (request()->routeIs('products.*')) {
         $currentRouteTab = 'definitions';
         $initialActiveAction = 'product';
-    } elseif (request()->routeIs('sale-invoices.*') || request()->routeIs('retail-invoices.*') || request()->routeIs('payment-vouchers.*')) {
+    } elseif (request()->routeIs('sale-invoices.*') || request()->routeIs('retail-invoices.*') || request()->routeIs('payment-vouchers.*') || request()->routeIs('reports.*')) {
         $currentRouteTab = 'main-menu';
         $initialActiveAction = request()->routeIs('retail-invoices.*')
             ? 'retail-invoice'
-            : (request()->routeIs('payment-vouchers.*') ? 'payment-voucher' : 'sale-invoice');
+            : (request()->routeIs('payment-vouchers.*')
+                ? 'payment-voucher'
+                : (request()->routeIs('reports.*') ? 'reports' : 'sale-invoice'));
     }
 
     $hasInlineModals = request()->routeIs('dashboard.*') || request()->routeIs('accounts.*');
@@ -331,12 +333,51 @@
             <!-- Group 3: Reports -->
             <div class="ribbon-group">
                 <div class="ribbon-group-items">
-                    <button type="button" class="ribbon-action-btn group border-0 cursor-pointer" title="Reports">
-                        <span class="ribbon-icon-box border-cyan-400 text-cyan-600 dark:text-cyan-400">
-                            <i class="fas fa-chart-bar text-xs"></i>
-                        </span>
-                        <span class="ribbon-btn-label">Reports</span>
-                    </button>
+                    <div class="relative" x-data="{ rptOpen: false }" @click.outside="rptOpen = false">
+                        <button type="button"
+                                @click="rptOpen = !rptOpen"
+                                class="ribbon-action-btn {{ request()->routeIs('reports.*') ? 'ribbon-action-active' : '' }} group border-0 cursor-pointer"
+                                title="Reports">
+                            <span class="ribbon-icon-box border-cyan-400 text-cyan-600 dark:text-cyan-400">
+                                <i class="fas fa-chart-bar text-xs"></i>
+                            </span>
+                            <span class="ribbon-btn-label">Reports <i class="fas fa-caret-down text-[9px] ml-0.5"></i></span>
+                        </button>
+
+                        <div x-show="rptOpen" x-cloak
+                             class="absolute left-0 top-full mt-0.5 w-52 bg-white border border-slate-400 shadow-lg z-50 py-0.5 text-[11px] text-slate-800">
+                            <a href="{{ route('reports.invoice-preview') }}"
+                               class="w-full text-left px-3 py-1.5 hover:bg-amber-100 flex items-center gap-2 text-decoration-none text-slate-800 {{ request()->routeIs('reports.invoice-preview') ? 'bg-amber-50 font-semibold' : '' }}">
+                                <i class="fas fa-check text-[10px] text-slate-700 w-3 {{ request()->routeIs('reports.invoice-preview') ? '' : 'opacity-0' }}"></i>
+                                <span>Invoice Preview Report</span>
+                            </a>
+                            <a href="{{ route('reports.ledger') }}"
+                               class="w-full text-left px-3 py-1.5 hover:bg-amber-100 flex items-center gap-2 text-decoration-none text-slate-800 {{ request()->routeIs('reports.ledger') ? 'bg-amber-50 font-semibold' : '' }}">
+                                <i class="fas fa-check text-[10px] text-slate-700 w-3 {{ request()->routeIs('reports.ledger') ? '' : 'opacity-0' }}"></i>
+                                <span>Ledger Report</span>
+                            </a>
+                            <a href="{{ route('reports.debtor') }}"
+                               class="w-full text-left px-3 py-1.5 hover:bg-amber-100 flex items-center gap-2 text-decoration-none text-slate-800 {{ request()->routeIs('reports.debtor') ? 'bg-amber-50 font-semibold' : '' }}">
+                                <i class="fas fa-check text-[10px] text-slate-700 w-3 {{ request()->routeIs('reports.debtor') ? '' : 'opacity-0' }}"></i>
+                                <span>Debitors Report</span>
+                            </a>
+                            <a href="{{ route('reports.day-book') }}"
+                               class="w-full text-left px-3 py-1.5 hover:bg-amber-100 flex items-center gap-2 text-decoration-none text-slate-800 {{ request()->routeIs('reports.day-book') ? 'bg-amber-50 font-semibold' : '' }}">
+                                <i class="fas fa-check text-[10px] text-slate-700 w-3 {{ request()->routeIs('reports.day-book') ? '' : 'opacity-0' }}"></i>
+                                <span>Day Book Report</span>
+                            </a>
+                            <a href="{{ route('reports.cbm') }}"
+                               class="w-full text-left px-3 py-1.5 hover:bg-amber-100 flex items-center gap-2 text-decoration-none text-slate-800 {{ request()->routeIs('reports.cbm') ? 'bg-amber-50 font-semibold' : '' }}">
+                                <i class="fas fa-check text-[10px] text-slate-700 w-3 {{ request()->routeIs('reports.cbm') ? '' : 'opacity-0' }}"></i>
+                                <span>CBM Report</span>
+                            </a>
+                            <a href="{{ route('reports.retail-sale') }}"
+                               class="w-full text-left px-3 py-1.5 hover:bg-amber-100 flex items-center gap-2 text-decoration-none text-slate-800 {{ request()->routeIs('reports.retail-sale') ? 'bg-amber-50 font-semibold' : '' }}">
+                                <i class="fas fa-check text-[10px] text-slate-700 w-3 {{ request()->routeIs('reports.retail-sale') ? '' : 'opacity-0' }}"></i>
+                                <span>Retail Sale Report</span>
+                            </a>
+                        </div>
+                    </div>
                 </div>
                 <div class="ribbon-group-title">Reports</div>
             </div>

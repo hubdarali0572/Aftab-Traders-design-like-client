@@ -14,6 +14,7 @@ use App\Http\Controllers\ProductDetailController;
 use App\Http\Controllers\ProductStockController;
 use App\Http\Controllers\SaleInvoiceController;
 use App\Http\Controllers\PaymentVoucherController;
+use App\Http\Controllers\ReportController;
 
 // frontend routes
 
@@ -57,6 +58,20 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Payment Vouchers Routes
     Route::get('payment-vouchers/create', [PaymentVoucherController::class, 'create'])->name('payment-vouchers.create');
     Route::post('payment-vouchers', [PaymentVoucherController::class, 'store'])->name('payment-vouchers.store');
+
+    // Reports Routes
+    Route::get('reports/invoice-preview', [ReportController::class, 'invoicePreview'])->name('reports.invoice-preview');
+    Route::post('reports/invoice-preview/search', [ReportController::class, 'searchInvoicePreview'])->name('reports.invoice-preview.search');
+    Route::get('reports/ledger', [ReportController::class, 'ledger'])->name('reports.ledger');
+    Route::post('reports/ledger/search', [ReportController::class, 'searchLedger'])->name('reports.ledger.search');
+    Route::get('reports/debtor', [ReportController::class, 'debtor'])->name('reports.debtor');
+    Route::post('reports/debtor/search', [ReportController::class, 'searchDebtor'])->name('reports.debtor.search');
+    Route::get('reports/day-book', [ReportController::class, 'dayBook'])->name('reports.day-book');
+    Route::post('reports/day-book/search', [ReportController::class, 'searchDayBook'])->name('reports.day-book.search');
+    Route::get('reports/cbm', [ReportController::class, 'cbm'])->name('reports.cbm');
+    Route::post('reports/cbm/search', [ReportController::class, 'searchCbm'])->name('reports.cbm.search');
+    Route::get('reports/retail-sale', [ReportController::class, 'retailSale'])->name('reports.retail-sale');
+    Route::post('reports/retail-sale/search', [ReportController::class, 'searchRetailSale'])->name('reports.retail-sale.search');
 
 
         //  Role Route

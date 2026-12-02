@@ -1,0 +1,375 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Account;
+use App\Models\PaymentVoucher;
+use App\Models\SaleInvoice;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\View\View;
+
+class ReportController extends Controller
+{
+    /**
+     * Show the Invoice/Voucher Preview Form.
+     */
+    public function invoicePreview(): View
+    {
+        return view('reports.invoice-preview');
+    }
+
+    /**
+     * Search for a Credit Invoice, Retail Invoice, or Payment Voucher by number.
+     */
+    public function searchInvoicePreview(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'type' => ['required', 'in:credit,retail,voucher'],
+            'number' => ['required', 'integer', 'min:1'],
+        ]);
+
+        if ($validated['type'] === 'voucher') {
+            $voucher = PaymentVoucher::with([
+                'debitAccount:id,name,account_title,city',
+                'creditAccount:id,name,account_title,city',
+            ])->find($validated['number']);
+
+            if (! $voucher) {
+                return response()->json(['message' => 'Voucher not found.'], 404);
+            }
+
+            return response()->json([
+                'kind' => 'voucher',
+                'record' => $voucher,
+            ]);
+        }
+
+        $invoice = SaleInvoice::with(['items', 'account:id,name,account_title,city'])
+            ->where('invoice_type', $validated['type'])
+            ->find($validated['number']);
+
+        if (! $invoice) {
+            return response()->json(['message' => 'Invoice not found.'], 404);
+        }
+
+        return response()->json([
+            'kind' => 'invoice',
+            'record' => $invoice,
+        ]);
+    }
+
+    /**
+     * Show the Ledger Report form.
+     */
+    public function ledger(): View
+    {
+        $accounts = Schema::hasTable('accounts')
+            ? Account::orderBy('name', 'asc')->get(['id', 'name', 'account_title', 'city'])
+            : collect();
+
+        return view('reports.ledger', compact('accounts'));
+    }
+
+    /**
+     * Search and return Ledger Report entries for a customer.
+     */
+    public function searchLedger(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'account_id' => ['required', 'exists:accounts,id'],
+            'apply_date' => ['nullable', 'boolean'],
+            'from_date' => ['nullable', 'date'],
+            'to_date' => ['nullable', 'date'],
+        ]);
+
+        $account = Account::findOrFail($validated['account_id']);
+        $applyDate = (bool) ($validated['apply_date'] ?? false);
+        $fromDate = $validated['from_date'] ?? null;
+        $toDate = $validated['to_date'] ?? null;
+
+        $entries = collect();
+
+        if (Schema::hasTable('sale_invoices')) {
+            $invoices = SaleInvoice::where('account_id', $account->id)
+                ->when($applyDate && $fromDate, fn ($q) => $q->whereDate('created_at', '>=', $fromDate))
+                ->when($applyDate && $toDate, fn ($q) => $q->whereDate('created_at', '<=', $toDate))
+                ->get(['id', 'net_amount', 'invoice_type', 'created_at']);
+
+            foreach ($invoices as $inv) {
+                $label = $inv->invoice_type === 'retail' ? 'Retail Sale Invoice' : 'Sale Invoice';
+                $entries->push([
+                    'date' => $inv->created_at,
+                    'description' => "Transaction Against {$label} No {$inv->id}",
+                    'debit' => (float) $inv->net_amount,
+                    'credit' => 0.0,
+                ]);
+            }
+        }
+
+        if (Schema::hasTable('payment_vouchers')) {
+            $vouchers = PaymentVoucher::where(function ($q) use ($account) {
+                $q->where('debit_account_id', $account->id)
+                    ->orWhere('credit_account_id', $account->id);
+            })
+                ->when($applyDate && $fromDate, fn ($q) => $q->whereDate('created_at', '>=', $fromDate))
+                ->when($applyDate && $toDate, fn ($q) => $q->whereDate('created_at', '<=', $toDate))
+                ->get(['id', 'amount', 'description', 'debit_account_id', 'credit_account_id', 'created_at']);
+
+            foreach ($vouchers as $v) {
+                $isDebit = (int) $v->debit_account_id === (int) $account->id;
+                $desc = trim(($v->description ? $v->description . ' ' : '') . "(V#{$v->id})");
+                $entries->push([
+                    'date' => $v->created_at,
+                    'description' => $desc,
+                    'debit' => $isDebit ? (float) $v->amount : 0.0,
+                    'credit' => $isDebit ? 0.0 : (float) $v->amount,
+                ]);
+            }
+        }
+
+        $sorted = $entries->sortBy('date')->values();
+        $balance = 0.0;
+        $rows = $sorted->map(function ($row) use (&$balance) {
+            $balance += $row['debit'] - $row['credit'];
+            $row['balance'] = $balance;
+            return $row;
+        });
+
+        return response()->json([
+            'account' => $account,
+            'rows' => $rows,
+            'current_balance' => $balance,
+        ]);
+    }
+
+    /**
+     * Show the Debtor Report form.
+     */
+    public function debtor(): View
+    {
+        return view('reports.debtor');
+    }
+
+    /**
+     * Search and return Debtor Report rows filtered by Local, OutStation, or Both.
+     */
+    public function searchDebtor(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'filter' => ['required', 'in:Local,OutStation,Both'],
+        ]);
+
+        $filter = $validated['filter'];
+
+        $accounts = Account::query()
+            ->when($filter === 'Local', fn ($q) => $q->whereRaw('LOWER(city_type) = ?', ['local']))
+            ->when($filter === 'OutStation', fn ($q) => $q->whereRaw('LOWER(city_type) = ?', ['outstation']))
+            ->orderBy('id', 'asc')
+            ->get(['id', 'name', 'account_title', 'city', 'city_type']);
+
+        $invoicesByAcc = Schema::hasTable('sale_invoices')
+            ? SaleInvoice::selectRaw('account_id, SUM(net_amount) as total_sales')
+                ->whereNotNull('account_id')
+                ->groupBy('account_id')
+                ->pluck('total_sales', 'account_id')
+            : collect();
+
+        $vouchersByAcc = Schema::hasTable('payment_vouchers')
+            ? PaymentVoucher::selectRaw('credit_account_id, SUM(amount) as total_paid')
+                ->groupBy('credit_account_id')
+                ->pluck('total_paid', 'credit_account_id')
+            : collect();
+
+        $lastPayments = Schema::hasTable('payment_vouchers')
+            ? PaymentVoucher::orderByDesc('id')
+                ->get(['credit_account_id', 'amount', 'created_at'])
+                ->unique('credit_account_id')
+                ->keyBy('credit_account_id')
+            : collect();
+
+        $rows = $accounts->map(function ($acc) use ($invoicesByAcc, $vouchersByAcc, $lastPayments) {
+            $sales = (float) ($invoicesByAcc[$acc->id] ?? 0);
+            $paid = (float) ($vouchersByAcc[$acc->id] ?? 0);
+            $balance = $sales - $paid;
+            $last = $lastPayments[$acc->id] ?? null;
+
+            return [
+                'id' => $acc->id,
+                'name' => $acc->name ?: $acc->account_title,
+                'city' => $acc->city ?: '-',
+                'city_type' => $acc->city_type ?: '-',
+                'balance' => $balance,
+                'last_payment' => $last ? (float) $last->amount : null,
+                'last_date' => $last ? $last->created_at : null,
+            ];
+        });
+
+        return response()->json([
+            'rows' => $rows,
+        ]);
+    }
+
+    /**
+     * Show the Day Book Report form.
+     */
+    public function dayBook(): View
+    {
+        return view('reports.day-book');
+    }
+
+    /**
+     * Search and return Day Book Report entries for a given date.
+     */
+    public function searchDayBook(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'date' => ['required', 'date'],
+            'account_type' => ['nullable', 'string'],
+            'invoice_type' => ['nullable', 'in:invoice,voucher'],
+            'invoice_no' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $date = $validated['date'];
+        $invoiceType = $validated['invoice_type'] ?? null;
+        $invoiceNo = $validated['invoice_no'] ?? null;
+        $entries = collect();
+
+        if (Schema::hasTable('sale_invoices') && (! $invoiceNo || $invoiceType === 'invoice')) {
+            $invoices = SaleInvoice::with(['account:id,name,account_title,city,account_type', 'user:id,name'])
+                ->when($invoiceNo, fn ($q) => $q->where('id', $invoiceNo), fn ($q) => $q->whereDate('created_at', $date))
+                ->get();
+
+            foreach ($invoices as $inv) {
+                $accName = $inv->customer_name . ($inv->account?->city ? ' - ' . $inv->account->city : '');
+                $label = $inv->invoice_type === 'retail' ? 'Retail Sale Invoice' : 'Sale Invoice';
+                $entries->push([
+                    'account_name' => $accName,
+                    'description' => "Transaction Against {$label} No {$inv->id}",
+                    'debit' => (float) $inv->net_amount,
+                    'credit' => 0.0,
+                    'user_name' => strtoupper($inv->user?->name ?? 'USER'),
+                    'created_at' => $inv->created_at,
+                ]);
+            }
+        }
+
+        if (Schema::hasTable('payment_vouchers') && (! $invoiceNo || $invoiceType === 'voucher')) {
+            $vouchers = PaymentVoucher::with(['creditAccount:id,name,account_title,city', 'user:id,name'])
+                ->when($invoiceNo, fn ($q) => $q->where('id', $invoiceNo), fn ($q) => $q->whereDate('created_at', $date))
+                ->get();
+
+            foreach ($vouchers as $v) {
+                $accName = ($v->creditAccount?->name ?: $v->creditAccount?->account_title ?: '-') . ($v->creditAccount?->city ? ' - ' . $v->creditAccount->city : '');
+                $desc = trim(($v->description ? $v->description . ' ' : '') . "(V#{$v->id})");
+                $entries->push([
+                    'account_name' => $accName,
+                    'description' => $desc,
+                    'debit' => 0.0,
+                    'credit' => (float) $v->amount,
+                    'user_name' => strtoupper($v->user?->name ?? 'USER'),
+                    'created_at' => $v->created_at,
+                ]);
+            }
+        }
+
+        $rows = $entries->sortBy('created_at')->values();
+
+        return response()->json([
+            'rows' => $rows,
+        ]);
+    }
+
+    /**
+     * Show the CBM Report form.
+     */
+    public function cbm(): View
+    {
+        return view('reports.cbm');
+    }
+
+    /**
+     * Search and return CBM Report rows for products.
+     */
+    public function searchCbm(Request $request): JsonResponse
+    {
+        $search = trim((string) $request->input('search', ''));
+        $cbmRate = (float) $request->input('cbm_rate', 0);
+        $currencyRate = (float) $request->input('currency_rate', 1) ?: 1;
+
+        $products = Schema::hasTable('products')
+            ? \App\Models\Product::where('is_active', true)
+                ->when($search !== '', fn ($q) => $q->where('name', 'like', "%{$search}%"))
+                ->orderBy('name', 'asc')
+                ->get(['id', 'name', 'pcs', 'c', 'b', 'm', 'kg', 'rate'])
+            : collect();
+
+        $rows = $products->map(function ($p) use ($cbmRate, $currencyRate) {
+            $cVal = (float) ($p->c ?? 0);
+            return [
+                'id' => $p->id,
+                'name' => $p->name,
+                'pcs' => $p->pcs ?? 0,
+                'c' => $cVal,
+                'b' => $p->b ?? 0,
+                'm' => $p->m ?? 0,
+                'kg' => $p->kg ?? 0,
+                'rate' => (float) ($p->rate ?? 0),
+                'cbm_cost' => round($cVal * $cbmRate * $currencyRate, 2),
+            ];
+        });
+
+        return response()->json([
+            'rows' => $rows,
+        ]);
+    }
+
+    /**
+     * Show the Retail Sale Report form.
+     */
+    public function retailSale(): View
+    {
+        return view('reports.retail-sale');
+    }
+
+    /**
+     * Search and return Retail Sale Report rows.
+     */
+    public function searchRetailSale(Request $request): JsonResponse
+    {
+        $applyDate = (bool) $request->input('apply_date', false);
+        $fromDate = $request->input('from_date');
+        $toDate = $request->input('to_date');
+        $search = trim((string) $request->input('search', ''));
+
+        $rows = Schema::hasTable('sale_invoices')
+            ? SaleInvoice::where('invoice_type', 'retail')
+                ->when($applyDate && $fromDate, fn ($q) => $q->whereDate('created_at', '>=', $fromDate))
+                ->when($applyDate && $toDate, fn ($q) => $q->whereDate('created_at', '<=', $toDate))
+                ->when($search !== '', function ($q) use ($search) {
+                    $q->where(function ($sub) use ($search) {
+                        $sub->where('customer_name', 'like', "%{$search}%")
+                            ->orWhere('id', $search);
+                    });
+                })
+                ->orderByDesc('id')
+                ->get([
+                    'id',
+                    'customer_name',
+                    'teller_name',
+                    'total_ctns',
+                    'total_pcs',
+                    'total_amount',
+                    'other_expenses',
+                    'adj_amount',
+                    'net_amount',
+                    'created_at',
+                ])
+            : collect();
+
+        return response()->json([
+            'rows' => $rows,
+        ]);
+    }
+}
