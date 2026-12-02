@@ -1,5 +1,7 @@
 @php
-    $modalUsers = \App\Models\User::orderBy('id', 'asc')->get()->map(function ($u) {
+    $modalUsers = \App\Models\User::where(function ($q) {
+        $q->whereNull('user_type')->orWhere('user_type', '!=', 'SuperAdmin');
+    })->orderBy('id', 'asc')->get()->map(function ($u) {
         $data = $u->toArray();
         $data['display_password'] = $u->getDisplayPassword();
         return $data;
@@ -51,6 +53,15 @@
 
         <div class="aftab-dialog-body">
             <h2 class="dialog-main-heading">Users Management</h2>
+
+            @if (session('active_form') === 'users_management' && (session('success') || session('error')))
+                <div x-data="{ show: true }"
+                     x-init="setTimeout(() => show = false, 3500)"
+                     x-show="show"
+                     class="mb-2 px-3 py-1.5 text-xs font-semibold rounded border {{ session('error') ? 'bg-red-100 border-red-400 text-red-800' : 'bg-emerald-100 border-emerald-400 text-emerald-800' }}">
+                    {{ session('error') ?? session('success') }}
+                </div>
+            @endif
 
             <form id="users-mgmt-form" :action="formAction" method="POST" enctype="multipart/form-data" class="form-content">
                 @csrf

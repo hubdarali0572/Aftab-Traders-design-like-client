@@ -3,7 +3,6 @@
 @section('title', 'Accounts Management')
 
 @section('content')
-    @include('includes.messages')
     @include('definitions.accounts.partials.styles')
 
     <div x-data="accountsManager()"
@@ -35,6 +34,15 @@
 
             <div class="acc-dialog-body" x-show="!isMinimized">
                 <h2 class="acc-main-heading">Accounts Manager</h2>
+
+                @if (session('success') || session('error'))
+                    <div x-data="{ show: true }"
+                         x-init="setTimeout(() => show = false, 3500)"
+                         x-show="show"
+                         class="mb-2 px-3 py-1.5 text-xs font-semibold rounded border {{ session('error') ? 'bg-red-100 border-red-400 text-red-800' : 'bg-emerald-100 border-emerald-400 text-emerald-800' }}">
+                        {{ session('error') ?? session('success') }}
+                    </div>
+                @endif
 
                 @include('definitions.accounts.partials.details-form')
 

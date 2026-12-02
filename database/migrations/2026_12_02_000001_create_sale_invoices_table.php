@@ -31,7 +31,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('sale_invoice_id')->constrained('sale_invoices')->cascadeOnDelete();
             $table->foreignId('product_id')->constrained('products')->cascadeOnDelete();
-            $table->foreignId('product_colour_id')->nullable()->constrained('product_colours')->nullOnDelete();
+            $table->unsignedBigInteger('product_colour_id')->nullable()->index();
             $table->decimal('qty', 12, 2);
             $table->string('type')->default('CARTON');
             $table->string('product_name');

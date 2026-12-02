@@ -259,11 +259,11 @@
                 @csrf
 
                 <div class="field @error('email') has-error @enderror">
-                    <label for="email">User name</label>
+                    <label for="email">User name or Email</label>
                     <div class="control">
                         <i class="fa-regular fa-user lead-icon"></i>
-                        <input type="email" id="email" name="email" value="{{ old('email') }}"
-                               placeholder="you@aftabtraders.com" required autofocus autocomplete="username">
+                        <input type="text" id="email" name="email" value="{{ old('email') }}"
+                               placeholder="Username or email" required autofocus autocomplete="username">
                     </div>
                     @error('email')
                         <p class="error">{{ $message }}</p>

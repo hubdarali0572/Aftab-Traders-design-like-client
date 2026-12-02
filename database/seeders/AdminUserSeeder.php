@@ -21,11 +21,11 @@ class AdminUserSeeder extends Seeder
 
         // Create super admin user and assign role
         $AdminUser = User::firstOrCreate([
-            'name' => 'Super Admin',
-            'email' => 'aftab@gmail.com',
+            'name' => 'Danish Aftab',
+            'email' => 'danishaftab2930@gmail.com',
             'user_type' => 'SuperAdmin',
             'role_id' => $AdminRole->id,
-            'password' => Hash::make('password'),
+            'password' => Hash::make('danish@2930'),
         ]);
         $AdminUser->assignRole($AdminRole);
     }

@@ -17,6 +17,9 @@
     } elseif (request()->routeIs('products.*')) {
         $currentRouteTab = 'definitions';
         $initialActiveAction = 'product';
+    } elseif (request()->routeIs('accounts.*')) {
+        $currentRouteTab = 'definitions';
+        $initialActiveAction = 'accounts';
     } elseif (request()->routeIs('sale-invoices.*') || request()->routeIs('retail-invoices.*') || request()->routeIs('payment-vouchers.*') || request()->routeIs('reports.*')) {
         $currentRouteTab = 'main-menu';
         $initialActiveAction = request()->routeIs('retail-invoices.*')
@@ -28,6 +31,21 @@
 
     $hasInlineModals = request()->routeIs('dashboard.*') || request()->routeIs('accounts.*');
 @endphp
+
+<style>
+    .ribbon-action-btn.ribbon-action-active {
+        background: linear-gradient(to bottom, #fef3c7, #fde68a) !important;
+        border: 1px solid #d97706 !important;
+        border-bottom: 2px solid #b45309 !important;
+        border-radius: 4px !important;
+        font-weight: 700 !important;
+        color: #1e293b !important;
+    }
+    .ribbon-action-btn:not(.ribbon-action-active):hover {
+        background-color: rgba(255, 255, 255, 0.7);
+        border-radius: 4px;
+    }
+</style>
 
 <header class="aftab-fixed-header fixed top-0 left-0 right-0 z-50"
         x-data="{ activeTab: '{{ $currentRouteTab }}', activeAction: '{{ $initialActiveAction }}', profileOpen: false }"
