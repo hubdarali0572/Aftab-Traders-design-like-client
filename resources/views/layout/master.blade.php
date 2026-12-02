@@ -54,7 +54,8 @@
   <style>
     html,
     body {
-      overflow: auto;
+      height: 100%;
+      overflow: hidden;
       -ms-overflow-style: none;
       scrollbar-width: none;
       scroll-behavior: smooth;
@@ -84,18 +85,13 @@
   <script src="{{ asset('assets/js/spinner.js') }}"></script>
 
   <div class="main-wrapper standalone-layout" id="app">
-    <div class="page-wrapper !ml-0 !w-full">
+    <div class="page-wrapper !ml-0 !w-full flex flex-col h-screen overflow-hidden">
       @include('layout.header')
-      <div class="page-content !mt-0 app-page-content">
+      <div class="page-content !mt-0 app-page-content flex-1 overflow-y-auto" style="padding-top: 128px;">
         <div class="app-workspace-canvas">
           @yield('content')
         </div>
       </div>
-      @if(auth()->check())
-        <div class="no-print" style="background-color:#1e3a5f;color:#e2e8f0;font-size:11px;padding:3px 12px;display:flex;align-items:center;gap:24px;border-top:1px solid #0f172a;">
-          <span><strong>Date: </strong>{{ now()->format('l, F d, Y') }}</span>
-        </div>
-      @endif
     </div>
   </div>
 

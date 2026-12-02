@@ -29,7 +29,7 @@
     $hasInlineModals = request()->routeIs('dashboard.*') || request()->routeIs('accounts.*');
 @endphp
 
-<header class="aftab-fixed-header"
+<header class="aftab-fixed-header fixed top-0 left-0 right-0 z-50"
         x-data="{ activeTab: '{{ $currentRouteTab }}', activeAction: '{{ $initialActiveAction }}', profileOpen: false }"
         @open-users-modal.window="activeAction = 'users'"
         @open-change-password-modal.window="activeAction = 'password'"
@@ -94,7 +94,7 @@
     </div>
 
     <!-- 2. Main Navigation Tabs Row (Dark Navy) -->
-    <div class="aftab-tabs-bar flex items-end px-2 pt-1 h-8 select-none">
+    <div class="aftab-tabs-bar flex items-end justify-between px-2 pt-1 h-8 select-none">
         <div class="flex items-end gap-4">
             <!-- Users Tab -->
             <button type="button"
@@ -119,6 +119,10 @@
                     class="aftab-tab-btn">
                 Main Menu
             </button>
+        </div>
+
+        <div class="text-[11px] text-slate-200 font-medium pb-1 pr-2 hidden sm:block">
+            Date: <strong class="text-white">{{ now()->format('l, F d, Y') }}</strong>
         </div>
     </div>
 
@@ -213,7 +217,7 @@
                         <span class="ribbon-btn-label">Add Product</span>
                     </a>
 
-                    <button type="button" class="ribbon-action-btn group border-0 cursor-pointer" title="Send SMS">
+                    {{-- <button type="button" class="ribbon-action-btn group border-0 cursor-pointer" title="Send SMS">
                         <span class="ribbon-icon-box border-indigo-400 text-indigo-700 dark:text-indigo-400">
                             <i class="fas fa-comment-sms text-xs"></i>
                         </span>
@@ -225,7 +229,7 @@
                             <i class="fas fa-envelope-open-text text-xs"></i>
                         </span>
                         <span class="ribbon-btn-label">SMS Status</span>
-                    </button>
+                    </button> --}}
                 </div>
                 <div class="ribbon-group-title">Products</div>
             </div>
