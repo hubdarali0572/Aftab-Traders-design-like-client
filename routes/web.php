@@ -9,6 +9,9 @@ use App\Http\Controllers\FrontendController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\StudentContactController;
 use App\Http\Controllers\StudentAdmissionController;
+use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ProductDetailController;
+use App\Http\Controllers\ProductStockController;
 
 // frontend routes
 
@@ -32,6 +35,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('dashboard', DashboardController::class);
     Route::resource('users', UserController::class);
     Route::resource('accounts', AccountController::class)->only(['index', 'store', 'update', 'destroy']);
+
+    // Products Management Routes
+    Route::resource('products', ProductController::class)->only(['index', 'store', 'update']);
+    Route::get('products/{product}/detail', [ProductDetailController::class, 'show'])->name('products.detail');
+    Route::put('products/{product}/colours', [ProductDetailController::class, 'saveColours'])->name('products.colours.save');
+    Route::get('products/{product}/colours/{colour}/stock-in', [ProductStockController::class, 'createIn'])->name('products.stock-in.create');
+    Route::post('products/{product}/colours/{colour}/stock-in', [ProductStockController::class, 'storeIn'])->name('products.stock-in.store');
+    Route::get('products/{product}/colours/{colour}/stock-out', [ProductStockController::class, 'createOut'])->name('products.stock-out.create');
+    Route::post('products/{product}/colours/{colour}/stock-out', [ProductStockController::class, 'storeOut'])->name('products.stock-out.store');
 
 
         //  Role Route

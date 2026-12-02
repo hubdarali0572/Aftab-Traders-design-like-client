@@ -1,0 +1,148 @@
+@extends('layout.master')
+
+@section('title', 'Products Management')
+
+@section('content')
+    @include('products.partials.styles')
+
+    <div x-data="productsManager()"
+         x-show="headerTab === 'definitions'"
+         @header-tab-changed.window="headerTab = $event.detail"
+         @open-users-modal.window="headerTab = 'users'"
+         @open-change-password-modal.window="headerTab = 'users'"
+         @open-profile-modal.window="headerTab = 'users'"
+         @keydown.escape.window="isMinimized = false"
+         class="products-window-wrapper">
+
+        <div class="aftab-products-dialog">
+            <div class="prd-titlebar">
+                <div class="prd-title-left">
+                    <span class="prd-title-icon"><i class="fa-solid fa-circle-dot"></i></span>
+                    <span class="prd-title-text">AFTAB TRADERS | Products Management</span>
+                </div>
+                <div class="prd-title-controls">
+                    <button type="button" @click="isMinimized = !isMinimized" class="prd-ctrl-btn" title="Minimize" aria-label="Minimize">
+                        <i class="fa-solid fa-minus"></i>
+                    </button>
+                    <button type="button" @click="exitToDashboard()" class="prd-ctrl-btn prd-ctrl-close" title="Close" aria-label="Close">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="prd-dialog-body" x-show="!isMinimized">
+                <h2 class="prd-main-heading">Products Management</h2>
+                @include('includes.messages')
+
+                @include('products.partials.details-form')
+
+                @include('products.partials.products-table')
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function productsManager() {
+            const rawProducts = @json($products);
+
+            return {
+                headerTab: 'definitions',
+                isMinimized: false,
+                isEditMode: {{ old('editing_product_id') ? 'true' : 'false' }},
+                formAction: @json(old('editing_product_id') ? url('products/' . old('editing_product_id')) : route('products.store')),
+                productsList: rawProducts,
+                nameError: '',
+                formData: {
+                    id: @json(old('editing_product_id')),
+                    name: @json(old('name', '')),
+                    pcs: @json(old('pcs', 0)),
+                    c: @json(old('c', '')),
+                    b: @json(old('b', '')),
+                    m: @json(old('m', '')),
+                    kg: @json(old('kg', '')),
+                    rate: @json(old('rate', '0')),
+                },
+
+                exitToDashboard() {
+                    window.location.href = '{{ route("dashboard.index") }}';
+                },
+
+                detailUrl(product) {
+                    return '{{ url("products") }}/' + product.id + '/detail';
+                },
+
+                formatQty(value) {
+                    const number = Number(value || 0);
+                    return Number.isFinite(number)
+                        ? number.toLocaleString('en-US', { maximumFractionDigits: 2 })
+                        : '0';
+                },
+
+                validateName() {
+                    const name = String(this.formData.name || '').trim();
+
+                    if (!name) {
+                        this.nameError = 'Product Name is required.';
+                        return false;
+                    }
+
+                    const duplicate = this.productsList.some(product =>
+                        String(product.id) !== String(this.formData.id) &&
+                        String(product.name || '').trim().toLowerCase() === name.toLowerCase()
+                    );
+
+                    if (duplicate) {
+                        this.nameError = 'This Product Name already exists.';
+                        return false;
+                    }
+
+                    this.nameError = '';
+                    return true;
+                },
+
+                selectProduct(product) {
+                    this.isEditMode = true;
+                    this.formAction = '{{ url("products") }}/' + product.id;
+                    this.formData = {
+                        id: product.id,
+                        name: product.name || '',
+                        pcs: product.pcs ?? 0,
+                        c: product.c || '',
+                        b: product.b || '',
+                        m: product.m || '',
+                        kg: product.kg || '',
+                        rate: product.rate ?? '0',
+                    };
+                    this.nameError = '';
+                },
+
+                resetForm() {
+                    this.isEditMode = false;
+                    this.formAction = '{{ route("products.store") }}';
+                    this.formData = {
+                        id: null,
+                        name: '',
+                        pcs: 0,
+                        c: '',
+                        b: '',
+                        m: '',
+                        kg: '',
+                        rate: '0',
+                    };
+                    this.nameError = '';
+                },
+
+                submitForm() {
+                    if (!this.validateName()) {
+                        return;
+                    }
+
+                    const form = document.getElementById('products-mgmt-form');
+                    if (form) {
+                        form.requestSubmit ? form.requestSubmit() : form.submit();
+                    }
+                },
+            };
+        }
+    </script>
+@endsection

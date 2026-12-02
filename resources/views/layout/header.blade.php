@@ -14,6 +14,9 @@
     } elseif (request()->routeIs('dashboard.*')) {
         $currentRouteTab = 'users';
         $initialActiveAction = 'users';
+    } elseif (request()->routeIs('products.*')) {
+        $currentRouteTab = 'definitions';
+        $initialActiveAction = 'product';
     }
 
     $hasInlineModals = request()->routeIs('dashboard.*') || request()->routeIs('accounts.*');
@@ -194,12 +197,14 @@
 
             <div class="ribbon-group">
                 <div class="ribbon-group-items">
-                    <button type="button" class="ribbon-action-btn group border-0 cursor-pointer" title="Add Product">
+                    <a href="{{ route('products.index') }}"
+                       class="ribbon-action-btn {{ request()->routeIs('products.*') ? 'ribbon-action-active' : '' }} group text-decoration-none"
+                       title="Add Product">
                         <span class="ribbon-icon-box border-blue-500 text-blue-700 dark:text-blue-400">
                             <i class="fas fa-plus text-xs"></i>
                         </span>
                         <span class="ribbon-btn-label">Add Product</span>
-                    </button>
+                    </a>
 
                     <button type="button" class="ribbon-action-btn group border-0 cursor-pointer" title="Send SMS">
                         <span class="ribbon-icon-box border-indigo-400 text-indigo-700 dark:text-indigo-400">
