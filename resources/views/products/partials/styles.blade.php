@@ -373,9 +373,67 @@
   color: #475569;
 }
 
+.prd-products-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 8px 0 6px;
+  font-size: 12px;
+}
+
+.prd-products-search-label {
+  color: #1f2937;
+  font-weight: 600;
+}
+
+.prd-products-search {
+  width: min(320px, 100%);
+}
+
+.prd-products-page-size {
+  margin-left: auto;
+  color: #475569;
+}
+
+.prd-products-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 7px;
+  color: #475569;
+  font-size: 12px;
+}
+
+.prd-products-pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.prd-products-page-button {
+  min-width: 68px;
+  height: 26px;
+  padding: 3px 8px;
+  background: linear-gradient(180deg, #ffffff 0%, #e5e7eb 55%, #d1d5db 100%);
+  border: 1px solid #9ca3af;
+  border-radius: 3px;
+  color: #1f2937;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.prd-products-page-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .prd-table-wrap {
   width: 100%;
-  height: 235px;
+  height: 360px;
   background-color: #9ca3af;
   border: 2px inset #9ca3af;
   overflow-x: auto;
@@ -384,7 +442,7 @@
 }
 
 .prd-table-wrap.prd-table-wrap-tall {
-  height: 320px;
+  height: 420px;
 }
 
 .prd-table {

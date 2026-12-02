@@ -92,7 +92,7 @@
         .no-print {
             display: none !important;
         }
-        .fixed {
+        .fixed:not(.aftab-fixed-header) {
             position: static !important;
             background: transparent !important;
             padding: 0 !important;

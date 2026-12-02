@@ -77,6 +77,13 @@
   </style>
 
   @stack('style')
+  <style>
+    @media print {
+      .aftab-fixed-header {
+        display: none !important;
+      }
+    }
+  </style>
 </head>
 
 

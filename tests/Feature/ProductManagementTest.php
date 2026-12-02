@@ -37,6 +37,10 @@ class ProductManagementTest extends TestCase
         $response->assertSee('Save');
         $response->assertSee('Refresh');
         $response->assertSee('Exit');
+        $response->assertSee('Search by Product Name:');
+        $response->assertSee('10 products per page');
+        $response->assertSee('Previous');
+        $response->assertSee('Next');
     }
 
     public function test_user_can_create_product_with_all_fields(): void

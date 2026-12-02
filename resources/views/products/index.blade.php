@@ -51,6 +51,9 @@
                 isEditMode: {{ old('editing_product_id') ? 'true' : 'false' }},
                 formAction: @json(old('editing_product_id') ? url('products/' . old('editing_product_id')) : route('products.store')),
                 productsList: rawProducts,
+                searchTerm: '',
+                currentPage: 1,
+                pageSize: 10,
                 nameError: '',
                 formData: {
                     id: @json(old('editing_product_id')),
@@ -61,6 +64,31 @@
                     m: @json(old('m', '')),
                     kg: @json(old('kg', '')),
                     rate: @json(old('rate', '0')),
+                },
+
+                get filteredProducts() {
+                    const query = this.searchTerm.trim().toLowerCase();
+
+                    return this.productsList.filter(product =>
+                        String(product.name || '').toLowerCase().includes(query)
+                    );
+                },
+
+                get totalPages() {
+                    return Math.max(1, Math.ceil(this.filteredProducts.length / this.pageSize));
+                },
+
+                get paginatedProducts() {
+                    const start = (this.currentPage - 1) * this.pageSize;
+                    return this.filteredProducts.slice(start, start + this.pageSize);
+                },
+
+                get firstVisibleProduct() {
+                    return this.filteredProducts.length ? (this.currentPage - 1) * this.pageSize + 1 : 0;
+                },
+
+                get lastVisibleProduct() {
+                    return Math.min(this.currentPage * this.pageSize, this.filteredProducts.length);
                 },
 
                 exitToDashboard() {
