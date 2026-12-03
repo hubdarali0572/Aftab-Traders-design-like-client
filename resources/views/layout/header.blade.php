@@ -371,12 +371,12 @@
             @if ($hasModule('Stock Management'))
             <div class="ribbon-group">
                 <div class="ribbon-group-items">
-                    {{-- <button type="button" class="ribbon-action-btn group border-0 cursor-pointer" title="Stock OUT">
+                    <button type="button" class="ribbon-action-btn group border-0 cursor-pointer" title="Stock OUT">
                         <span class="ribbon-icon-box border-emerald-400 text-emerald-600 dark:text-emerald-400">
                             <i class="fas fa-dolly text-xs"></i>
                         </span>
                         <span class="ribbon-btn-label">Stock OUT</span>
-                    </button> --}}
+                    </button>
 
                     <button type="button" class="ribbon-action-btn group border-0 cursor-pointer" title="Stock Status">
                         <span class="ribbon-icon-box border-orange-400 text-orange-600 dark:text-orange-400">

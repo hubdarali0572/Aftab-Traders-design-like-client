@@ -306,6 +306,10 @@
                                         <span x-text="formatMoney(record.total_amount)"></span>
                                     </div>
                                     <div class="flex justify-between">
+                                        <span class="font-bold">Discount:</span>
+                                        <span x-text="formatMoney(record.discount)"></span>
+                                    </div>
+                                    <div class="flex justify-between">
                                         <span class="font-bold">Other Amount:</span>
                                         <span x-text="formatMoney(record.other_expenses)"></span>
                                     </div>

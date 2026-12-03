@@ -87,6 +87,7 @@ class SaleInvoiceController extends Controller
                 'customer_name',
                 'teller_name',
                 'total_amount',
+                'discount',
                 'other_expenses',
                 'grand_total',
                 'adj_amount',
@@ -111,8 +112,9 @@ class SaleInvoiceController extends Controller
             'invoice_type' => ['nullable', 'in:credit,retail'],
             'customer_name' => ['required', 'string', 'max:255'],
             'teller_name' => ['nullable', 'string', 'max:255'],
+            'discount' => ['nullable', 'numeric', 'min:0'],
             'other_expenses' => ['nullable', 'numeric', 'min:0'],
-            'adj_amount' => ['nullable', 'numeric'],
+            'adj_amount' => ['nullable', 'numeric', 'min:0'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_id' => ['required', 'exists:products,id'],
             'items.*.product_colour_id' => ['nullable', 'exists:product_colours,id'],
@@ -131,9 +133,18 @@ class SaleInvoiceController extends Controller
             $totalCtns = 0;
             $totalPcs = 0;
             $preparedItems = [];
+            $lockedProducts = [];
+            $lockedColours = [];
+            $initialProductPcs = [];
 
             foreach ($validated['items'] as $itemData) {
-                $product = Product::findOrFail($itemData['product_id']);
+                $productId = (int) $itemData['product_id'];
+                if (! isset($lockedProducts[$productId])) {
+                    $lockedProducts[$productId] = Product::whereKey($productId)->lockForUpdate()->firstOrFail();
+                    $initialProductPcs[$productId] = (float) ($lockedProducts[$productId]->pcs ?? 0);
+                }
+                $product = $lockedProducts[$productId];
+
                 $qty = round((float) $itemData['qty'], 2);
                 $rate = round((float) $itemData['rate'], 2);
                 $lineTotal = round($qty * $rate, 2);
@@ -147,19 +158,46 @@ class SaleInvoiceController extends Controller
                 }
 
                 $colourName = $itemData['colour'] ?? null;
+                $colourId = ! empty($itemData['product_colour_id']) ? (int) $itemData['product_colour_id'] : null;
 
-                if (! empty($itemData['product_colour_id'])) {
-                    $freshColour = ProductColour::whereKey($itemData['product_colour_id'])
-                        ->lockForUpdate()
-                        ->firstOrFail();
+                if ($type === 'PCS') {
+                    $availablePcs = (float) ($product->pcs ?? 0);
+                    if ($availablePcs < $qty) {
+                        throw ValidationException::withMessages([
+                            'items' => ['Insufficient PCS stock. The selected product quantity is less than the invoice quantity.'],
+                        ]);
+                    }
+
+                    $product->pcs = (int) round($availablePcs - $qty);
+                    $product->save();
+                } else {
+                    if ($colourId === null) {
+                        throw ValidationException::withMessages([
+                            'items' => ['Insufficient carton stock. Please add stock before generating the invoice.'],
+                        ]);
+                    }
+
+                    if (! isset($lockedColours[$colourId])) {
+                        $lockedColours[$colourId] = ProductColour::whereKey($colourId)
+                            ->lockForUpdate()
+                            ->firstOrFail();
+                    }
+                    $freshColour = $lockedColours[$colourId];
+
+                    if ((int) $freshColour->product_id !== (int) $product->id) {
+                        throw ValidationException::withMessages([
+                            'items' => ['Selected colour does not belong to the selected product.'],
+                        ]);
+                    }
 
                     $colourName = $freshColour->colour;
                     $shopQty = (float) $freshColour->qty_shop;
                     $godownQty = (float) $freshColour->qty_godown;
+                    $availableCartons = $shopQty + $godownQty;
 
-                    if (($shopQty + $godownQty) < $qty) {
+                    if ($availableCartons < $qty) {
                         throw ValidationException::withMessages([
-                            'items' => ["Insufficient stock for {$product->name} ({$freshColour->colour}). Available: " . ($shopQty + $godownQty)],
+                            'items' => ['Insufficient carton stock. Please add stock before generating the invoice.'],
                         ]);
                     }
 
@@ -199,19 +237,35 @@ class SaleInvoiceController extends Controller
 
                 $preparedItems[] = [
                     'product_id' => $product->id,
-                    'product_colour_id' => $itemData['product_colour_id'] ?? null,
+                    'product_colour_id' => $colourId,
                     'qty' => $qty,
                     'type' => $type,
-                    'product_name' => $product->name . ($product->pcs ? " [{$product->pcs}]" : ''),
+                    'product_name' => $product->name . ($initialProductPcs[$productId] ? " [{$initialProductPcs[$productId]}]" : ''),
                     'colour' => $colourName,
                     'rate' => $rate,
                     'total' => $lineTotal,
                 ];
             }
 
+            $totalAmount = round($totalAmount, 2);
+            $discount = round((float) ($validated['discount'] ?? 0), 2);
             $otherExpenses = round((float) ($validated['other_expenses'] ?? 0), 2);
             $adjAmount = round((float) ($validated['adj_amount'] ?? 0), 2);
-            $grandTotal = round($totalAmount + $otherExpenses, 2);
+
+            if ($discount > $totalAmount) {
+                throw ValidationException::withMessages([
+                    'discount' => ['Discount cannot be greater than the total amount.'],
+                ]);
+            }
+
+            $grandTotal = round($totalAmount - $discount + $otherExpenses, 2);
+
+            if ($adjAmount > $grandTotal) {
+                throw ValidationException::withMessages([
+                    'adj_amount' => ['Adjusted amount cannot be greater than the grand total.'],
+                ]);
+            }
+
             $netAmount = round($grandTotal - $adjAmount, 2);
 
             $invoice = SaleInvoice::create([
@@ -221,6 +275,7 @@ class SaleInvoiceController extends Controller
                 'customer_name' => $validated['customer_name'],
                 'teller_name' => $validated['teller_name'] ?? null,
                 'total_amount' => $totalAmount,
+                'discount' => $discount,
                 'other_expenses' => $otherExpenses,
                 'grand_total' => $grandTotal,
                 'adj_amount' => $adjAmount,

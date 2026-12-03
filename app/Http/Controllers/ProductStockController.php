@@ -46,19 +46,20 @@ class ProductStockController extends Controller
         $this->ensureColourBelongsToProduct($product, $colour);
 
         $data = $request->validate([
-            'location' => ['required', Rule::in(self::LOCATIONS)],
+            'location' => ['nullable', Rule::in(self::LOCATIONS)],
             'qty' => ['required', 'numeric', 'gt:0'],
         ], [
-            'location.required' => 'Please select a location.',
             'location.in' => 'Please select a valid location.',
             'qty.required' => 'Stock-IN Qty is required.',
             'qty.numeric' => 'Stock-IN Qty must be a valid number.',
             'qty.gt' => 'Stock-IN Qty must be greater than zero.',
         ]);
 
-        DB::transaction(function () use ($request, $product, $colour, $data) {
+        $location = $data['location'] ?? 'Godown';
+
+        DB::transaction(function () use ($product, $colour, $data, $location) {
             $freshColour = ProductColour::whereKey($colour->id)->lockForUpdate()->firstOrFail();
-            $column = $data['location'] === 'Godown' ? 'qty_godown' : 'qty_shop';
+            $column = $location === 'Godown' ? 'qty_godown' : 'qty_shop';
 
             $freshColour->{$column} = (float) $freshColour->{$column} + (float) $data['qty'];
             $freshColour->save();
@@ -68,7 +69,7 @@ class ProductStockController extends Controller
                 'product_colour_id' => $freshColour->id,
                 'user_id' => auth()->id(),
                 'type' => 'in',
-                'location' => $data['location'],
+                'location' => $location,
                 'qty' => $data['qty'],
                 'balance_after' => $freshColour->{$column},
             ]);
@@ -97,11 +98,10 @@ class ProductStockController extends Controller
         $this->ensureColourBelongsToProduct($product, $colour);
 
         $data = $request->validate([
-            'location' => ['required', Rule::in(self::LOCATIONS)],
+            'location' => ['nullable', Rule::in(self::LOCATIONS)],
             'qty' => ['required', 'numeric', 'gt:0'],
             'reason' => ['required', Rule::in(self::REASONS)],
         ], [
-            'location.required' => 'Please select a location.',
             'location.in' => 'Please select a valid location.',
             'qty.required' => 'Stock-OUT Qty is required.',
             'qty.numeric' => 'Stock-OUT Qty must be a valid number.',
@@ -110,9 +110,11 @@ class ProductStockController extends Controller
             'reason.in' => 'Please select a valid reason.',
         ]);
 
-        DB::transaction(function () use ($product, $colour, $data) {
+        $location = $data['location'] ?? 'Godown';
+
+        DB::transaction(function () use ($product, $colour, $data, $location) {
             $freshColour = ProductColour::whereKey($colour->id)->lockForUpdate()->firstOrFail();
-            $column = $data['location'] === 'Godown' ? 'qty_godown' : 'qty_shop';
+            $column = $location === 'Godown' ? 'qty_godown' : 'qty_shop';
             $available = (float) $freshColour->{$column};
 
             if ((float) $data['qty'] > $available) {
@@ -129,7 +131,7 @@ class ProductStockController extends Controller
                 'product_colour_id' => $freshColour->id,
                 'user_id' => auth()->id(),
                 'type' => 'out',
-                'location' => $data['location'],
+                'location' => $location,
                 'qty' => $data['qty'],
                 'balance_after' => $freshColour->{$column},
                 'reason' => $data['reason'],

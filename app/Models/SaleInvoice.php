@@ -18,6 +18,7 @@ class SaleInvoice extends Model
         'customer_name',
         'teller_name',
         'total_amount',
+        'discount',
         'other_expenses',
         'grand_total',
         'adj_amount',
@@ -30,6 +31,7 @@ class SaleInvoice extends Model
     {
         return [
             'total_amount' => 'decimal:2',
+            'discount' => 'decimal:2',
             'other_expenses' => 'decimal:2',
             'grand_total' => 'decimal:2',
             'adj_amount' => 'decimal:2',

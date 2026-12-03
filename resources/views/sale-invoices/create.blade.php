@@ -296,8 +296,8 @@
                 <div class="flex-1 min-w-[280px]">
                     <div class="flex items-center justify-between text-[11px] font-bold text-slate-800 mb-0.5">
                         <span>Product:</span>
-                        <span class="text-slate-600">CTNs: <span x-text="selectedProductCtns">0</span></span>
-                        <span class="text-slate-600">PCS: <span x-text="selectedProductPcs">0</span></span>
+                        <span class="text-slate-600">CTNs: <span x-text="remainingProductCtns">0</span></span>
+                        <span class="text-slate-600">PCS: <span x-text="remainingProductPcs">0</span></span>
                     </div>
                     <select x-model="entry.productId" @change="onProductChange()" class="csi-select w-full">
                         <option value="">-- Select Product --</option>
@@ -381,8 +381,13 @@
                     </div>
 
                     <div class="flex items-center justify-end gap-2">
+                        <label class="text-[12px] font-bold text-slate-900">Discount:</label>
+                        <input type="number" step="0.01" min="0" :max="totalAmount" x-model="discount" @input="clampDiscount()" class="csi-summary-input editable">
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2">
                         <label class="text-[12px] font-bold text-slate-900">Other Expenses:</label>
-                        <input type="number" step="0.01" min="0" x-model="otherExpenses" class="csi-summary-input editable">
+                        <input type="number" step="0.01" min="0" x-model="otherExpenses" @input="clampOtherExpenses()" class="csi-summary-input editable">
                     </div>
 
                     <div class="flex items-center justify-end gap-2">
@@ -392,7 +397,7 @@
 
                     <div class="flex items-center justify-end gap-2">
                         <label class="text-[12px] font-bold text-slate-900">Adj. Amount:</label>
-                        <input type="number" step="0.01" x-model="adjAmount" class="csi-summary-input editable">
+                        <input type="number" step="0.01" min="0" :max="grandTotal" x-model="adjAmount" @input="clampAdjAmount()" class="csi-summary-input editable">
                     </div>
 
                     <div class="flex items-center justify-end gap-2">
@@ -449,6 +454,7 @@
                                 <th class="w-16 text-right">CTNs</th>
                                 <th class="w-16 text-right">PCs</th>
                                 <th class="w-24 text-right">Total Amount</th>
+                                <th class="w-24 text-right">Discount</th>
                                 <th class="w-24 text-right">Other Exp.</th>
                                 <th class="w-24 text-right">Grand Total</th>
                                 <th class="w-24 text-right">Adj. Amount</th>
@@ -459,12 +465,12 @@
                         <tbody>
                             <template x-if="loadingInvoices">
                                 <tr>
-                                    <td colspan="12" class="text-center py-3 text-slate-500">Loading invoices...</td>
+                                    <td colspan="13" class="text-center py-3 text-slate-500">Loading invoices...</td>
                                 </tr>
                             </template>
                             <template x-if="!loadingInvoices && filteredCustomerInvoices.length === 0">
                                 <tr>
-                                    <td colspan="12" class="text-center py-3 text-slate-500">No generated invoices found for this customer.</td>
+                                    <td colspan="13" class="text-center py-3 text-slate-500">No generated invoices found for this customer.</td>
                                 </tr>
                             </template>
                             <template x-for="inv in filteredCustomerInvoices" :key="inv.id">
@@ -476,6 +482,7 @@
                                     <td class="text-right" x-text="Number(inv.total_ctns || 0)"></td>
                                     <td class="text-right" x-text="Number(inv.total_pcs || 0)"></td>
                                     <td class="text-right" x-text="formatMoney(inv.total_amount)"></td>
+                                    <td class="text-right" x-text="formatMoney(inv.discount)"></td>
                                     <td class="text-right" x-text="formatMoney(inv.other_expenses)"></td>
                                     <td class="text-right" x-text="formatMoney(inv.grand_total)"></td>
                                     <td class="text-right" x-text="formatMoney(inv.adj_amount)"></td>
@@ -556,6 +563,10 @@
                                 <div class="flex items-center justify-end gap-2">
                                     <label class="text-[12px] font-bold text-slate-900">Total Amount:</label>
                                     <input type="text" readonly :value="formatMoney(viewingInvoice.total_amount)" class="csi-summary-input">
+                                </div>
+                                <div class="flex items-center justify-end gap-2">
+                                    <label class="text-[12px] font-bold text-slate-900">Discount:</label>
+                                    <input type="text" readonly :value="formatMoney(viewingInvoice.discount)" class="csi-summary-input">
                                 </div>
                                 <div class="flex items-center justify-end gap-2">
                                     <label class="text-[12px] font-bold text-slate-900">Other Expenses:</label>
@@ -785,6 +796,10 @@
                                 <span x-text="formatMoney(printInvoice.total_amount)"></span>
                             </div>
                             <div class="flex justify-between">
+                                <span class="font-bold">Discount:</span>
+                                <span x-text="formatMoney(printInvoice.discount)"></span>
+                            </div>
+                            <div class="flex justify-between">
                                 <span class="font-bold">Other Amount:</span>
                                 <span x-text="formatMoney(printInvoice.other_expenses)"></span>
                             </div>
@@ -850,6 +865,7 @@ function creditSaleInvoice(config) {
         printInvoice: null,
         tellerName: '',
         tellerBalance: '0.00000',
+        discount: '',
         otherExpenses: '',
         adjAmount: '0.00',
         items: [],
@@ -901,16 +917,78 @@ function creditSaleInvoice(config) {
             return this.selectedProduct ? (this.selectedProduct.pcs || 0) : 0;
         },
 
+        get remainingProductCtns() {
+            if (!this.selectedProduct) return 0;
+            const col = this.availableColours.find(c => String(c.id) === String(this.entry.colourId));
+            if (!col) return 0;
+            return Math.max(0, this.selectedProductCtns - this.cartonsUsed(col.id));
+        },
+
+        get remainingProductPcs() {
+            if (!this.selectedProduct) return 0;
+            return Math.max(0, Number(this.selectedProductPcs || 0) - this.pcsUsed(this.selectedProduct.id));
+        },
+
+        cartonsUsed(colourId) {
+            return this.items
+                .filter(i => i.type === 'CARTON' && String(i.product_colour_id) === String(colourId))
+                .reduce((sum, i) => sum + Number(i.qty || 0), 0);
+        },
+
+        pcsUsed(productId) {
+            return this.items
+                .filter(i => i.type !== 'CARTON' && String(i.product_id) === String(productId))
+                .reduce((sum, i) => sum + Number(i.qty || 0), 0);
+        },
+
         get totalAmount() {
             return this.items.reduce((sum, item) => sum + Number(item.total || 0), 0);
         },
 
         get grandTotal() {
-            return this.totalAmount + Number(this.otherExpenses || 0);
+            return Math.max(0, this.totalAmount - Number(this.discount || 0) + Number(this.otherExpenses || 0));
         },
 
         get netAmount() {
-            return this.grandTotal - Number(this.adjAmount || 0);
+            return Math.max(0, this.grandTotal - Number(this.adjAmount || 0));
+        },
+
+        roundAmount(value) {
+            const number = Number(value || 0);
+            return Number.isFinite(number) ? Math.round(number * 100) / 100 : 0;
+        },
+
+        clampDiscount() {
+            if (this.discount === '' || this.discount === null) {
+                this.clampAdjAmount();
+                return;
+            }
+            const max = Math.max(0, this.roundAmount(this.totalAmount));
+            let value = this.roundAmount(this.discount);
+            if (value < 0) value = 0;
+            if (value > max) value = max;
+            this.discount = value;
+            this.clampAdjAmount();
+        },
+
+        clampOtherExpenses() {
+            if (this.otherExpenses === '' || this.otherExpenses === null) {
+                this.clampAdjAmount();
+                return;
+            }
+            this.otherExpenses = Math.max(0, this.roundAmount(this.otherExpenses));
+            this.clampAdjAmount();
+        },
+
+        clampAdjAmount() {
+            if (this.adjAmount === '' || this.adjAmount === null) {
+                return;
+            }
+            const max = Math.max(0, this.roundAmount(this.grandTotal));
+            let value = this.roundAmount(this.adjAmount);
+            if (value < 0) value = 0;
+            if (value > max) value = max;
+            this.adjAmount = value;
         },
 
         get totalCtns() {
@@ -966,6 +1044,25 @@ function creditSaleInvoice(config) {
             }
 
             const col = this.availableColours.find(c => String(c.id) === String(this.entry.colourId));
+
+            if (this.entry.type === 'CARTON') {
+                if (!col) {
+                    this.showStatus('Insufficient carton stock. Please add stock before generating the invoice.', true);
+                    return;
+                }
+                const availableCartons = Math.max(0, this.selectedProductCtns - this.cartonsUsed(col.id));
+                if (qty > availableCartons) {
+                    this.showStatus('Insufficient carton stock. Please add stock before generating the invoice.', true);
+                    return;
+                }
+            } else {
+                const availablePcs = Math.max(0, Number(this.selectedProduct.pcs || 0) - this.pcsUsed(this.selectedProduct.id));
+                if (qty > availablePcs) {
+                    this.showStatus('Insufficient PCS stock. The selected product quantity is less than the invoice quantity.', true);
+                    return;
+                }
+            }
+
             const total = qty * rate;
 
             this.items.push({
@@ -984,6 +1081,8 @@ function creditSaleInvoice(config) {
 
         removeItem(index) {
             this.items.splice(index, 1);
+            this.clampDiscount();
+            this.clampAdjAmount();
         },
 
         formatMoney(val, decimals = 2) {
@@ -1008,6 +1107,7 @@ function creditSaleInvoice(config) {
             this.selectedAccountId = '';
             this.customerInvoices = [];
             this.tellerName = '';
+            this.discount = '';
             this.otherExpenses = '';
             this.adjAmount = '0.00';
             this.items = [];
@@ -1048,6 +1148,10 @@ function creditSaleInvoice(config) {
         },
 
         confirmSave() {
+            this.clampDiscount();
+            this.clampOtherExpenses();
+            this.clampAdjAmount();
+
             const acc = this.accounts.find(a => String(a.id) === String(this.selectedAccountId));
             if (!acc) {
                 this.showStatus('Please select a customer.', true);
@@ -1061,6 +1165,10 @@ function creditSaleInvoice(config) {
         },
 
         async saveInvoice() {
+            this.clampDiscount();
+            this.clampOtherExpenses();
+            this.clampAdjAmount();
+
             const acc = this.accounts.find(a => String(a.id) === String(this.selectedAccountId));
             if (!acc) {
                 this.showStatus('Please select a customer.', true);
@@ -1087,6 +1195,7 @@ function creditSaleInvoice(config) {
                         invoice_type: this.invoiceType,
                         customer_name: acc.name || acc.account_title,
                         teller_name: this.tellerName,
+                        discount: this.discount || 0,
                         other_expenses: this.otherExpenses || 0,
                         adj_amount: this.adjAmount || 0,
                         items: this.items.map(i => ({
@@ -1109,6 +1218,7 @@ function creditSaleInvoice(config) {
 
                 this.showStatus(data.message || 'Credit Sale Invoice saved successfully.', false);
                 this.items = [];
+                this.discount = '';
                 this.otherExpenses = '';
                 this.adjAmount = '0.00';
                 this.loadCustomerInvoices();

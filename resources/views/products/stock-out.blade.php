@@ -63,18 +63,19 @@
                                 </div>
                             </div>
 
+                            {{-- Location selection removed from the Stock-OUT modal.
                             <div class="prd-row">
                                 <label for="stock_out_location" class="prd-label">Location:</label>
                                 <div class="prd-control-wrap">
                                     <select id="stock_out_location"
                                             name="location"
-                                            class="prd-select @error('location') is-invalid @enderror"
-                                            required>
+                                            class="prd-select @error('location') is-invalid @enderror">
                                         <option value="Godown" @selected(old('location', 'Godown') === 'Godown')>Godown</option>
                                         <option value="Shop" @selected(old('location') === 'Shop')>Shop</option>
                                     </select>
                                 </div>
                             </div>
+                            --}}
 
                             <div>
                                 <div class="prd-row">
@@ -117,11 +118,6 @@
                                     <span class="prd-field-error">{{ $message }}</span>
                                 @enderror
                             </div>
-
-                            <p class="prd-stock-hint">
-                                Available &mdash; Godown: <strong>{{ rtrim(rtrim(number_format((float) $colour->qty_godown, 2, '.', ''), '0'), '.') ?: '0' }}</strong>,
-                                Shop: <strong>{{ rtrim(rtrim(number_format((float) $colour->qty_shop, 2, '.', ''), '0'), '.') ?: '0' }}</strong>
-                            </p>
                         </div>
                     </fieldset>
 
