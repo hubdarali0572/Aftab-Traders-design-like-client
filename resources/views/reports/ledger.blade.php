@@ -353,7 +353,7 @@ function ledgerReport(config) {
         account: null,
         rows: [],
         currentBalance: 0,
-        issueDate: '{{ now()->format('d-M-Y h:i A') }}',
+        issueDate: '{{ now()->format('d-F-Y h:i A') }}',
 
         formatMoney(val, decimals = 0) {
             return Number(val || 0).toLocaleString('en-US', {

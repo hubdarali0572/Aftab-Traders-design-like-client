@@ -1,0 +1,365 @@
+@extends('layout.master')
+
+@section('title', 'Product History')
+
+@push('style')
+<style>
+    .prd-history-filter-grid {
+        display: grid;
+        grid-template-columns: minmax(220px, 1.6fr) minmax(150px, 1fr) minmax(150px, 1fr) auto;
+        align-items: end;
+        gap: 8px;
+    }
+
+    .prd-history-filter-field {
+        position: relative;
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .prd-history-filter-field label {
+        color: #334155;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .prd-history-suggestions {
+        position: absolute;
+        top: 100%;
+        right: 0;
+        left: 0;
+        z-index: 20;
+        max-height: 240px;
+        overflow-y: auto;
+        border: 1px solid #94a3b8;
+        background: #ffffff;
+        box-shadow: 0 8px 18px rgba(15, 23, 42, 0.18);
+    }
+
+    .prd-history-suggestion {
+        display: block;
+        width: 100%;
+        padding: 6px 10px;
+        border: 0;
+        border-bottom: 1px solid #e2e8f0;
+        background: #ffffff;
+        color: #1f2937;
+        cursor: pointer;
+        font: inherit;
+        font-size: 12px;
+        text-align: left;
+    }
+
+    .prd-history-suggestion:hover,
+    .prd-history-suggestion:focus {
+        background: #e0f2fe;
+        color: #075985;
+        outline: none;
+    }
+
+    .prd-history-filter-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .prd-history-summary {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .prd-history-stat {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 10px 12px;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 3px;
+        box-shadow: inset 1px 1px 0 #ffffff, 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    .prd-history-stat-label {
+        color: #475569;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .prd-history-stat-value {
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1.1;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .prd-history-stat-value small {
+        color: #475569;
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    .prd-history-stat-in {
+        color: #15803d;
+    }
+
+    .prd-history-stat-out {
+        color: #b91c1c;
+    }
+
+    .prd-history-stat-remaining {
+        color: #1d4ed8;
+    }
+
+    .prd-history-link {
+        color: #1d4ed8;
+        font-weight: 600;
+        text-decoration: underline;
+    }
+
+    .prd-history-link:hover {
+        color: #1e40af;
+    }
+
+    .prd-history-pagination {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+        font-size: 11px;
+        color: #475569;
+    }
+
+    .prd-history-pagination nav {
+        width: 100%;
+    }
+
+    .prd-history-pagination .pagination {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .prd-history-pagination .page-item .page-link {
+        min-width: 26px;
+        height: 24px;
+        padding: 2px 8px;
+        background: linear-gradient(180deg, #ffffff 0%, #e5e7eb 55%, #d1d5db 100%);
+        border: 1px solid #9ca3af;
+        border-radius: 3px;
+        color: #1f2937;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 18px;
+        text-align: center;
+        text-decoration: none;
+    }
+
+    .prd-history-pagination .page-item.active .page-link {
+        background: #0078d7;
+        border-color: #0060ac;
+        color: #ffffff;
+    }
+
+    .prd-history-pagination .page-item.disabled .page-link {
+        opacity: 0.5;
+    }
+
+    @media (max-width: 991px) {
+        .prd-history-filter-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .prd-history-filter-actions {
+            grid-column: span 2;
+            justify-content: flex-end;
+        }
+    }
+
+    @media (max-width: 640px) {
+        .prd-history-filter-grid {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .prd-history-filter-actions {
+            grid-column: auto;
+            justify-content: stretch;
+        }
+
+        .prd-history-summary {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .prd-history-pagination .pagination {
+            justify-content: center;
+        }
+    }
+</style>
+@endpush
+
+@section('content')
+    @include('products.partials.styles')
+
+    @php
+        $formatQty = static fn ($qty) => rtrim(rtrim(number_format((float) $qty, 2, '.', ''), '0'), '.') ?: '0';
+        $productOptions = $products->map(fn ($p) => ['id' => $p->id, 'name' => $p->name])->values();
+    @endphp
+
+    <div x-data="{ headerTab: 'main-menu', isMinimized: false }"
+         @header-tab-changed.window="headerTab = $event.detail"
+         x-show="headerTab === 'main-menu'"
+         class="products-window-wrapper">
+
+        <div class="aftab-products-dialog">
+            <div class="prd-titlebar">
+                <div class="prd-title-left">
+                    <span class="prd-title-icon"><i class="fa-solid fa-circle-dot"></i></span>
+                    <span class="prd-title-text">AFTAB TRADERS | Product History</span>
+                </div>
+                <div class="prd-title-controls">
+                    <button type="button" @click="isMinimized = !isMinimized" class="prd-ctrl-btn" title="Minimize" aria-label="Minimize">
+                        <i class="fa-solid fa-minus"></i>
+                    </button>
+                    <a href="{{ route('dashboard.index') }}" class="prd-ctrl-btn prd-ctrl-close" title="Close" aria-label="Close">
+                        <i class="fa-solid fa-xmark"></i>
+                    </a>
+                </div>
+            </div>
+
+            <div class="prd-dialog-body" x-show="!isMinimized">
+                <h2 class="prd-main-heading">Product History Report</h2>
+                @include('includes.messages')
+
+                <form method="GET" action="{{ route('products.history') }}" autocomplete="off">
+                    <fieldset class="prd-fieldset">
+                        <legend class="prd-legend">Search Filters</legend>
+
+                        <div class="prd-history-filter-grid">
+                            <div class="prd-history-filter-field"
+                                 x-data="{ open: false, query: @js($product?->name ?? ''), selected: @js($product?->id), options: @js($productOptions) }"
+                                 @click.outside="open = false">
+                                <label for="product_search">Product Name</label>
+                                <input id="product_search"
+                                       type="text"
+                                       x-model="query"
+                                       @focus="open = true"
+                                       @input="open = true; selected = null"
+                                       placeholder="Search product name..."
+                                       autocomplete="off"
+                                       class="prd-input">
+                                <input type="hidden" name="product_id" :value="selected || ''">
+                                <div x-show="open" x-cloak class="prd-history-suggestions">
+                                    <template x-for="option in options.filter(item => item.name.toLowerCase().includes(query.toLowerCase()))" :key="option.id">
+                                        <button type="button"
+                                                @click="selected = option.id; query = option.name; open = false"
+                                                class="prd-history-suggestion"
+                                                x-text="option.name"></button>
+                                    </template>
+                                </div>
+                            </div>
+
+                            <div class="prd-history-filter-field">
+                                <label for="from_date">From Date</label>
+                                <input id="from_date" name="from_date" type="date" value="{{ request('from_date') }}" class="prd-input">
+                            </div>
+
+                            <div class="prd-history-filter-field">
+                                <label for="to_date">To Date</label>
+                                <input id="to_date" name="to_date" type="date" value="{{ request('to_date') }}" class="prd-input">
+                            </div>
+
+                            <div class="prd-history-filter-actions">
+                                <button type="submit" name="search" value="1" class="prd-bevel-btn" title="Search">
+                                    <i class="fa-solid fa-magnifying-glass prd-icon-save"></i>
+                                    <span>Search</span>
+                                </button>
+                                <a href="{{ route('products.history') }}" class="prd-bevel-btn" title="Reset">
+                                    <i class="fa-solid fa-rotate prd-icon-refresh"></i>
+                                    <span>Reset</span>
+                                </a>
+                            </div>
+                        </div>
+                    </fieldset>
+                </form>
+
+                @if($searched)
+                    <fieldset class="prd-fieldset">
+                        <legend class="prd-legend">Stock Summary</legend>
+
+                        <div class="prd-history-summary">
+                            <div class="prd-history-stat">
+                                <span class="prd-history-stat-label">Total Stock In</span>
+                                <span class="prd-history-stat-value prd-history-stat-in">{{ $formatQty($totalIn) }} <small>{{ $unit }}</small></span>
+                            </div>
+                            <div class="prd-history-stat">
+                                <span class="prd-history-stat-label">Total Stock Out</span>
+                                <span class="prd-history-stat-value prd-history-stat-out">{{ $formatQty($totalOut) }} <small>{{ $unit }}</small></span>
+                            </div>
+                            <div class="prd-history-stat">
+                                <span class="prd-history-stat-label">Remaining Stock</span>
+                                <span class="prd-history-stat-value prd-history-stat-remaining">{{ $formatQty($remaining) }} <small>{{ $unit }}</small></span>
+                            </div>
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="prd-fieldset" style="margin-bottom:10px;">
+                        <legend class="prd-legend">Sales Transaction History &mdash; {{ $product->name }}</legend>
+
+                        <div class="prd-stock-history-wrap">
+                            <table class="prd-stock-history-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width:56px;" class="prd-center">Sr#</th>
+                                        <th>Date &amp; Time</th>
+                                        <th>Customer</th>
+                                        <th class="prd-right">Total Quantity</th>
+                                        <th class="prd-right">Total Invoices</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @forelse($transactions as $index => $item)
+                                        <tr>
+                                            <td class="prd-center">{{ $transactions->firstItem() + $index }}</td>
+                                            <td>{{ $item->latest_at->format('d-F-Y h:i A') }}</td>
+                                            <td>
+                                                @if($item->account_id)
+                                                    <a class="prd-history-link" href="{{ route('products.history.customer', ['account' => $item->account_id, 'product_id' => $product->id, 'from_date' => request('from_date'), 'to_date' => request('to_date')]) }}">{{ $item->customer_name }}</a>
+                                                @else
+                                                    {{ $item->customer_name }}
+                                                @endif
+                                            </td>
+                                            <td class="prd-right">{{ $formatQty($item->quantity) }} {{ $unit }}</td>
+                                            <td class="prd-right">{{ $item->invoice_count }}</td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="5" class="prd-stock-history-empty">No sales for {{ $product->name }} match the selected date range.</td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+
+                        @if($transactions->count())
+                            <div class="prd-history-pagination">
+                                {{ $transactions->links() }}
+                            </div>
+                        @endif
+                    </fieldset>
+                @else
+                    <div class="prd-stock-history-empty" style="margin-top:6px;">Choose a product and date range, then select Search to generate its report.</div>
+                @endif
+            </div>
+        </div>
+    </div>
+
+@endsection

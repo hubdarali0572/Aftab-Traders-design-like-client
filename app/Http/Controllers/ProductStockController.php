@@ -29,13 +29,158 @@ class ProductStockController extends Controller
     private const REASONS = ['Sale', 'Transfer', 'Damage', 'Return'];
 
     /**
-     * Show the Stock-IN form for a colour.
+     * Show the Stock-OUT workspace for product selection and complete history.
+     */
+    public function index(): View
+    {
+        $products = Product::with(['colours' => fn ($query) => $query->orderBy('colour')])
+            ->orderBy('name')
+            ->get();
+        $productOptions = [];
+
+        foreach ($products as $product) {
+            $colours = [];
+            foreach ($product->colours as $colour) {
+                $available = (float) $colour->qty_godown + (float) $colour->qty_shop;
+                if ($available > 0) {
+                    $colours[] = [
+                        'id' => (int) $colour->id,
+                        'name' => $colour->colour,
+                        'available' => round($available, 2),
+                    ];
+                }
+            }
+
+            if ($colours !== []) {
+                $productOptions[] = [
+                    'id' => (int) $product->id,
+                    'name' => $product->name,
+                    'pcs' => (int) $product->pcs,
+                    'colours' => $colours,
+                ];
+            }
+        }
+
+        $history = StockTransaction::with([
+            'product:id,name',
+            'colour:id,product_id,colour',
+            'user:id,name',
+        ])
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->get();
+        $historyFilters = $history->map(static fn (StockTransaction $transaction) => [
+            'productName' => $transaction->product?->name ?? '',
+            'colour' => $transaction->colour?->colour ?? '',
+            'type' => $transaction->type,
+            'qty' => (float) $transaction->qty,
+        ])->values()->all();
+        $historySuggestions = collect($historyFilters)
+            ->filter(fn (array $entry) => $entry['productName'] !== '' || $entry['colour'] !== '')
+            ->unique(fn (array $entry) => strtolower($entry['productName'].'|'.$entry['colour']))
+            ->sortBy(fn (array $entry) => strtolower($entry['productName'].' '.$entry['colour']))
+            ->values();
+
+        $activeTab = request()->query('tab') === 'history' ? 'history' : 'form';
+
+        return view('products.stock-out-index', compact(
+            'productOptions',
+            'history',
+            'historyFilters',
+            'historySuggestions',
+            'activeTab'
+        ));
+    }
+
+    /**
+     * Record Stock-OUT quantities selected in the header workspace.
+     */
+    public function storeMultiple(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.product_colour_id' => ['required', 'integer', 'distinct', 'exists:product_colours,id'],
+            'items.*.qty' => ['required', 'numeric', 'gt:0'],
+            'reason' => ['required', Rule::in(self::REASONS)],
+        ], [
+            'items.required' => 'Add at least one product to the Stock-OUT list.',
+            'items.min' => 'Add at least one product to the Stock-OUT list.',
+            'items.*.product_colour_id.distinct' => 'Each product colour can only be added once.',
+            'items.*.qty.required' => 'Each Stock-OUT quantity is required.',
+            'items.*.qty.numeric' => 'Each Stock-OUT quantity must be a valid number.',
+            'items.*.qty.gt' => 'Each Stock-OUT quantity must be greater than zero.',
+            'reason.required' => 'Please select a reason.',
+            'reason.in' => 'Please select a valid reason.',
+        ]);
+
+        DB::transaction(function () use ($data) {
+            $colourIds = array_map(
+                static fn (array $item): int => (int) $item['product_colour_id'],
+                $data['items']
+            );
+            $colours = ProductColour::whereIn('id', $colourIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            foreach ($data['items'] as $index => $item) {
+                $colour = $colours->get((int) $item['product_colour_id']);
+                if (!$colour) {
+                    throw ValidationException::withMessages([
+                        "items.{$index}.product_colour_id" => 'The selected product colour is no longer available.',
+                    ]);
+                }
+
+                $available = round((float) $colour->qty_godown + (float) $colour->qty_shop, 2);
+                $qty = round((float) $item['qty'], 2);
+
+                if ($qty <= 0) {
+                    throw ValidationException::withMessages([
+                        "items.{$index}.qty" => 'Each Stock-OUT quantity must be at least 0.01.',
+                    ]);
+                }
+
+                if ($qty > $available) {
+                    throw ValidationException::withMessages([
+                        "items.{$index}.qty" => 'Insufficient stock for '.$colour->colour.'. Available quantity is '.$this->formatQty($available).'.',
+                    ]);
+                }
+            }
+
+            foreach ($data['items'] as $item) {
+                $colour = $colours->get((int) $item['product_colour_id']);
+                $this->deductStock(
+                    (int) $colour->product_id,
+                    $colour,
+                    round((float) $item['qty'], 2),
+                    $data['reason']
+                );
+            }
+        });
+
+        return redirect()
+            ->route('stock-out.index', ['tab' => 'history'])
+            ->with('success', 'Stock removed successfully.');
+    }
+
+    /**
+     * Show the Stock-IN form and history for a colour.
      */
     public function createIn(Product $product, ProductColour $colour): View
     {
         $this->ensureColourBelongsToProduct($product, $colour);
 
-        return view('products.stock-in', compact('product', 'colour'));
+        $history = StockTransaction::with('user:id,name')
+            ->where('product_id', $product->id)
+            ->where('product_colour_id', $colour->id)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->get();
+
+        $activeTab = request()->query('tab') === 'history' ? 'history' : 'form';
+
+        return view('products.stock-in', compact('product', 'colour', 'history', 'activeTab'));
     }
 
     /**
@@ -60,6 +205,7 @@ class ProductStockController extends Controller
         DB::transaction(function () use ($product, $colour, $data, $location) {
             $freshColour = ProductColour::whereKey($colour->id)->lockForUpdate()->firstOrFail();
             $column = $location === 'Godown' ? 'qty_godown' : 'qty_shop';
+            $previousBalance = (float) $freshColour->qty_godown + (float) $freshColour->qty_shop;
 
             $freshColour->{$column} = (float) $freshColour->{$column} + (float) $data['qty'];
             $freshColour->save();
@@ -71,7 +217,8 @@ class ProductStockController extends Controller
                 'type' => 'in',
                 'location' => $location,
                 'qty' => $data['qty'],
-                'balance_after' => $freshColour->{$column},
+                'previous_balance' => $previousBalance,
+                'balance_after' => (float) $freshColour->qty_godown + (float) $freshColour->qty_shop,
             ]);
         });
 
@@ -81,7 +228,7 @@ class ProductStockController extends Controller
     }
 
     /**
-     * Show the Stock-OUT form for a colour.
+     * Show the Stock-OUT form and history for a colour.
      */
     public function createOut(Product $product, ProductColour $colour): View
     {
@@ -91,18 +238,16 @@ class ProductStockController extends Controller
     }
 
     /**
-     * Remove stock from the selected location and save a transaction record.
+     * Remove stock from available inventory and save a transaction record.
      */
     public function storeOut(Request $request, Product $product, ProductColour $colour): RedirectResponse
     {
         $this->ensureColourBelongsToProduct($product, $colour);
 
         $data = $request->validate([
-            'location' => ['nullable', Rule::in(self::LOCATIONS)],
             'qty' => ['required', 'numeric', 'gt:0'],
             'reason' => ['required', Rule::in(self::REASONS)],
         ], [
-            'location.in' => 'Please select a valid location.',
             'qty.required' => 'Stock-OUT Qty is required.',
             'qty.numeric' => 'Stock-OUT Qty must be a valid number.',
             'qty.gt' => 'Stock-OUT Qty must be greater than zero.',
@@ -110,36 +255,27 @@ class ProductStockController extends Controller
             'reason.in' => 'Please select a valid reason.',
         ]);
 
-        $location = $data['location'] ?? 'Godown';
-
-        DB::transaction(function () use ($product, $colour, $data, $location) {
+        DB::transaction(function () use ($product, $colour, $data) {
             $freshColour = ProductColour::whereKey($colour->id)->lockForUpdate()->firstOrFail();
-            $column = $location === 'Godown' ? 'qty_godown' : 'qty_shop';
-            $available = (float) $freshColour->{$column};
+            $qty = round((float) $data['qty'], 2);
+            $available = round((float) $freshColour->qty_shop + (float) $freshColour->qty_godown, 2);
 
-            if ((float) $data['qty'] > $available) {
+            if ($qty <= 0) {
+                throw ValidationException::withMessages([
+                    'qty' => 'Stock-OUT Qty must be at least 0.01.',
+                ]);
+            }
+            if ($qty > $available) {
                 throw ValidationException::withMessages([
                     'qty' => 'Insufficient stock. Available quantity is '.$this->formatQty($available).'.',
                 ]);
             }
 
-            $freshColour->{$column} = $available - (float) $data['qty'];
-            $freshColour->save();
-
-            StockTransaction::create([
-                'product_id' => $product->id,
-                'product_colour_id' => $freshColour->id,
-                'user_id' => auth()->id(),
-                'type' => 'out',
-                'location' => $location,
-                'qty' => $data['qty'],
-                'balance_after' => $freshColour->{$column},
-                'reason' => $data['reason'],
-            ]);
+            $this->deductStock((int) $product->id, $freshColour, $qty, $data['reason']);
         });
 
         return redirect()
-            ->route('products.detail', $product)
+            ->route('stock-out.index', ['tab' => 'history'])
             ->with('success', 'Stock removed successfully.');
     }
 
@@ -149,6 +285,44 @@ class ProductStockController extends Controller
     private function ensureColourBelongsToProduct(Product $product, ProductColour $colour): void
     {
         abort_unless((int) $colour->product_id === (int) $product->id, 404);
+    }
+
+    /**
+     * Deduct an already-validated quantity from a locked colour row and log it.
+     */
+    private function deductStock(int $productId, ProductColour $colour, float $qty, string $reason): void
+    {
+        $shopQty = (float) $colour->qty_shop;
+        $godownQty = (float) $colour->qty_godown;
+        $available = round($shopQty + $godownQty, 2);
+        $remaining = $qty;
+        $locations = [];
+
+        if ($shopQty > 0) {
+            $deductShop = min($shopQty, $remaining);
+            $colour->qty_shop = round($shopQty - $deductShop, 2);
+            $remaining = round($remaining - $deductShop, 2);
+            $locations[] = 'Shop';
+        }
+
+        if ($remaining > 0) {
+            $colour->qty_godown = round($godownQty - $remaining, 2);
+            $locations[] = 'Godown';
+        }
+
+        $colour->save();
+
+        StockTransaction::create([
+            'product_id' => $productId,
+            'product_colour_id' => $colour->id,
+            'user_id' => auth()->id(),
+            'type' => 'out',
+            'location' => implode(' + ', $locations),
+            'qty' => $qty,
+            'previous_balance' => $available,
+            'balance_after' => round($available - $qty, 2),
+            'reason' => $reason,
+        ]);
     }
 
     /**

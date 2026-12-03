@@ -214,7 +214,7 @@
                     <table class="w-full text-[12px]">
                         <tr>
                             <td class="font-bold w-24 py-0.5">Issue Date:</td>
-                            <td>{{ now()->format('d-M-Y h:i A') }}</td>
+                            <td>{{ now()->format('d-F-Y h:i A') }}</td>
                         </tr>
                         <tr>
                             <td class="font-bold py-0.5">User Name:</td>

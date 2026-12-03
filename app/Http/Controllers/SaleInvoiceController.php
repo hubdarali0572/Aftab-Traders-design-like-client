@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\ProductColour;
 use App\Models\SaleInvoice;
 use App\Models\StockTransaction;
+use App\Models\PaymentVoucher;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,18 @@ use Illuminate\View\View;
 
 class SaleInvoiceController extends Controller
 {
+    public function show(SaleInvoice $saleInvoice): View
+    {
+        $saleInvoice->load(['items', 'account', 'user']);
+        $paid = $saleInvoice->account_id
+            ? (float) PaymentVoucher::where('credit_account_id', $saleInvoice->account_id)->sum('amount')
+            : 0.0;
+        $due = max(0, (float) $saleInvoice->net_amount - $paid);
+        $contact = $saleInvoice->account?->phone ?: $saleInvoice->account?->mobile_1;
+
+        return view('sale-invoices.show', compact('saleInvoice', 'paid', 'due', 'contact'));
+    }
+
     /**
      * Show the Credit Sale Invoice Form.
      */
@@ -202,10 +215,12 @@ class SaleInvoiceController extends Controller
                     }
 
                     $remaining = $qty;
+                    $currentBalance = $availableCartons;
                     if ($shopQty > 0) {
                         $deductShop = min($shopQty, $remaining);
                         $freshColour->qty_shop = round($shopQty - $deductShop, 2);
                         $remaining = round($remaining - $deductShop, 2);
+                        $balanceAfterShop = round($currentBalance - $deductShop, 2);
 
                         StockTransaction::create([
                             'product_id' => $product->id,
@@ -214,8 +229,11 @@ class SaleInvoiceController extends Controller
                             'type' => 'out',
                             'location' => 'Shop',
                             'qty' => $deductShop,
+                            'previous_balance' => $currentBalance,
+                            'balance_after' => $balanceAfterShop,
                             'reason' => 'Sale',
                         ]);
+                        $currentBalance = $balanceAfterShop;
                     }
 
                     if ($remaining > 0) {
@@ -228,6 +246,8 @@ class SaleInvoiceController extends Controller
                             'type' => 'out',
                             'location' => 'Godown',
                             'qty' => $remaining,
+                            'previous_balance' => $currentBalance,
+                            'balance_after' => round($currentBalance - $remaining, 2),
                             'reason' => 'Sale',
                         ]);
                     }

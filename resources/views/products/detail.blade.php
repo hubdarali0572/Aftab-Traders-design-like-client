@@ -64,7 +64,7 @@
                                         <th class="prd-right">Qty (Shop)</th>
                                         <th class="prd-right">Rate</th>
                                         <th class="prd-center">Stock In</th>
-                                        <th class="prd-center">Stock Out</th>
+                                        {{-- <th class="prd-center">Stock Out</th> --}}
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -124,14 +124,14 @@
                                                     <button type="button" class="prd-icon-btn prd-icon-in prd-disabled" title="Save the colour before adding stock" aria-label="Stock In" disabled>+</button>
                                                 </template>
                                             </td>
-                                            <td class="prd-center">
+                                            {{-- <td class="prd-center">
                                                 <template x-if="row.id">
                                                     <a :href="stockOutUrl(row)" class="prd-icon-btn prd-icon-out" title="Stock Out" aria-label="Stock Out">&minus;</a>
                                                 </template>
                                                 <template x-if="!row.id">
                                                     <button type="button" class="prd-icon-btn prd-icon-out prd-disabled" title="Save the colour before removing stock" aria-label="Stock Out" disabled>&minus;</button>
                                                 </template>
-                                            </td>
+                                            </td> --}}
                                         </tr>
                                     </template>
                                     <tr x-show="rows.length === 0">

@@ -52,7 +52,8 @@ class ModuleVisibilityTest extends TestCase
         $response->assertSee('Sale Invoice');
         $response->assertSee('Retail Invoice');
         $response->assertSee('Payment Voucher');
-        $response->assertSee('Stock Status');
+        $response->assertSee('Stock OUT');
+        $response->assertSee('Stock History');
         $response->assertSee('Invoice Preview Report');
         $response->assertSee('Ledger Report');
         $response->assertSee('Debitors Report');

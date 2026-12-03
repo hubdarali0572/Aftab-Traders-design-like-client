@@ -295,7 +295,8 @@ class ProductManagementTest extends TestCase
             'type' => 'in',
             'location' => 'Godown',
             'qty' => '8.00',
-            'balance_after' => '10.00',
+            'previous_balance' => '3.00',
+            'balance_after' => '11.00',
         ]);
     }
 
@@ -327,37 +328,189 @@ class ProductManagementTest extends TestCase
             'product_id' => $product->id,
             'colour' => 'WHITE',
             'qty_godown' => 5,
-            'qty_shop' => 9,
+            'qty_shop' => 2,
+        ]);
+        StockTransaction::create([
+            'product_id' => $product->id,
+            'product_colour_id' => $colour->id,
+            'user_id' => $user->id,
+            'type' => 'in',
+            'location' => 'Godown',
+            'qty' => 7,
+            'previous_balance' => 0,
+            'balance_after' => 7,
         ]);
 
         $form = $this->actingAs($user)->get(route('products.stock-out.create', [$product, $colour]));
         $form->assertStatus(200);
         $form->assertSee('Stock-OUT');
         $form->assertSee('Reason');
-        $form->assertSee('Remove Stock');
+        $form->assertSee('Add');
+        $form->assertSee('Save');
+        $form->assertSee('Refresh');
+        $form->assertSee('Total CTNs');
 
         $response = $this->actingAs($user)->post(route('products.stock-out.store', [$product, $colour]), [
-            'location' => 'Shop',
             'qty' => '4',
             'reason' => 'Sale',
         ]);
 
-        $response->assertRedirect(route('products.detail', $product));
+        $response->assertRedirect(route('stock-out.index', ['tab' => 'history']));
         $response->assertSessionHas('success');
 
         $colour->refresh();
-        $this->assertSame('5.00', $colour->qty_shop);
-        $this->assertSame('5.00', $colour->qty_godown);
+        $this->assertSame('0.00', $colour->qty_shop);
+        $this->assertSame('3.00', $colour->qty_godown);
 
         $this->assertDatabaseHas('stock_transactions', [
             'product_id' => $product->id,
             'product_colour_id' => $colour->id,
+            'user_id' => $user->id,
             'type' => 'out',
-            'location' => 'Shop',
+            'location' => 'Shop + Godown',
             'qty' => '4.00',
-            'balance_after' => '5.00',
+            'previous_balance' => '7.00',
+            'balance_after' => '3.00',
             'reason' => 'Sale',
         ]);
+
+        $history = $this->actingAs($user)
+            ->get(route('stock-out.index', ['tab' => 'history']));
+
+        $history->assertOk();
+        $history->assertSee('Stock History (In & Out)');
+        $history->assertSee('Stock In');
+        $history->assertSee('Stock Out');
+        $history->assertSee('Shop + Godown');
+        $history->assertSee('7');
+        $history->assertSee('4');
+        $history->assertSee('3');
+        $history->assertSee($user->name);
+    }
+
+    public function test_header_stock_out_form_deducts_stock_and_shows_global_history(): void
+    {
+        $user = User::factory()->create(['modules' => ['Stock Management']]);
+        $product = Product::create(['user_id' => $user->id, 'name' => 'HEADER STOCK PRODUCT']);
+        $colour = ProductColour::create([
+            'product_id' => $product->id,
+            'colour' => 'BLUE',
+            'qty_godown' => 6,
+            'qty_shop' => 2,
+        ]);
+        StockTransaction::create([
+            'product_id' => $product->id,
+            'product_colour_id' => $colour->id,
+            'user_id' => $user->id,
+            'type' => 'in',
+            'location' => 'Godown + Shop',
+            'qty' => 8,
+            'previous_balance' => 0,
+            'balance_after' => 8,
+            'reason' => 'Purchase',
+        ]);
+        $secondColour = ProductColour::create([
+            'product_id' => $product->id,
+            'colour' => 'RED',
+            'qty_godown' => 5,
+        ]);
+
+        $workspace = $this->actingAs($user)->get(route('stock-out.index'));
+        $workspace->assertOk();
+        $workspace->assertSee('Stock-OUT Form');
+        $workspace->assertSee('Stock History');
+        $workspace->assertDontSee('Stock History (In & Out)');
+        $workspace->assertDontSee('Stock In');
+        $workspace->assertSee('Quantity');
+        $workspace->assertSee('CTNs');
+        $workspace->assertSee('PCS');
+        $workspace->assertSee('HEADER STOCK PRODUCT');
+        $workspace->assertSee(route('stock-out.index'), false);
+        $workspace->assertSee(route('stock-out.index', ['tab' => 'history']), false);
+
+        $this->post(route('stock-out.store'), [
+            'product_id' => $product->id,
+            'items' => [[
+                'product_colour_id' => $colour->id,
+                'qty' => '4',
+            ], [
+                'product_colour_id' => $secondColour->id,
+                'qty' => '2',
+            ]],
+            'reason' => 'Sale',
+        ])->assertRedirect(route('stock-out.index', ['tab' => 'history']))
+            ->assertSessionHas('success');
+
+        $colour->refresh();
+        $this->assertSame('0.00', $colour->qty_shop);
+        $this->assertSame('4.00', $colour->qty_godown);
+        $secondColour->refresh();
+        $this->assertSame('3.00', $secondColour->qty_godown);
+        $this->assertDatabaseHas('stock_transactions', [
+            'product_id' => $product->id,
+            'product_colour_id' => $colour->id,
+            'user_id' => $user->id,
+            'type' => 'out',
+            'location' => 'Shop + Godown',
+            'qty' => '4.00',
+            'previous_balance' => '8.00',
+            'balance_after' => '4.00',
+            'reason' => 'Sale',
+        ]);
+        $this->assertDatabaseHas('stock_transactions', [
+            'product_id' => $product->id,
+            'product_colour_id' => $secondColour->id,
+            'user_id' => $user->id,
+            'type' => 'out',
+            'location' => 'Godown',
+            'qty' => '2.00',
+            'previous_balance' => '5.00',
+            'balance_after' => '3.00',
+            'reason' => 'Sale',
+        ]);
+
+        $this->get(route('stock-out.index', ['tab' => 'history']))
+            ->assertOk()
+            ->assertSee('Stock History (In & Out)')
+            ->assertSee('Stock In')
+            ->assertSee('Stock Out')
+            ->assertSee('Search Product or Colour')
+            ->assertSee('Search or select a product and colour')
+            ->assertSee('0 Records Found')
+            ->assertSee('HEADER STOCK PRODUCT')
+            ->assertSee('RED')
+            ->assertSee('Shop + Godown')
+            ->assertSee('8')
+            ->assertSee('4')
+            ->assertSee($user->name);
+    }
+
+    public function test_global_stock_out_rejects_all_lines_if_any_quantity_exceeds_stock(): void
+    {
+        $user = User::factory()->create(['modules' => ['Stock Management']]);
+        $product = Product::create(['user_id' => $user->id, 'name' => 'ATOMIC STOCK PRODUCT']);
+        $availableColour = ProductColour::create([
+            'product_id' => $product->id,
+            'colour' => 'BLUE',
+            'qty_godown' => 3,
+        ]);
+        $insufficientColour = ProductColour::create([
+            'product_id' => $product->id,
+            'colour' => 'RED',
+            'qty_godown' => 4,
+        ]);
+
+        $this->actingAs($user)->post(route('stock-out.store'), [
+            'items' => [
+                ['product_colour_id' => $availableColour->id, 'qty' => '2'],
+                ['product_colour_id' => $insufficientColour->id, 'qty' => '5'],
+            ],
+            'reason' => 'Sale',
+        ])->assertSessionHasErrors('items.1.qty');
+
+        $this->assertSame('3.00', $availableColour->fresh()->qty_godown);
+        $this->assertSame('4.00', $insufficientColour->fresh()->qty_godown);
+        $this->assertSame(0, StockTransaction::count());
     }
 
     public function test_stock_out_cannot_exceed_available_quantity(): void
@@ -377,7 +530,9 @@ class ProductManagementTest extends TestCase
             'reason' => 'Sale',
         ]);
 
-        $response->assertSessionHasErrors('qty');
+        $response->assertSessionHasErrors([
+            'qty' => 'Insufficient stock. Available quantity is 3.',
+        ]);
 
         $colour->refresh();
         $this->assertSame('3.00', $colour->qty_godown);

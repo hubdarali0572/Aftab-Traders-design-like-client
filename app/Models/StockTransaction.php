@@ -22,6 +22,7 @@ class StockTransaction extends Model
         'type',
         'location',
         'qty',
+        'previous_balance',
         'balance_after',
         'reason',
     ];
@@ -35,6 +36,7 @@ class StockTransaction extends Model
     {
         return [
             'qty' => 'decimal:2',
+            'previous_balance' => 'decimal:2',
             'balance_after' => 'decimal:2',
         ];
     }

@@ -56,6 +56,8 @@ class SaleInvoiceStockTest extends TestCase
             'type' => 'out',
             'location' => 'Shop',
             'qty' => '4.00',
+            'previous_balance' => '10.00',
+            'balance_after' => '6.00',
             'reason' => 'Sale',
         ]);
         $this->assertDatabaseHas('stock_transactions', [
@@ -64,6 +66,8 @@ class SaleInvoiceStockTest extends TestCase
             'type' => 'out',
             'location' => 'Godown',
             'qty' => '3.00',
+            'previous_balance' => '6.00',
+            'balance_after' => '3.00',
             'reason' => 'Sale',
         ]);
     }

@@ -15,6 +15,7 @@ use App\Http\Controllers\ProductStockController;
 use App\Http\Controllers\SaleInvoiceController;
 use App\Http\Controllers\PaymentVoucherController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ProductHistoryController;
 
 // frontend routes
 
@@ -47,11 +48,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('products/{product}/colours/{colour}/stock-in', [ProductStockController::class, 'storeIn'])->name('products.stock-in.store');
     Route::get('products/{product}/colours/{colour}/stock-out', [ProductStockController::class, 'createOut'])->name('products.stock-out.create');
     Route::post('products/{product}/colours/{colour}/stock-out', [ProductStockController::class, 'storeOut'])->name('products.stock-out.store');
+    Route::get('stock-out', [ProductStockController::class, 'index'])->name('stock-out.index');
+    Route::post('stock-out', [ProductStockController::class, 'storeMultiple'])->name('stock-out.store');
+    Route::get('products/history', [ProductHistoryController::class, 'index'])->name('products.history');
+    Route::get('products/history/customer/{account}', [ProductHistoryController::class, 'customer'])->name('products.history.customer');
 
     // Sale Invoices Routes
     Route::get('sale-invoices/create', [SaleInvoiceController::class, 'create'])->name('sale-invoices.create');
     Route::get('retail-invoices/create', [SaleInvoiceController::class, 'createRetail'])->name('retail-invoices.create');
     Route::post('sale-invoices', [SaleInvoiceController::class, 'store'])->name('sale-invoices.store');
+    Route::get('sale-invoices/{saleInvoice}', [SaleInvoiceController::class, 'show'])->name('sale-invoices.show');
     Route::get('sale-invoices/customer/{account}', [SaleInvoiceController::class, 'byCustomer'])->name('sale-invoices.by-customer');
     Route::post('sale-invoices/verify-password', [SaleInvoiceController::class, 'verifyPassword'])->name('sale-invoices.verify-password');
 
