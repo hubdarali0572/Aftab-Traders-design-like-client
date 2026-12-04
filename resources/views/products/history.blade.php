@@ -296,18 +296,45 @@
                         <legend class="prd-legend">Stock Summary</legend>
 
                         <div class="prd-history-summary">
-                            <div class="prd-history-stat">
-                                <span class="prd-history-stat-label">Total Stock In</span>
-                                <span class="prd-history-stat-value prd-history-stat-in">{{ $formatQty($totalIn) }} <small>{{ $unit }}</small></span>
-                            </div>
-                            <div class="prd-history-stat">
-                                <span class="prd-history-stat-label">Total Stock Out</span>
-                                <span class="prd-history-stat-value prd-history-stat-out">{{ $formatQty($totalOut) }} <small>{{ $unit }}</small></span>
-                            </div>
-                            <div class="prd-history-stat">
-                                <span class="prd-history-stat-label">Remaining Stock</span>
-                                <span class="prd-history-stat-value prd-history-stat-remaining">{{ $formatQty($remaining) }} <small>{{ $unit }}</small></span>
-                            </div>
+                            @if($product->colours->isNotEmpty())
+                                <div class="prd-history-stat">
+                                    <span class="prd-history-stat-label">Godown Stock In</span>
+                                    <span class="prd-history-stat-value prd-history-stat-in">{{ $formatQty($totalInGodown) }} <small>Cartons</small></span>
+                                </div>
+                                <div class="prd-history-stat">
+                                    <span class="prd-history-stat-label">Godown Stock Out</span>
+                                    <span class="prd-history-stat-value prd-history-stat-out">{{ $formatQty($totalOutGodown) }} <small>Cartons</small></span>
+                                </div>
+                                <div class="prd-history-stat">
+                                    <span class="prd-history-stat-label">Remaining Godown Stock</span>
+                                    <span class="prd-history-stat-value prd-history-stat-remaining">{{ $formatQty($remainingGodown) }} <small>Cartons</small></span>
+                                </div>
+                                <div class="prd-history-stat">
+                                    <span class="prd-history-stat-label">Shop Stock In</span>
+                                    <span class="prd-history-stat-value prd-history-stat-in">{{ $formatQty($totalInShop) }} <small>Pieces</small></span>
+                                </div>
+                                <div class="prd-history-stat">
+                                    <span class="prd-history-stat-label">Shop Stock Out</span>
+                                    <span class="prd-history-stat-value prd-history-stat-out">{{ $formatQty($totalOutShop) }} <small>Pieces</small></span>
+                                </div>
+                                <div class="prd-history-stat">
+                                    <span class="prd-history-stat-label">Remaining Shop Stock</span>
+                                    <span class="prd-history-stat-value prd-history-stat-remaining">{{ $formatQty($remainingShop) }} <small>Pieces</small></span>
+                                </div>
+                            @else
+                                <div class="prd-history-stat">
+                                    <span class="prd-history-stat-label">Total Stock In</span>
+                                    <span class="prd-history-stat-value prd-history-stat-in">{{ $formatQty($totalIn) }} <small>{{ $unit }}</small></span>
+                                </div>
+                                <div class="prd-history-stat">
+                                    <span class="prd-history-stat-label">Total Stock Out</span>
+                                    <span class="prd-history-stat-value prd-history-stat-out">{{ $formatQty($totalOut) }} <small>{{ $unit }}</small></span>
+                                </div>
+                                <div class="prd-history-stat">
+                                    <span class="prd-history-stat-label">Remaining Stock</span>
+                                    <span class="prd-history-stat-value prd-history-stat-remaining">{{ $formatQty($remaining) }} <small>{{ $unit }}</small></span>
+                                </div>
+                            @endif
                         </div>
                     </fieldset>
 

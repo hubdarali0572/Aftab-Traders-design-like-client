@@ -8,6 +8,7 @@ use App\Models\ProductColour;
 use App\Models\SaleInvoice;
 use App\Models\StockTransaction;
 use App\Models\PaymentVoucher;
+use App\Models\RetailCustomer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -62,9 +63,7 @@ class SaleInvoiceController extends Controller
      */
     public function createRetail(): View
     {
-        $accounts = Schema::hasTable('accounts')
-            ? Account::orderBy('name', 'asc')->get(['id', 'name', 'account_title', 'city'])
-            : collect();
+        $retailCustomers = RetailCustomer::orderBy('name')->get(['id', 'name']);
 
         $products = Schema::hasTable('products')
             ? Product::with(['colours' => function ($query) {
@@ -76,12 +75,28 @@ class SaleInvoiceController extends Controller
             : collect();
 
         return view('sale-invoices.create', [
-            'accounts' => $accounts,
+            'accounts' => collect(),
+            'retailCustomers' => $retailCustomers,
             'products' => $products,
             'invoiceType' => 'retail',
             'invoiceTitle' => 'Retail Sale Invoice Form',
             'printTitle' => 'Retail Sale Invoice',
         ]);
+    }
+
+    public function retailCustomerInvoices(RetailCustomer $retailCustomer): JsonResponse
+    {
+        $invoices = SaleInvoice::with('items')
+            ->where('retail_customer_id', $retailCustomer->id)
+            ->where('invoice_type', 'retail')
+            ->orderByDesc('id')
+            ->get([
+                'id', 'retail_customer_id', 'customer_name', 'teller_name', 'total_amount',
+                'discount', 'other_expenses', 'grand_total', 'adj_amount', 'net_amount',
+                'total_ctns', 'total_pcs', 'created_at',
+            ]);
+
+        return response()->json(['invoices' => $invoices]);
     }
 
     /**
@@ -121,9 +136,12 @@ class SaleInvoiceController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
+        $invoiceType = $request->input('invoice_type', 'credit');
+        $isRetail = $invoiceType === 'retail';
         $validated = $request->validate([
             'account_id' => ['nullable', 'exists:accounts,id'],
             'invoice_type' => ['nullable', 'in:credit,retail'],
+            'retail_customer_id' => ['nullable', 'integer', 'exists:retail_customers,id'],
             'customer_name' => ['required', 'string', 'max:255'],
             'teller_name' => ['nullable', 'string', 'max:255'],
             'discount' => ['nullable', 'numeric', 'min:0'],
@@ -131,9 +149,9 @@ class SaleInvoiceController extends Controller
             'adj_amount' => ['nullable', 'numeric', 'min:0'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_id' => ['required', 'exists:products,id'],
-            'items.*.product_colour_id' => ['nullable', 'exists:product_colours,id'],
-            'items.*.qty' => ['required', 'numeric', 'gt:0'],
-            'items.*.type' => ['required', 'string', 'max:50'],
+            'items.*.product_colour_id' => [$isRetail ? 'required' : 'nullable', 'exists:product_colours,id'],
+            'items.*.qty' => $isRetail ? ['required', 'integer', 'gt:0'] : ['required', 'numeric', 'gt:0'],
+            'items.*.type' => $isRetail ? ['required', 'in:PCS'] : ['required', 'string', 'max:50'],
             'items.*.colour' => ['nullable', 'string', 'max:100'],
             'items.*.rate' => ['required', 'numeric', 'min:0'],
         ], [
@@ -142,7 +160,9 @@ class SaleInvoiceController extends Controller
             'items.min' => 'Please add at least one item to the invoice.',
         ]);
 
-        $invoice = DB::transaction(function () use ($validated) {
+        $validated['customer_name'] = trim($validated['customer_name']);
+
+        $invoice = DB::transaction(function () use ($validated, $isRetail) {
             $totalAmount = 0;
             $totalCtns = 0;
             $totalPcs = 0;
@@ -175,15 +195,57 @@ class SaleInvoiceController extends Controller
                 $colourId = ! empty($itemData['product_colour_id']) ? (int) $itemData['product_colour_id'] : null;
 
                 if ($type === 'PCS') {
-                    $availablePcs = (float) ($product->pcs ?? 0);
-                    if ($availablePcs < $qty) {
-                        throw ValidationException::withMessages([
-                            'items' => ['Insufficient PCS stock. The selected product quantity is less than the invoice quantity.'],
-                        ]);
-                    }
+                    if ($isRetail) {
+                        if ($colourId === null) {
+                            throw ValidationException::withMessages([
+                                'items' => ['Select a product colour with Shop stock for a retail invoice.'],
+                            ]);
+                        }
+                        if (! isset($lockedColours[$colourId])) {
+                            $lockedColours[$colourId] = ProductColour::whereKey($colourId)
+                                ->lockForUpdate()
+                                ->firstOrFail();
+                        }
+                        $freshColour = $lockedColours[$colourId];
+                        if ((int) $freshColour->product_id !== (int) $product->id) {
+                            throw ValidationException::withMessages([
+                                'items' => ['Selected colour does not belong to the selected product.'],
+                            ]);
+                        }
 
-                    $product->pcs = (int) round($availablePcs - $qty);
-                    $product->save();
+                        $shopQty = (float) $freshColour->qty_shop;
+                        $shopPieces = (int) floor($shopQty + 0.000001);
+                        if ($qty > $shopPieces) {
+                            throw ValidationException::withMessages([
+                                'items' => ['Insufficient Shop PCS stock. Available quantity is '.$shopPieces.'.'],
+                            ]);
+                        }
+
+                        $freshColour->qty_shop = round($shopQty - $qty, 2);
+                        $freshColour->save();
+
+                        StockTransaction::create([
+                            'product_id' => $product->id,
+                            'product_colour_id' => $freshColour->id,
+                            'user_id' => auth()->id(),
+                            'type' => 'out',
+                            'location' => 'Shop',
+                            'qty' => $qty,
+                            'previous_balance' => round($shopQty, 2),
+                            'balance_after' => (float) $freshColour->qty_shop,
+                            'reason' => 'Retail Sale (PCS)',
+                        ]);
+                    } else {
+                        $availablePcs = (float) ($product->pcs ?? 0);
+                        if ($availablePcs < $qty) {
+                            throw ValidationException::withMessages([
+                                'items' => ['Insufficient PCS stock. The selected product quantity is less than the invoice quantity.'],
+                            ]);
+                        }
+
+                        $product->pcs = (int) round($availablePcs - $qty);
+                        $product->save();
+                    }
                 } else {
                     if ($colourId === null) {
                         throw ValidationException::withMessages([
@@ -264,10 +326,19 @@ class SaleInvoiceController extends Controller
 
             $netAmount = round($grandTotal - $adjAmount, 2);
 
+            $retailCustomer = null;
+            if ($isRetail) {
+                $retailCustomer = ! empty($validated['retail_customer_id'])
+                    ? RetailCustomer::findOrFail($validated['retail_customer_id'])
+                    : RetailCustomer::firstOrCreate(['name' => $validated['customer_name']]);
+                $validated['customer_name'] = $retailCustomer->name;
+            }
+
             $invoice = SaleInvoice::create([
                 'user_id' => auth()->id(),
-                'account_id' => $validated['account_id'] ?? null,
-                'invoice_type' => $validated['invoice_type'] ?? 'credit',
+                'account_id' => $isRetail ? null : ($validated['account_id'] ?? null),
+                'retail_customer_id' => $retailCustomer?->id,
+                'invoice_type' => $isRetail ? 'retail' : ($validated['invoice_type'] ?? 'credit'),
                 'customer_name' => $validated['customer_name'],
                 'teller_name' => $validated['teller_name'] ?? null,
                 'total_amount' => $totalAmount,
@@ -285,7 +356,7 @@ class SaleInvoiceController extends Controller
             return $invoice;
         });
 
-        $invoice->load(['items', 'account']);
+        $invoice->load(['items', 'account', 'retailCustomer']);
 
         $previousBalance = 0.0;
         $currentBalance = 0.0;
@@ -299,7 +370,7 @@ class SaleInvoiceController extends Controller
             'invoice_id' => $invoice->id,
             'invoice' => $invoice,
             'customer' => [
-                'id' => $invoice->account_id,
+                'id' => $invoice->retail_customer_id ?? $invoice->account_id,
                 'city' => $invoice->account?->city,
             ],
             'previous_balance' => $previousBalance,

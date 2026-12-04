@@ -6,12 +6,13 @@
     @include('products.partials.styles')
 
     @php
-        $availableStock = (float) $colour->qty_godown + (float) $colour->qty_shop;
+        $availableGodown = (float) $colour->qty_godown;
+        $availableShop = (float) $colour->qty_shop;
         $formatQty = static fn ($qty) => rtrim(rtrim(number_format((float) $qty, 2, '.', ''), '0'), '.') ?: '0';
         $activeTab = $activeTab ?? 'form';
     @endphp
 
-    <div x-data="{ headerTab: 'definitions', isMinimized: false, activeTab: @js($activeTab) }"
+    <div x-data="{ headerTab: 'definitions', isMinimized: false, activeTab: @js($activeTab), stockLocation: @js(old('location', 'Godown')), qtyGodown: @js($availableGodown), qtyShop: @js($availableShop), formatQty(value) { return Number(value || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); } }"
          @header-tab-changed.window="if ($event.detail !== 'definitions') { window.location.href = '{{ route('products.index') }}'; }"
          x-show="headerTab === 'definitions'"
          class="products-window-wrapper">
@@ -38,7 +39,7 @@
 
                 <p class="prd-product-name">
                     Product Name: <span>{{ $product->name }}</span>
-                    <span style="color:#475569; font-weight:600;"> | Colour: {{ $colour->colour }} | Available: {{ $formatQty($availableStock) }}</span>
+                    <span style="color:#475569; font-weight:600;"> | Colour: {{ $colour->colour }} | Godown: {{ $formatQty($availableGodown) }} Cartons | Shop: {{ $formatQty($availableShop) }} Pieces</span>
                 </p>
 
                 <div class="prd-stock-tabs">
@@ -91,11 +92,21 @@
                                 </div>
 
                                 <div class="prd-row">
+                                    <label for="stock_in_location" class="prd-label">Stock Location:</label>
+                                    <div class="prd-control-wrap">
+                                        <select id="stock_in_location" name="location" x-model="stockLocation" class="prd-select">
+                                            <option value="Godown">Godown (Cartons)</option>
+                                            <option value="Shop">Shop (Pieces)</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="prd-row">
                                     <label for="stock_in_available" class="prd-label">Available Stock:</label>
                                     <div class="prd-control-wrap">
                                         <input id="stock_in_available"
                                                type="text"
-                                               value="{{ $formatQty($availableStock) }}"
+                                               :value="stockLocation === 'Shop' ? formatQty(qtyShop) + ' Pieces' : formatQty(qtyGodown) + ' Cartons'"
                                                class="prd-input prd-readonly prd-input-number"
                                                readonly
                                                tabindex="-1">
@@ -104,13 +115,13 @@
 
                                 <div>
                                     <div class="prd-row">
-                                        <label for="stock_in_qty" class="prd-label">Stock-IN Qty:</label>
+                                        <label for="stock_in_qty" class="prd-label" x-text="stockLocation === 'Shop' ? 'Stock-IN Qty (Pieces):' : 'Stock-IN Qty (Cartons):'">Stock-IN Qty (Cartons):</label>
                                         <div class="prd-control-wrap">
                                             <input id="stock_in_qty"
                                                    type="number"
                                                    name="qty"
-                                                   min="0.01"
-                                                   step="0.01"
+                                                   :min="stockLocation === 'Shop' ? 1 : 0.01"
+                                                   :step="stockLocation === 'Shop' ? 1 : 0.01"
                                                    value="{{ old('qty') }}"
                                                    class="prd-input prd-input-number @error('qty') is-invalid @enderror"
                                                    placeholder="0"
@@ -166,6 +177,7 @@
                                             $previous = $entry->previous_balance ?? ($isOut
                                                 ? (float) $entry->balance_after + (float) $entry->qty
                                                 : (float) $entry->balance_after - (float) $entry->qty);
+                                            $unit = $entry->location === 'Shop' ? 'Pieces' : 'Cartons';
                                         @endphp
                                         <tr>
                                             <td class="prd-center">{{ $index + 1 }}</td>
@@ -173,9 +185,9 @@
                                             <td>{{ $colour->colour }}</td>
                                             <td>{{ $isOut ? 'Stock Out' : 'Stock In' }}</td>
                                             <td>{{ $entry->location }}</td>
-                                            <td class="prd-right">{{ $formatQty($previous) }}</td>
-                                            <td class="prd-right">{{ $formatQty($entry->qty) }}</td>
-                                            <td class="prd-right">{{ $formatQty($entry->balance_after) }}</td>
+                                            <td class="prd-right">{{ $formatQty($previous) }} {{ $unit }}</td>
+                                            <td class="prd-right">{{ $formatQty($entry->qty) }} {{ $unit }}</td>
+                                            <td class="prd-right">{{ $formatQty($entry->balance_after) }} {{ $unit }}</td>
                                             <td>{{ $entry->created_at?->format('d-F-Y h:i A') }}</td>
                                             <td>{{ $entry->user?->name ?? '-' }}</td>
                                             <td>{{ $entry->reason ?? ($isOut ? '-' : 'Stock In') }}</td>

@@ -60,8 +60,8 @@
                                     <tr>
                                         <th class="prd-center">Status</th>
                                         <th>Colour</th>
-                                        <th class="prd-right">Qty (Godown)</th>
-                                        <th class="prd-right">Qty (Shop)</th>
+                                        <th class="prd-right">Qty (Godown , Cartons)</th>
+                                        <th class="prd-right">Qty (Shop, Pieces)</th>
                                         <th class="prd-right">Rate</th>
                                         <th class="prd-center">Stock In</th>
                                         {{-- <th class="prd-center">Stock Out</th> --}}
@@ -177,7 +177,6 @@
                 'YELLOW',
             ];
             const productId = {{ $product->id }};
-            const defaultRate = @json($product->rate);
             let newRowCounter = 1;
             const usedColourIds = new Set();
 
@@ -187,7 +186,7 @@
                 colour: colour.colour || '',
                 qty_godown: Number(colour.qty_godown || 0),
                 qty_shop: Number(colour.qty_shop || 0),
-                rate: colour.rate ?? defaultRate,
+                rate: colour.rate ?? '0.00',
                 is_active: Boolean(colour.is_active),
                 error: '',
             });
@@ -209,7 +208,7 @@
                     colour: name,
                     qty_godown: 0,
                     qty_shop: 0,
-                    rate: name === 'BLACK' ? defaultRate : '0.00',
+                    rate: '0.00',
                     is_active: false,
                     error: '',
                 };

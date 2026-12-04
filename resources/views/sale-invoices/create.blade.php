@@ -235,9 +235,11 @@
 <div class="csi-window"
      x-data="creditSaleInvoice({
         accounts: @js($accounts),
+        retailCustomers: @js($retailCustomers ?? []),
         products: @js($products),
         storeUrl: '{{ route('sale-invoices.store') }}',
         customerInvoicesUrlBase: '{{ url('sale-invoices/customer') }}',
+        retailCustomerInvoicesUrlBase: '{{ url('retail-invoices/customers') }}',
         verifyPasswordUrl: '{{ route('sale-invoices.verify-password') }}',
         invoiceType: '{{ $invoiceType ?? 'credit' }}',
         currentUserName: '{{ strtoupper(auth()->user()->name ?? 'USER') }}',
@@ -260,12 +262,26 @@
         <div class="flex flex-wrap items-start gap-4 mb-2 px-1">
             <div class="flex items-center gap-2 flex-1 min-w-[320px] max-w-[680px]">
                 <label class="text-[13px] font-bold text-[#1d4ed8] whitespace-nowrap">Select Customer:</label>
-                <select x-model="selectedAccountId" @change="loadCustomerInvoices()" class="csi-customer-select w-full">
-                    <option value="">-- Select Customer --</option>
-                    <template x-for="acc in accounts" :key="acc.id">
-                        <option :value="acc.id" x-text="acc.name || acc.account_title"></option>
-                    </template>
-                </select>
+                <template x-if="invoiceType === 'retail'">
+                    <div class="flex flex-1 gap-1">
+                        <input type="text" list="retail-customer-options" x-model="retailCustomerName"
+                               @input="matchRetailCustomer()" @change="loadCustomerInvoices()"
+                               class="csi-customer-select w-full" placeholder="Search or enter walking customer name">
+                        <datalist id="retail-customer-options">
+                            <template x-for="customer in retailCustomers" :key="customer.id">
+                                <option :value="customer.name"></option>
+                            </template>
+                        </datalist>
+                    </div>
+                </template>
+                <template x-if="invoiceType !== 'retail'">
+                    <select x-model="selectedAccountId" @change="loadCustomerInvoices()" class="csi-customer-select w-full">
+                        <option value="">-- Select Customer --</option>
+                        <template x-for="acc in accounts" :key="acc.id">
+                            <option :value="acc.id" x-text="acc.name || acc.account_title"></option>
+                        </template>
+                    </select>
+                </template>
             </div>
 
             <div class="flex items-start gap-2">
@@ -283,24 +299,25 @@
                 <!-- Quantity -->
                 <div class="w-20">
                     <label class="csi-label">Quantity</label>
-                    <input type="number" step="0.01" min="0" x-model="entry.qty" @keydown.enter.prevent="addItem()" class="csi-input w-full text-center">
+                    <input type="number" :step="invoiceType === 'retail' ? 1 : 0.01" :min="invoiceType === 'retail' ? 1 : 0" x-model="entry.qty" @keydown.enter.prevent="addItem()" class="csi-input w-full text-center">
                 </div>
 
                 <!-- Type -->
                 <div class="w-24">
                     <label class="csi-label">Type</label>
-                    <select x-model="entry.type" class="csi-select w-full">
+                    <select x-show="invoiceType !== 'retail'" x-model="entry.type" class="csi-select w-full">
                         <option value="CARTON" selected>CARTON</option>
                         <option value="PCS">PCS</option>
                     </select>
+                    <div x-show="invoiceType === 'retail'" class="csi-select w-full flex items-center px-2">PCS</div>
                 </div>
 
                 <!-- Product -->
                 <div class="flex-1 min-w-[280px]">
                     <div class="flex items-center justify-between text-[11px] font-bold text-slate-800 mb-0.5">
                         <span>Product:</span>
-                        <span class="text-slate-600">Qty (Godown): <span x-text="selectedGodownCtns">0</span></span>
-                        <span class="text-slate-600">PCS: <span x-text="remainingProductPcs">0</span></span>
+                        <span class="text-slate-600" x-text="invoiceType === 'retail' ? 'Qty (Shop, PCS): ' + selectedShopPcs : 'Qty (Godown): ' + selectedGodownCtns">Qty (Godown): 0</span>
+                        <span x-show="invoiceType !== 'retail'" class="text-slate-600">PCS: <span x-text="remainingProductPcs">0</span></span>
                     </div>
                     <select x-model="entry.productId" @change="onProductChange()" class="csi-select w-full">
                         <option value="">-- Select Product --</option>
@@ -434,7 +451,7 @@
         </div>
 
         <!-- Customer Generated Invoices Table -->
-        <template x-if="selectedAccountId">
+        <template x-if="invoiceType === 'retail' ? retailCustomerName.trim() : selectedAccountId">
             <div class="mt-3 border border-[#8fa3ba] bg-white">
                 <div class="bg-[#cfdbe8] border-b border-[#8fa3ba] px-3 py-1.5 text-xs font-bold text-slate-800 flex flex-wrap items-center justify-between gap-2">
                     <span>Generated Invoices</span>
@@ -491,7 +508,7 @@
                                     <td class="text-right" x-text="formatMoney(inv.adj_amount)"></td>
                                     <td class="text-right font-bold" x-text="formatMoney(inv.net_amount)"></td>
                                     <td class="text-center">
-                                        <button type="button" @click="printInvoice = inv; printMeta = { customer_id: (accounts.find(a => String(a.id) === String(selectedAccountId))?.id || inv.account_id || ''), customer_city: (accounts.find(a => String(a.id) === String(selectedAccountId))?.city || ''), previous_balance: 0, current_balance: 0 }; showPrintPreview = true" class="csi-win-btn !h-[22px] !px-2 !text-[11px]">
+                                        <button type="button" @click="printInvoice = inv; printMeta = { customer_id: (invoiceType === 'retail' ? (selectedRetailCustomerId || inv.retail_customer_id || '') : (accounts.find(a => String(a.id) === String(selectedAccountId))?.id || inv.account_id || '')), customer_city: (accounts.find(a => String(a.id) === String(selectedAccountId))?.city || ''), previous_balance: 0, current_balance: 0 }; showPrintPreview = true" class="csi-win-btn !h-[22px] !px-2 !text-[11px]">
                                             <i class="fas fa-eye text-blue-600"></i>
                                             <span>View</span>
                                         </button>
@@ -816,9 +833,11 @@
 function creditSaleInvoice(config) {
     return {
         accounts: config.accounts || [],
+        retailCustomers: config.retailCustomers || [],
         products: config.products || [],
         storeUrl: config.storeUrl,
         customerInvoicesUrlBase: config.customerInvoicesUrlBase,
+        retailCustomerInvoicesUrlBase: config.retailCustomerInvoicesUrlBase,
         verifyPasswordUrl: config.verifyPasswordUrl,
         invoiceType: config.invoiceType || 'credit',
         currentUserName: config.currentUserName,
@@ -826,6 +845,8 @@ function creditSaleInvoice(config) {
         csrfToken: config.csrfToken,
 
         selectedAccountId: '',
+        selectedRetailCustomerId: '',
+        retailCustomerName: '',
         customerInvoices: [],
         invoiceSearch: '',
         loadingInvoices: false,
@@ -852,7 +873,7 @@ function creditSaleInvoice(config) {
 
         entry: {
             qty: '',
-            type: 'CARTON',
+            type: config.invoiceType === 'retail' ? 'PCS' : 'CARTON',
             productId: '',
             colourId: '',
             rate: ''
@@ -884,6 +905,11 @@ function creditSaleInvoice(config) {
             if (!this.selectedProduct) return 0;
             const col = this.availableColours.find(c => String(c.id) === String(this.entry.colourId));
             return col ? Number(col.qty_godown || 0) : 0;
+        },
+        get selectedShopPcs() {
+            if (!this.selectedProduct) return 0;
+            const col = this.availableColours.find(c => String(c.id) === String(this.entry.colourId));
+            return col ? Math.floor(Number(col.qty_shop || 0) + 0.000001) : 0;
         },
         get selectedProductPcs() {
             return this.selectedProduct ? (this.selectedProduct.pcs || 0) : 0;
@@ -999,6 +1025,10 @@ function creditSaleInvoice(config) {
                 this.showStatus('Please enter a valid Quantity.', true);
                 return;
             }
+            if (this.invoiceType === 'retail' && !Number.isInteger(qty)) {
+                this.showStatus('Retail invoice quantity must be a whole number of PCS.', true);
+                return;
+            }
             if (!this.selectedProduct) {
                 this.showStatus('Please select a Product.', true);
                 return;
@@ -1021,9 +1051,17 @@ function creditSaleInvoice(config) {
                     return;
                 }
             } else {
-                const availablePcs = Math.max(0, Number(this.selectedProduct.pcs || 0) - this.pcsUsed(this.selectedProduct.id));
+                if (this.invoiceType === 'retail' && !col) {
+                    this.showStatus('Select a colour with Shop stock for a retail invoice.', true);
+                    return;
+                }
+                const availablePcs = this.invoiceType === 'retail'
+                    ? Math.max(0, this.selectedShopPcs - this.pcsUsed(this.selectedProduct.id))
+                    : Math.max(0, Number(this.selectedProduct.pcs || 0) - this.pcsUsed(this.selectedProduct.id));
                 if (qty > availablePcs) {
-                    this.showStatus('Insufficient PCS stock. The selected product quantity is less than the invoice quantity.', true);
+                    this.showStatus(this.invoiceType === 'retail'
+                        ? `Insufficient Shop PCS stock. Available quantity is ${availablePcs}.`
+                        : 'Insufficient PCS stock. The selected product quantity is less than the invoice quantity.', true);
                     return;
                 }
             }
@@ -1070,13 +1108,15 @@ function creditSaleInvoice(config) {
 
         resetForm() {
             this.selectedAccountId = '';
+            this.selectedRetailCustomerId = '';
+            this.retailCustomerName = '';
             this.customerInvoices = [];
             this.tellerName = '';
             this.discount = '';
             this.otherExpenses = '';
             this.adjAmount = '0.00';
             this.items = [];
-            this.entry = { qty: '', type: 'CARTON', productId: '', colourId: '', rate: '' };
+            this.entry = { qty: '', type: this.invoiceType === 'retail' ? 'PCS' : 'CARTON', productId: '', colourId: '', rate: '' };
             this.statusMessage = '';
         },
 
@@ -1093,14 +1133,25 @@ function creditSaleInvoice(config) {
                 d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
         },
 
+        matchRetailCustomer() {
+            const match = this.retailCustomers.find(customer =>
+                customer.name.trim().toLowerCase() === this.retailCustomerName.trim().toLowerCase()
+            );
+            this.selectedRetailCustomerId = match ? String(match.id) : '';
+        },
+
         async loadCustomerInvoices() {
-            if (!this.selectedAccountId) {
+            const customerId = this.invoiceType === 'retail' ? this.selectedRetailCustomerId : this.selectedAccountId;
+            if (!customerId) {
                 this.customerInvoices = [];
                 return;
             }
             this.loadingInvoices = true;
             try {
-                const res = await fetch(`${this.customerInvoicesUrlBase}/${this.selectedAccountId}?type=${this.invoiceType}`, {
+                const url = this.invoiceType === 'retail'
+                    ? `${this.retailCustomerInvoicesUrlBase}/${customerId}/invoices`
+                    : `${this.customerInvoicesUrlBase}/${customerId}?type=${this.invoiceType}`;
+                const res = await fetch(url, {
                     headers: { 'Accept': 'application/json' }
                 });
                 const data = await res.json();
@@ -1118,7 +1169,7 @@ function creditSaleInvoice(config) {
             this.clampAdjAmount();
 
             const acc = this.accounts.find(a => String(a.id) === String(this.selectedAccountId));
-            if (!acc) {
+            if (this.invoiceType === 'retail' ? !this.retailCustomerName.trim() : !acc) {
                 this.showStatus('Please select a customer.', true);
                 return;
             }
@@ -1135,7 +1186,7 @@ function creditSaleInvoice(config) {
             this.clampAdjAmount();
 
             const acc = this.accounts.find(a => String(a.id) === String(this.selectedAccountId));
-            if (!acc) {
+            if (this.invoiceType === 'retail' ? !this.retailCustomerName.trim() : !acc) {
                 this.showStatus('Please select a customer.', true);
                 return;
             }
@@ -1148,6 +1199,8 @@ function creditSaleInvoice(config) {
             this.statusMessage = '';
 
             try {
+                if (this.invoiceType === 'retail') this.matchRetailCustomer();
+
                 const res = await fetch(this.storeUrl, {
                     method: 'POST',
                     headers: {
@@ -1156,9 +1209,10 @@ function creditSaleInvoice(config) {
                         'X-CSRF-TOKEN': this.csrfToken
                     },
                     body: JSON.stringify({
-                        account_id: acc.id,
+                        account_id: this.invoiceType === 'retail' ? null : acc.id,
+                        retail_customer_id: this.invoiceType === 'retail' ? this.selectedRetailCustomerId : null,
                         invoice_type: this.invoiceType,
-                        customer_name: acc.name || acc.account_title,
+                        customer_name: this.invoiceType === 'retail' ? this.retailCustomerName.trim() : (acc.name || acc.account_title),
                         teller_name: this.tellerName,
                         discount: this.discount || 0,
                         other_expenses: this.otherExpenses || 0,
@@ -1182,6 +1236,14 @@ function creditSaleInvoice(config) {
                 }
 
                 this.showStatus(data.message || 'Sale Invoice saved successfully.', false);
+                if (this.invoiceType === 'retail' && data.customer?.id) {
+                    const customerName = data.invoice?.customer_name || this.retailCustomerName.trim();
+                    if (!this.retailCustomers.some(customer => String(customer.id) === String(data.customer.id))) {
+                        this.retailCustomers.push({ id: data.customer.id, name: customerName });
+                    }
+                    this.retailCustomerName = customerName;
+                    this.selectedRetailCustomerId = String(data.customer.id);
+                }
                 this.items = [];
                 this.discount = '';
                 this.otherExpenses = '';
@@ -1191,8 +1253,8 @@ function creditSaleInvoice(config) {
                 if (data.invoice) {
                     this.lastSavedInvoice = data.invoice;
                     this.printMeta = {
-                        customer_id: data.customer?.id ?? (this.selectedAccountId || ''),
-                        customer_city: data.customer?.city ?? (acc.city || ''),
+                        customer_id: data.customer?.id ?? (this.invoiceType === 'retail' ? this.selectedRetailCustomerId : this.selectedAccountId || ''),
+                        customer_city: data.customer?.city ?? (acc?.city || ''),
                         previous_balance: Number(data.previous_balance || 0),
                         current_balance: Number(data.current_balance || 0),
                     };

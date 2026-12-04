@@ -14,6 +14,7 @@ class SaleInvoice extends Model
     protected $fillable = [
         'user_id',
         'account_id',
+        'retail_customer_id',
         'invoice_type',
         'customer_name',
         'teller_name',
@@ -44,6 +45,11 @@ class SaleInvoice extends Model
     public function account(): BelongsTo
     {
         return $this->belongsTo(Account::class);
+    }
+
+    public function retailCustomer(): BelongsTo
+    {
+        return $this->belongsTo(RetailCustomer::class);
     }
 
     public function user(): BelongsTo

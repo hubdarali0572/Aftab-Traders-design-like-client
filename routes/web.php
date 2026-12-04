@@ -7,8 +7,6 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\FrontendController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\StudentContactController;
-use App\Http\Controllers\StudentAdmissionController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductDetailController;
 use App\Http\Controllers\ProductStockController;
@@ -28,9 +26,6 @@ Route::get('/about-us', [FrontendController::class, 'about'])->name('about');
 Route::get('/contact-us', [FrontendController::class, 'contact'])->name('contact');
 Route::post('/contact-submit', [FrontendController::class, 'send'])->name('contact.send');
 Route::post('/apply', [FrontendController::class, 'sendRegistration'])->name('student.register');
-
-Route::resource('studentAdmission', StudentAdmissionController::class);
-Route::resource('studentContact', StudentContactController::class);
 
 // Admin Dashboard Routes
 
@@ -56,6 +51,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Sale Invoices Routes
     Route::get('sale-invoices/create', [SaleInvoiceController::class, 'create'])->name('sale-invoices.create');
     Route::get('retail-invoices/create', [SaleInvoiceController::class, 'createRetail'])->name('retail-invoices.create');
+    Route::get('retail-invoices/customers/{retailCustomer}/invoices', [SaleInvoiceController::class, 'retailCustomerInvoices'])->name('retail-invoices.customers.invoices');
     Route::post('sale-invoices', [SaleInvoiceController::class, 'store'])->name('sale-invoices.store');
     Route::get('sale-invoices/{saleInvoice}', [SaleInvoiceController::class, 'show'])->name('sale-invoices.show');
     Route::get('sale-invoices/customer/{account}', [SaleInvoiceController::class, 'byCustomer'])->name('sale-invoices.by-customer');

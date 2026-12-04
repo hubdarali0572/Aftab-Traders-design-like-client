@@ -72,13 +72,14 @@ class ProductStockController extends Controller
         $transferBalances = [];
         $godownBalances = [];
         $latestTransferId = null;
+        $latestShopId = $history->reverse()->firstWhere('location', 'Shop')?->id;
 
         foreach ($history->sortBy([['created_at', 'asc'], ['id', 'asc']]) as $transaction) {
             $colourId = (int) $transaction->product_colour_id;
             $isTransfer = $transaction->type === 'out' && $transaction->location === 'Godown to Shop';
             $isGodownSale = $transaction->type === 'out'
                 && $transaction->reason === 'Sale'
-                && ($transaction->location === 'Godown' || ($transaction->location === 'Shop' && isset($godownBalances[$colourId])));
+                && $transaction->location === 'Godown';
 
             if (! $isTransfer && ! $isGodownSale) {
                 continue;
@@ -100,6 +101,7 @@ class ProductStockController extends Controller
             'colour' => $transaction->colour?->colour ?? '',
             'type' => $transaction->type,
             'qty' => (float) $transaction->qty,
+            'unit' => $transaction->location === 'Shop' ? 'Pieces' : 'Cartons',
         ])->values()->all();
         $historySuggestions = collect($historyFilters)
             ->filter(fn (array $entry) => $entry['productName'] !== '' || $entry['colour'] !== '')
@@ -114,6 +116,7 @@ class ProductStockController extends Controller
             'history',
             'transferBalances',
             'latestTransferId',
+            'latestShopId',
             'historyFilters',
             'historySuggestions',
             'activeTab'
@@ -214,24 +217,27 @@ class ProductStockController extends Controller
     {
         $this->ensureColourBelongsToProduct($product, $colour);
 
+        $location = $request->input('location', 'Godown');
         $data = $request->validate([
             'location' => ['nullable', Rule::in(self::LOCATIONS)],
-            'qty' => ['required', 'numeric', 'gt:0'],
+            'qty' => $location === 'Shop' ? ['required', 'integer', 'gt:0'] : ['required', 'numeric', 'gt:0'],
         ], [
             'location.in' => 'Please select a valid location.',
             'qty.required' => 'Stock-IN Qty is required.',
             'qty.numeric' => 'Stock-IN Qty must be a valid number.',
+            'qty.integer' => 'Shop Stock-IN Qty must be a whole number of Pieces.',
             'qty.gt' => 'Stock-IN Qty must be greater than zero.',
         ]);
 
-        $location = $data['location'] ?? 'Godown';
+        $location = $data['location'] ?? $location;
 
         DB::transaction(function () use ($product, $colour, $data, $location) {
             $freshColour = ProductColour::whereKey($colour->id)->lockForUpdate()->firstOrFail();
             $column = $location === 'Godown' ? 'qty_godown' : 'qty_shop';
-            $previousBalance = (float) $freshColour->qty_godown + (float) $freshColour->qty_shop;
+            $previousBalance = (float) $freshColour->{$column};
 
             $freshColour->{$column} = (float) $freshColour->{$column} + (float) $data['qty'];
+            $remainingBalance = (float) $freshColour->{$column};
             $freshColour->save();
 
             StockTransaction::create([
@@ -242,7 +248,7 @@ class ProductStockController extends Controller
                 'location' => $location,
                 'qty' => $data['qty'],
                 'previous_balance' => $previousBalance,
-                'balance_after' => (float) $freshColour->qty_godown + (float) $freshColour->qty_shop,
+                'balance_after' => $remainingBalance,
             ]);
         });
 
@@ -313,11 +319,20 @@ class ProductStockController extends Controller
      */
     private function transferStock(int $productId, ProductColour $colour, float $qty): void
     {
+        $piecesPerCarton = (int) Product::whereKey($productId)->value('pcs');
+        if ($piecesPerCarton < 1) {
+            throw ValidationException::withMessages([
+                'items' => ['Set the product PCS value before transferring cartons to Shop.'],
+            ]);
+        }
+
         $godownQty = (float) $colour->qty_godown;
         $shopQty = (float) $colour->qty_shop;
+        $shopPieces = round($qty * $piecesPerCarton, 2);
         $previousGodownBalance = round($godownQty, 2);
+        $previousShopBalance = round($shopQty, 2);
         $colour->qty_godown = round($godownQty - $qty, 2);
-        $colour->qty_shop = round($shopQty + $qty, 2);
+        $colour->qty_shop = round($shopQty + $shopPieces, 2);
 
         $colour->save();
 
@@ -330,6 +345,18 @@ class ProductStockController extends Controller
             'qty' => $qty,
             'previous_balance' => $previousGodownBalance,
             'balance_after' => (float) $colour->qty_godown,
+            'reason' => self::TRANSFER_REASON,
+        ]);
+
+        StockTransaction::create([
+            'product_id' => $productId,
+            'product_colour_id' => $colour->id,
+            'user_id' => auth()->id(),
+            'type' => 'in',
+            'location' => 'Shop',
+            'qty' => $shopPieces,
+            'previous_balance' => $previousShopBalance,
+            'balance_after' => (float) $colour->qty_shop,
             'reason' => self::TRANSFER_REASON,
         ]);
     }

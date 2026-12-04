@@ -25,6 +25,8 @@ class ProductHistoryController extends Controller
         $transactions = collect();
         $totalIn = $totalOut = 0.0;
         $remaining = 0.0;
+        $totalInGodown = $totalOutGodown = $remainingGodown = 0.0;
+        $totalInShop = $totalOutShop = $remainingShop = 0.0;
 
         if ($searched) {
             $endDate = $validated['to_date'] ?? now()->toDateString();
@@ -32,6 +34,10 @@ class ProductHistoryController extends Controller
                 ->when($validated['from_date'] ?? null, fn ($q, $date) => $q->whereDate('created_at', '>=', $date))
                 ->when($validated['to_date'] ?? null, fn ($q, $date) => $q->whereDate('created_at', '<=', $date));
             $totalIn = (float) (clone $stock)->where('type', 'in')->sum('qty');
+            $totalInGodown = (float) (clone $stock)->where('type', 'in')->where('location', 'Godown')->sum('qty');
+            $totalInShop = (float) (clone $stock)->where('type', 'in')->where('location', 'Shop')->sum('qty');
+            $totalOutGodown = (float) (clone $stock)->where('type', 'out')->whereIn('location', ['Godown', 'Godown to Shop'])->sum('qty');
+            $totalOutShop = (float) (clone $stock)->where('type', 'out')->where('location', 'Shop')->sum('qty');
 
             $items = SaleInvoiceItem::with(['invoice.account'])
                 ->where('product_id', $product->id)
@@ -46,28 +52,30 @@ class ProductHistoryController extends Controller
             // Sales are recorded on invoice lines; stock-out logs can also include transfers,
             // damage, returns, or split location deductions, so they are not a sales total.
             $totalOut = (float) $items->sum(fn ($item) => (float) $item->qty);
+            $customerSaleItems = $items
+                ->filter(fn ($item) => ($item->invoice?->invoice_type ?? 'credit') === 'credit')
+                ->values();
 
             if ($product->colours->isNotEmpty()) {
-                $remaining = (float) $product->colours->sum(function ($colour) use ($endDate) {
-                    $balanceAtEnd = StockTransaction::where('product_colour_id', $colour->id)
-                        ->whereDate('created_at', '<=', $endDate)
-                        ->orderByDesc('created_at')
-                        ->orderByDesc('id')
-                        ->value('balance_after');
-
-                    if ($balanceAtEnd !== null) {
-                        return (float) $balanceAtEnd;
-                    }
-
-                    // If the selected date predates this colour's first logged movement,
-                    // reverse movements after the selected date from its current balance.
+                $remainingGodown = (float) $product->colours->sum(function ($colour) use ($endDate) {
                     $netAfterEnd = (float) StockTransaction::where('product_colour_id', $colour->id)
                         ->whereDate('created_at', '>', $endDate)
+                        ->whereIn('location', ['Godown', 'Godown to Shop'])
                         ->selectRaw("COALESCE(SUM(CASE WHEN type = 'in' THEN qty ELSE -qty END), 0) as net_qty")
                         ->value('net_qty');
 
-                    return (float) $colour->qty_godown + (float) $colour->qty_shop - $netAfterEnd;
+                    return (float) $colour->qty_godown - $netAfterEnd;
                 });
+                $remainingShop = (float) $product->colours->sum(function ($colour) use ($endDate) {
+                    $netAfterEnd = (float) StockTransaction::where('product_colour_id', $colour->id)
+                        ->whereDate('created_at', '>', $endDate)
+                        ->where('location', 'Shop')
+                        ->selectRaw("COALESCE(SUM(CASE WHEN type = 'in' THEN qty ELSE -qty END), 0) as net_qty")
+                        ->value('net_qty');
+
+                    return (float) $colour->qty_shop - $netAfterEnd;
+                });
+                $remaining = $remainingGodown + $remainingShop;
             } else {
                 // PCS inventory is reduced by invoice sales and does not have stock movement rows.
                 $pcsSoldAfterEnd = (float) SaleInvoiceItem::where('product_id', $product->id)
@@ -77,7 +85,7 @@ class ProductHistoryController extends Controller
                 $remaining = (float) $product->pcs + $pcsSoldAfterEnd;
             }
 
-            $transactions = $items->groupBy(fn ($item) => $item->invoice->account_id
+            $transactions = $customerSaleItems->groupBy(fn ($item) => $item->invoice->account_id
                     ? 'account:'.$item->invoice->account_id
                     : 'unlinked:'.mb_strtolower($item->invoice->customer_name))
                 ->map(function ($customerItems) {
@@ -102,7 +110,10 @@ class ProductHistoryController extends Controller
 
         $unit = $product && $product->colours->isEmpty() ? 'Pieces' : 'Cartons';
 
-        return view('products.history', compact('products', 'product', 'transactions', 'totalIn', 'totalOut', 'remaining', 'unit', 'searched'));
+        return view('products.history', compact(
+            'products', 'product', 'transactions', 'totalIn', 'totalOut', 'remaining', 'unit', 'searched',
+            'totalInGodown', 'totalOutGodown', 'remainingGodown', 'totalInShop', 'totalOutShop', 'remainingShop'
+        ));
     }
 
     public function customer(Request $request, Account $account): View

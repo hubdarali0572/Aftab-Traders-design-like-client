@@ -94,9 +94,10 @@
              historyRecordSummary() {
                  const groups = new Map();
                  this.filteredHistoryRecords().forEach(entry => {
-                     const key = `${entry.productName}\u0000${entry.colour}`;
+                     const key = `${entry.productName}\u0000${entry.colour}\u0000${entry.unit}`;
                      const group = groups.get(key) || {
                          label: `${entry.productName} ${entry.colour}`.trim(),
+                         unit: entry.unit,
                          quantity: 0,
                      };
                      group.quantity += Number(entry.qty || 0);
@@ -105,7 +106,7 @@
                  return Array.from(groups.values())
                      .map(group => {
                          const quantity = Number(group.quantity.toFixed(2)).toLocaleString('en-US', { maximumFractionDigits: 2 });
-                         return `${group.label} — Total Qty: ${quantity} CTNs`;
+                         return `${group.label} — Total Qty: ${quantity} ${group.unit}`;
                      })
                      .join(' | ');
              },
@@ -424,9 +425,10 @@
                                             <td>{{ $entry->colour?->colour ?? '-' }}</td>
                                             <td>{{ $isOut ? 'Stock Out' : 'Stock In' }}</td>
                                             <td>{{ $transferBalance['location'] ?? $entry->location }}</td>
-                                            <td class="prd-right">{{ $formatQty($previous) }}</td>
-                                            <td class="prd-right">{{ $formatQty($entry->qty) }}</td>
-                                            <td class="prd-right {{ $entry->id === $latestTransferId ? 'prd-current-stock-value' : '' }}">{{ $formatQty($transferBalance['remaining'] ?? $entry->balance_after) }}</td>
+                                            @php $unit = $entry->location === 'Shop' ? 'Pieces' : 'Cartons'; @endphp
+                                            <td class="prd-right">{{ $formatQty($previous) }} {{ $unit }}</td>
+                                            <td class="prd-right">{{ $formatQty($entry->qty) }} {{ $unit }}</td>
+                                            <td class="prd-right {{ ($entry->id === $latestTransferId || $entry->id === $latestShopId) ? 'prd-current-stock-value' : '' }}">{{ $formatQty($transferBalance['remaining'] ?? $entry->balance_after) }} {{ $unit }}</td>
                                             <td>{{ $entry->created_at?->format('d-F-Y h:i A') }}</td>
                                             <td>{{ $entry->user?->name ?? '-' }}</td>
                                             <td>{{ $entry->reason ?? '-' }}</td>

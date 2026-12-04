@@ -16,8 +16,8 @@
                 <tr>
                     <th>Code</th>
                     <th>Product Name</th>
-                    <th class="prd-right">Qty (Godown)</th>
-                    <th class="prd-right">Qty (Shop)</th>
+                    <th class="prd-right">Qty (Godown, Cartons)</th>
+                    <th class="prd-right">Qty (Shop, Pieces)</th>
                     <th class="prd-center">Edit</th>
                     <th class="prd-center">Detail</th>
                     <th class="prd-center">IsActive</th>
