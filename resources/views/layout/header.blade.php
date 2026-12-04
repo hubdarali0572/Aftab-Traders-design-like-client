@@ -394,7 +394,7 @@
                             <span class="ribbon-btn-label">Stock History <i class="fas fa-caret-down text-[9px] ml-0.5"></i></span>
                         </button>
                         <div x-show="stockHistoryOpen" x-cloak class="absolute left-0 top-full mt-0.5 w-48 bg-white border border-slate-400 shadow-lg z-50 py-0.5 text-[11px] text-slate-800">
-                            <a href="{{ route('stock-out.index', ['tab' => 'history', 'type' => 'in']) }}" class="block px-3 py-1.5 hover:bg-amber-100 text-slate-800 no-underline">Stock In</a>
+                            {{-- <a href="{{ route('stock-out.index', ['tab' => 'history', 'type' => 'in']) }}" class="block px-3 py-1.5 hover:bg-amber-100 text-slate-800 no-underline">Stock In</a> --}}
                             <a href="{{ route('stock-out.index', ['tab' => 'history', 'type' => 'out']) }}" class="block px-3 py-1.5 hover:bg-amber-100 text-slate-800 no-underline">Stock Out</a>
                             <a href="{{ route('products.history') }}" class="block px-3 py-1.5 hover:bg-amber-100 text-slate-800 no-underline {{ request()->routeIs('products.history') ? 'bg-amber-50 font-semibold' : '' }}">Product History</a>
                         </div>

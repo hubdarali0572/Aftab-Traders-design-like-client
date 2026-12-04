@@ -1,6 +1,6 @@
 @extends('layout.master')
 
-@section('title', $invoiceTitle ?? 'Credit Sale Invoice Form')
+@section('title', $invoiceTitle ?? 'Sale Invoice Form')
 
 @push('style')
 <style>
@@ -221,9 +221,12 @@
             border: none !important;
         }
         #invoice-print-sheet {
-            padding: 8px 12px !important;
-            page-break-inside: avoid !important;
+            padding: 0 !important;
         }
+        .invoice-copy-sheet { margin: 0 !important; }
+        .invoice-copy-sheet.copy-customer { page-break-after: always; break-after: page; }
+        .invoice-copy-sheet.copy-shop { page-break-after: auto; break-after: auto; }
+        .invoice-copy-inner { min-height: 120mm; border: 1px solid #64748b !important; }
     }
 </style>
 @endpush
@@ -244,7 +247,7 @@
 
     <div class="p-2 sm:p-3 flex-1">
         <!-- Form Title -->
-        <div class="csi-title">{{ $invoiceTitle ?? 'Credit Sale Invoice Form' }}</div>
+        <div class="csi-title">{{ $invoiceTitle ?? 'Sale Invoice Form' }}</div>
 
         <!-- Status / Error Banner -->
         <template x-if="statusMessage">
@@ -296,7 +299,7 @@
                 <div class="flex-1 min-w-[280px]">
                     <div class="flex items-center justify-between text-[11px] font-bold text-slate-800 mb-0.5">
                         <span>Product:</span>
-                        <span class="text-slate-600">CTNs: <span x-text="remainingProductCtns">0</span></span>
+                        <span class="text-slate-600">Qty (Godown): <span x-text="selectedGodownCtns">0</span></span>
                         <span class="text-slate-600">PCS: <span x-text="remainingProductPcs">0</span></span>
                     </div>
                     <select x-model="entry.productId" @change="onProductChange()" class="csi-select w-full">
@@ -488,7 +491,7 @@
                                     <td class="text-right" x-text="formatMoney(inv.adj_amount)"></td>
                                     <td class="text-right font-bold" x-text="formatMoney(inv.net_amount)"></td>
                                     <td class="text-center">
-                                        <button type="button" @click="printInvoice = inv; showPrintPreview = true" class="csi-win-btn !h-[22px] !px-2 !text-[11px]">
+                                        <button type="button" @click="printInvoice = inv; printMeta = { customer_id: (accounts.find(a => String(a.id) === String(selectedAccountId))?.id || inv.account_id || ''), customer_city: (accounts.find(a => String(a.id) === String(selectedAccountId))?.city || ''), previous_balance: 0, current_balance: 0 }; showPrintPreview = true" class="csi-win-btn !h-[22px] !px-2 !text-[11px]">
                                             <i class="fas fa-eye text-blue-600"></i>
                                             <span>View</span>
                                         </button>
@@ -502,13 +505,13 @@
         </template>
     </div>
 
-    <!-- Invoice Detail Modal (Same Credit Sale Invoice Design) -->
+    <!-- Invoice Detail Modal (Same Sale Invoice Design) -->
     <template x-if="viewingInvoice">
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-3" @keydown.escape.window="viewingInvoice = null">
             <div class="w-full max-w-5xl bg-[#d8e2ee] border-2 border-[#64748b] shadow-2xl">
                 <!-- Title Bar -->
                 <div class="bg-[#1e3a5f] text-white px-3 py-1.5 flex items-center justify-between text-xs font-bold">
-                    <span>Credit Sale Invoice Detail — Inv #<span x-text="viewingInvoice.id"></span></span>
+                    <span>Sale Invoice Detail — Inv #<span x-text="viewingInvoice.id"></span></span>
                     <button type="button" @click="viewingInvoice = null" class="text-white/80 hover:text-white cursor-pointer">
                         <i class="fas fa-times"></i>
                     </button>
@@ -697,143 +700,115 @@
     <!-- Invoice Print Preview Modal -->
     <template x-if="showPrintPreview && printInvoice">
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 overflow-y-auto" @keydown.escape.window="showPrintPreview = false">
-            <div class="print-modal-box w-full max-w-4xl bg-white border-2 border-[#1e3a5f] shadow-2xl">
-                <!-- Preview Header -->
+            <div class="print-modal-box w-full max-w-5xl bg-white border-2 border-[#1e3a5f] shadow-2xl">
                 <div class="no-print bg-[#1e3a5f] text-white px-3 py-1.5 flex items-center justify-between text-xs font-bold">
-                    <span>Invoice Print Preview — #<span x-text="printInvoice.id"></span></span>
+                    <span>Invoice Print Preview — #<span x-text="printInvoice.id"></span> (2 Copies)</span>
+                    <button type="button" @click="showPrintPreview = false" class="text-white/80 hover:text-white"><i class="fas fa-times"></i></button>
                 </div>
 
-                <!-- Printable Invoice Sheet -->
-                <div id="invoice-print-sheet" class="p-6 bg-white text-slate-900 font-sans">
-                    <!-- Top Header -->
-                    <div class="flex items-start justify-between gap-6 mb-3">
-                        <div class="w-1/2">
-                            <div class="bg-[#0b3d75] text-white text-center py-2 px-4 text-2xl font-extrabold tracking-wide">
-                                AFTAB TRADERS
-                            </div>
-                            <div class="text-center mt-0.5 text-[28px] leading-none font-black tracking-[0.28em] text-white select-none" style="-webkit-text-stroke: 1.5px #1e293b; transform: scaleX(1.12);">
-                                POWER<sup class="text-[11px] font-bold tracking-normal" style="-webkit-text-stroke: 0px #1e293b;">®</sup>
-                            </div>
-                        </div>
+                <div id="invoice-print-sheet" class="p-4 bg-white text-slate-900 font-sans">
+                    <template x-for="copyType in ['customer','shop']" :key="copyType">
+                        <div class="invoice-copy-sheet" :class="copyType === 'customer' ? 'copy-customer' : 'copy-shop'">
+                            <div class="invoice-copy-inner border border-slate-500 p-4">
+                                <div class="flex items-start justify-between gap-6 mb-2">
+                                    <div class="w-1/2">
+                                        <div class="bg-[#0b3d75] text-white text-center py-2 px-4 text-2xl font-extrabold tracking-wide">AFTAB TRADERS</div>
+                                        <div class="text-center mt-0.5 text-[24px] leading-none font-black tracking-[0.24em] text-white select-none" style="-webkit-text-stroke: 1.5px #1e293b; transform: scaleX(1.08);">
+                                            POWER<sup class="text-[10px] font-bold tracking-normal" style="-webkit-text-stroke: 0px #1e293b;">Ar</sup>
+                                        </div>
+                                        <div class="mt-1 text-center text-[11px] font-bold text-slate-700 uppercase" x-text="copyType === 'customer' ? 'Customer Invoice' : ''"></div>
+                                    </div>
 
-                        <div class="w-1/2">
-                            <div class="bg-[#0b3d75] text-white text-center py-1 px-3 text-sm font-bold mb-1.5">
-                                {{ $printTitle ?? 'Credit Sale Invoice' }}
-                            </div>
-                            <table class="w-full text-[12px]">
-                                <tr>
-                                    <td class="font-bold w-28 py-0.5">Invoice No:</td>
-                                    <td class="font-semibold" x-text="printInvoice.id"></td>
-                                </tr>
-                                <tr>
-                                    <td class="font-bold py-0.5">Invoice Date:</td>
-                                    <td x-text="formatDateTime(printInvoice.created_at)"></td>
-                                </tr>
-                                <tr>
-                                    <td class="font-bold py-0.5">User Name:</td>
-                                    <td class="uppercase" x-text="currentUserName"></td>
-                                </tr>
-                                <tr>
-                                    <td class="font-bold py-0.5">Teller Name:</td>
-                                    <td x-text="printInvoice.teller_name || ''"></td>
-                                </tr>
-                            </table>
-                        </div>
-                    </div>
+                                    <div class="w-1/2">
+                                        <div class="bg-[#0b3d75] text-white text-center py-1 px-3 text-sm font-bold mb-1.5">{{ $printTitle ?? 'Sale Invoice' }}</div>
+                                        <table class="w-full text-[12px]">
+                                            <tr><td class="font-bold w-28 py-0.5">Invoice No:</td><td class="font-semibold" x-text="printInvoice.id"></td></tr>
+                                            <tr><td class="font-bold py-0.5">Invoice Date:</td><td x-text="formatDateTime(printInvoice.created_at)"></td></tr>
+                                            <tr><td class="font-bold py-0.5">User Name:</td><td class="uppercase" x-text="currentUserName"></td></tr>
+                                            <tr><td class="font-bold py-0.5">Teller Name:</td><td x-text="printInvoice.teller_name || ''"></td></tr>
+                                        </table>
+                                    </div>
+                                </div>
 
-                    <!-- Customer Name Bar -->
-                    <div class="bg-[#6b7280] text-white text-center py-0.5 text-sm font-bold">
-                        Customer Name
-                    </div>
-                    <div class="text-center py-1.5 text-base font-extrabold uppercase tracking-wide mb-2" x-text="printInvoice.customer_name"></div>
+                                <div class="grid grid-cols-3 bg-[#6b7280] text-white px-2 py-0.5 text-[12px] font-bold">
+                                    <div>Customer ID</div>
+                                    <div class="text-center">Customer Name</div>
+                                    <div class="text-right">City</div>
+                                </div>
+                                <div class="grid grid-cols-3 px-2 py-1.5 text-[14px] font-extrabold uppercase tracking-wide mb-2 border-b border-slate-300 text-slate-900">
+                                    <div x-text="printMeta.customer_id || '-'"></div>
+                                    <div class="text-center" x-text="printInvoice.customer_name"></div>
+                                    <div class="text-right" x-text="printMeta.customer_city || '-'"></div>
+                                </div>
 
-                    <!-- Items Table -->
-                    <table class="w-full border-collapse text-[12px] mb-4">
-                        <thead>
-                            <tr class="bg-[#0b3d75] text-white">
-                                <th class="border border-[#0b3d75] px-2 py-1 text-center w-12">Sr#</th>
-                                <th class="border border-[#0b3d75] px-2 py-1 text-center w-16">Qty</th>
-                                <th class="border border-[#0b3d75] px-2 py-1 text-center w-24">Type</th>
-                                <th class="border border-[#0b3d75] px-2 py-1 text-left">Product Name</th>
-                                <th class="border border-[#0b3d75] px-2 py-1 text-right w-24">Rate</th>
-                                <th class="border border-[#0b3d75] px-2 py-1 text-right w-28">Total Amount</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <template x-for="(item, idx) in (printInvoice.items || [])" :key="item.id || idx">
-                                <tr class="border-b border-slate-300">
-                                    <td class="border-x border-slate-300 px-2 py-1 text-center font-bold" x-text="idx + 1"></td>
-                                    <td class="border-x border-slate-300 px-2 py-1 text-center" x-text="Number(item.qty)"></td>
-                                    <td class="border-x border-slate-300 px-2 py-1 text-center" x-text="item.type"></td>
-                                    <td class="border-x border-slate-300 px-2 py-1" x-text="item.product_name + (item.colour ? ' - ' + item.colour : '')"></td>
-                                    <td class="border-x border-slate-300 px-2 py-1 text-right" x-text="formatMoney(item.rate)"></td>
-                                    <td class="border-x border-slate-300 px-2 py-1 text-right font-semibold" x-text="formatMoney(item.total)"></td>
-                                </tr>
-                            </template>
-                        </tbody>
-                    </table>
+                                <table class="w-full border-collapse text-[12px] mb-3">
+                                    <thead>
+                                        <tr class="bg-[#0b3d75] text-white">
+                                            <th class="border border-[#0b3d75] px-2 py-1 text-center w-12">Sr#</th>
+                                            <th class="border border-[#0b3d75] px-2 py-1 text-center w-16">Qty</th>
+                                            <th class="border border-[#0b3d75] px-2 py-1 text-center w-24">Type</th>
+                                            <th class="border border-[#0b3d75] px-2 py-1 text-left">Product Name</th>
+                                            <th class="border border-[#0b3d75] px-2 py-1 text-right w-24" x-show="copyType === 'customer'">Rate</th>
+                                            <th class="border border-[#0b3d75] px-2 py-1 text-right w-28" x-show="copyType === 'customer'">Total Amount</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <template x-for="(item, idx) in (printInvoice.items || [])" :key="copyType + '-' + (item.id || idx)">
+                                            <tr class="border-b border-slate-300">
+                                                <td class="border-x border-slate-300 px-2 py-1 text-center font-bold" x-text="idx + 1"></td>
+                                                <td class="border-x border-slate-300 px-2 py-1 text-center" x-text="Number(item.qty)"></td>
+                                                <td class="border-x border-slate-300 px-2 py-1 text-center" x-text="item.type"></td>
+                                                <td class="border-x border-slate-300 px-2 py-1" x-text="item.product_name + (item.colour ? ' - ' + item.colour : '')"></td>
+                                                <td class="border-x border-slate-300 px-2 py-1 text-right" x-show="copyType === 'customer'" x-text="formatMoney(item.rate)"></td>
+                                                <td class="border-x border-slate-300 px-2 py-1 text-right font-semibold" x-show="copyType === 'customer'" x-text="formatMoney(item.total)"></td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
 
-                    <!-- Footer: Contact/Packing (Left) + Totals (Right) -->
-                    <div class="flex items-start justify-between gap-6 text-[12px]">
-                        <div class="space-y-0.5">
-                            <div>Phone: 042-37376005, 37635891</div>
-                            <div>Mobile: 0300-9454729</div>
-                            <div>Email: danishaftab2930@gmail.com</div>
-                            <div>Web: www.powerlights.com.pk</div>
-                            <div class="pt-2 font-bold text-[13px]">
-                                Total Packing: CTN:<span x-text="Number(printInvoice.total_ctns || 0)">0</span> , PCS:<span x-text="Number(printInvoice.total_pcs || 0)">0</span>
-                            </div>
-                            <div class="pt-8">
-                                <div class="w-40 border-t border-slate-800 text-center text-[11px] font-bold pt-0.5">
-                                    Signature
+                                <div class="flex items-start justify-between gap-6 text-[12px]">
+                                    <div class="space-y-0.5">
+                                        <div>Phone: 042-37376005, 37635891</div>
+                                        <div>Mobile: 0300-9454729</div>
+                                        <div>Email: danishaftab2930@gmail.com</div>
+                                        <div>Web: www.powerlights.com.pk</div>
+                                        <div class="pt-2 font-bold text-[13px]">Total Packing: CTN:<span x-text="Number(printInvoice.total_ctns || 0)">0</span> , PCS:<span x-text="Number(printInvoice.total_pcs || 0)">0</span></div>
+                                        <div class="pt-8"><div class="w-40 border-t border-slate-800 text-center text-[11px] font-bold pt-0.5">Signature</div></div>
+                                    </div>
+
+                                    <div class="w-72">
+                                        <template x-if="copyType === 'customer'">
+                                            <div class="space-y-1">
+                                                <div class="flex justify-between"><span class="font-bold">Total Amount:</span><span x-text="formatMoney(printInvoice.total_amount)"></span></div>
+                                                <div class="flex justify-between"><span class="font-bold">Discount:</span><span x-text="formatMoney(printInvoice.discount)"></span></div>
+                                                <div class="flex justify-between"><span class="font-bold">Other Amount:</span><span x-text="formatMoney(printInvoice.other_expenses)"></span></div>
+                                                <div class="flex justify-between"><span class="font-bold">Grand Total:</span><span x-text="formatMoney(printInvoice.grand_total)"></span></div>
+                                                <div class="flex justify-between"><span class="font-bold">Adj. Amount:</span><span x-text="formatMoney(printInvoice.adj_amount)"></span></div>
+                                                <div class="flex justify-between font-bold text-[13px] pt-0.5 border-t border-slate-300"><span>Net Amount:</span><span x-text="formatMoney(printInvoice.net_amount, 0)"></span></div>
+                                                <div class="mt-2 border-t border-slate-500 pt-2 space-y-1">
+                                                    <div class="flex justify-between"><span class="font-bold">Previous Balance:</span><span x-text="formatMoney(printMeta.previous_balance)"></span></div>
+                                                    <div class="flex justify-between font-bold"><span>Current Balance:</span><span x-text="formatMoney(printMeta.current_balance)"></span></div>
+                                                </div>
+                                            </div>
+                                        </template>
+                                        <template x-if="copyType === 'shop'">
+                                            <div class="pt-1 text-[11px] font-bold text-slate-500 uppercase"></div>
+                                        </template>
+                                    </div>
                                 </div>
                             </div>
                         </div>
-
-                        <div class="w-64 space-y-1">
-                            <div class="flex justify-between">
-                                <span class="font-bold">Total Amount:</span>
-                                <span x-text="formatMoney(printInvoice.total_amount)"></span>
-                            </div>
-                            <div class="flex justify-between">
-                                <span class="font-bold">Discount:</span>
-                                <span x-text="formatMoney(printInvoice.discount)"></span>
-                            </div>
-                            <div class="flex justify-between">
-                                <span class="font-bold">Other Amount:</span>
-                                <span x-text="formatMoney(printInvoice.other_expenses)"></span>
-                            </div>
-                            <div class="flex justify-between">
-                                <span class="font-bold">Grand Total:</span>
-                                <span x-text="formatMoney(printInvoice.grand_total)"></span>
-                            </div>
-                            <div class="flex justify-between">
-                                <span class="font-bold">Adj. Amount:</span>
-                                <span x-text="formatMoney(printInvoice.adj_amount)"></span>
-                            </div>
-                            <div class="flex justify-between font-bold text-[13px] pt-0.5">
-                                <span>Net Amount:</span>
-                                <span x-text="formatMoney(printInvoice.net_amount, 0)"></span>
-                            </div>
-                        </div>
-                    </div>
+                    </template>
                 </div>
 
-                <!-- Preview Footer -->
                 <div class="no-print bg-[#e2e8f0] border-t border-[#94a3b8] px-4 py-2 flex items-center justify-end gap-2">
-                    <button type="button" @click="window.print()" class="csi-win-btn !h-[28px] !px-4">
-                        <i class="fas fa-print text-blue-700"></i>
-                        <span>Print</span>
-                    </button>
-                    <button type="button" @click="showPrintPreview = false" class="csi-win-btn !h-[28px] !px-4">
-                        <i class="fas fa-times text-red-600"></i>
-                        <span>Close</span>
-                    </button>
+                    <button type="button" @click="window.print()" class="csi-win-btn !h-[28px] !px-4"><i class="fas fa-print text-blue-700"></i><span>Print</span></button>
+                    <button type="button" @click="showPrintPreview = false" class="csi-win-btn !h-[28px] !px-4"><i class="fas fa-times text-red-600"></i><span>Close</span></button>
                 </div>
             </div>
         </div>
     </template>
-</div>
+</div></div>
 @endsection
 
 @push('custom-scripts')
@@ -863,6 +838,7 @@ function creditSaleInvoice(config) {
         lastSavedInvoice: null,
         showPrintPreview: false,
         printInvoice: null,
+        printMeta: { customer_id: '', customer_city: '', previous_balance: 0, current_balance: 0 },
         tellerName: '',
         tellerBalance: '0.00000',
         discount: '',
@@ -904,24 +880,13 @@ function creditSaleInvoice(config) {
             return this.selectedProduct ? (this.selectedProduct.colours || []) : [];
         },
 
-        get selectedProductCtns() {
+        get selectedGodownCtns() {
             if (!this.selectedProduct) return 0;
             const col = this.availableColours.find(c => String(c.id) === String(this.entry.colourId));
-            if (col) {
-                return Number(col.qty_shop || 0) + Number(col.qty_godown || 0);
-            }
-            return 0;
+            return col ? Number(col.qty_godown || 0) : 0;
         },
-
         get selectedProductPcs() {
             return this.selectedProduct ? (this.selectedProduct.pcs || 0) : 0;
-        },
-
-        get remainingProductCtns() {
-            if (!this.selectedProduct) return 0;
-            const col = this.availableColours.find(c => String(c.id) === String(this.entry.colourId));
-            if (!col) return 0;
-            return Math.max(0, this.selectedProductCtns - this.cartonsUsed(col.id));
         },
 
         get remainingProductPcs() {
@@ -1050,7 +1015,7 @@ function creditSaleInvoice(config) {
                     this.showStatus('Insufficient carton stock. Please add stock before generating the invoice.', true);
                     return;
                 }
-                const availableCartons = Math.max(0, this.selectedProductCtns - this.cartonsUsed(col.id));
+                const availableCartons = Math.max(0, this.selectedGodownCtns - this.cartonsUsed(col.id));
                 if (qty > availableCartons) {
                     this.showStatus('Insufficient carton stock. Please add stock before generating the invoice.', true);
                     return;
@@ -1216,7 +1181,7 @@ function creditSaleInvoice(config) {
                     return;
                 }
 
-                this.showStatus(data.message || 'Credit Sale Invoice saved successfully.', false);
+                this.showStatus(data.message || 'Sale Invoice saved successfully.', false);
                 this.items = [];
                 this.discount = '';
                 this.otherExpenses = '';
@@ -1225,6 +1190,12 @@ function creditSaleInvoice(config) {
 
                 if (data.invoice) {
                     this.lastSavedInvoice = data.invoice;
+                    this.printMeta = {
+                        customer_id: data.customer?.id ?? (this.selectedAccountId || ''),
+                        customer_city: data.customer?.city ?? (acc.city || ''),
+                        previous_balance: Number(data.previous_balance || 0),
+                        current_balance: Number(data.current_balance || 0),
+                    };
                     this.confirmPassword = '';
                     this.passwordError = '';
                     this.showPasswordModal = true;

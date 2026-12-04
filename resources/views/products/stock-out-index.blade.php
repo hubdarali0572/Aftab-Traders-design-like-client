@@ -255,17 +255,8 @@
                                 </select>
                             </div>
                             <div class="prd-stockout-entry-field">
-                                <label for="stock_out_reason">Reason</label>
-                                <select id="stock_out_reason"
-                                        name="reason"
-                                        class="prd-select @error('reason') is-invalid @enderror"
-                                        required>
-                                    <option value="" disabled @selected(old('reason') === null)>Select reason</option>
-                                    <option value="Sale" @selected(old('reason') === 'Sale')>Sale</option>
-                                    <option value="Transfer" @selected(old('reason') === 'Transfer')>Transfer</option>
-                                    <option value="Damage" @selected(old('reason') === 'Damage')>Damage</option>
-                                    <option value="Return" @selected(old('reason') === 'Return')>Return</option>
-                                </select>
+                                <label for="stock_out_transfer">Transfer</label>
+                                <input id="stock_out_transfer" type="text" value="Shop Store" class="prd-input prd-readonly" readonly>
                             </div>
                             <button type="button" class="prd-bevel-btn prd-stockout-add" @click="addItem()" title="Add quantity">
                                 <i class="fa-solid fa-plus prd-icon-add"></i>
@@ -419,6 +410,10 @@
                                             $previous = $entry->previous_balance ?? ($isOut
                                                 ? (float) $entry->balance_after + (float) $entry->qty
                                                 : (float) $entry->balance_after - (float) $entry->qty);
+                                            $transferBalance = $transferBalances[$entry->id] ?? null;
+                                            if ($transferBalance !== null) {
+                                                $previous = $transferBalance['previous'];
+                                            }
                                         @endphp
                                         <tr data-product="{{ $entry->product?->name ?? '' }}"
                                             data-colour="{{ $entry->colour?->colour ?? '' }}"
@@ -428,10 +423,10 @@
                                             <td>{{ $entry->product?->name ?? '-' }}</td>
                                             <td>{{ $entry->colour?->colour ?? '-' }}</td>
                                             <td>{{ $isOut ? 'Stock Out' : 'Stock In' }}</td>
-                                            <td>{{ $entry->location }}</td>
+                                            <td>{{ $transferBalance['location'] ?? $entry->location }}</td>
                                             <td class="prd-right">{{ $formatQty($previous) }}</td>
                                             <td class="prd-right">{{ $formatQty($entry->qty) }}</td>
-                                            <td class="prd-right">{{ $formatQty($entry->balance_after) }}</td>
+                                            <td class="prd-right {{ $entry->id === $latestTransferId ? 'prd-current-stock-value' : '' }}">{{ $formatQty($transferBalance['remaining'] ?? $entry->balance_after) }}</td>
                                             <td>{{ $entry->created_at?->format('d-F-Y h:i A') }}</td>
                                             <td>{{ $entry->user?->name ?? '-' }}</td>
                                             <td>{{ $entry->reason ?? '-' }}</td>

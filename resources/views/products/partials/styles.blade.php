@@ -727,6 +727,12 @@
   white-space: nowrap;
 }
 
+.prd-current-stock-value {
+  background: #e5f5e9 !important;
+  color: #14532d;
+  font-weight: 700;
+}
+
 .prd-stockout-entry-field .prd-input,
 .prd-stockout-entry-field .prd-select {
   height: 27px;

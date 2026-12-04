@@ -22,11 +22,11 @@ class ProductStockController extends Controller
     private const LOCATIONS = ['Godown', 'Shop'];
 
     /**
-     * Reasons allowed for stock-out.
+     * Stock-out is a transfer from Godown to Shop.
      *
      * @var list<string>
      */
-    private const REASONS = ['Sale', 'Transfer', 'Damage', 'Return'];
+    private const TRANSFER_REASON = 'Transfer';
 
     /**
      * Show the Stock-OUT workspace for product selection and complete history.
@@ -41,7 +41,7 @@ class ProductStockController extends Controller
         foreach ($products as $product) {
             $colours = [];
             foreach ($product->colours as $colour) {
-                $available = (float) $colour->qty_godown + (float) $colour->qty_shop;
+                $available = (float) $colour->qty_godown;
                 if ($available > 0) {
                     $colours[] = [
                         'id' => (int) $colour->id,
@@ -66,9 +66,35 @@ class ProductStockController extends Controller
             'colour:id,product_id,colour',
             'user:id,name',
         ])
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
+            ->orderBy('created_at')
+            ->orderBy('id')
             ->get();
+        $transferBalances = [];
+        $godownBalances = [];
+        $latestTransferId = null;
+
+        foreach ($history->sortBy([['created_at', 'asc'], ['id', 'asc']]) as $transaction) {
+            $colourId = (int) $transaction->product_colour_id;
+            $isTransfer = $transaction->type === 'out' && $transaction->location === 'Godown to Shop';
+            $isGodownSale = $transaction->type === 'out'
+                && $transaction->reason === 'Sale'
+                && ($transaction->location === 'Godown' || ($transaction->location === 'Shop' && isset($godownBalances[$colourId])));
+
+            if (! $isTransfer && ! $isGodownSale) {
+                continue;
+            }
+
+            $previous = $godownBalances[$colourId]
+                ?? (float) ($transaction->previous_balance ?? ((float) $transaction->balance_after + (float) $transaction->qty));
+            $remaining = round($previous - (float) $transaction->qty, 2);
+            $transferBalances[$transaction->id] = [
+                'previous' => $previous,
+                'remaining' => $remaining,
+                'location' => $isGodownSale ? 'Godown' : $transaction->location,
+            ];
+            $godownBalances[$colourId] = $remaining;
+            $latestTransferId = $transaction->id;
+        }
         $historyFilters = $history->map(static fn (StockTransaction $transaction) => [
             'productName' => $transaction->product?->name ?? '',
             'colour' => $transaction->colour?->colour ?? '',
@@ -86,6 +112,8 @@ class ProductStockController extends Controller
         return view('products.stock-out-index', compact(
             'productOptions',
             'history',
+            'transferBalances',
+            'latestTransferId',
             'historyFilters',
             'historySuggestions',
             'activeTab'
@@ -101,7 +129,6 @@ class ProductStockController extends Controller
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_colour_id' => ['required', 'integer', 'distinct', 'exists:product_colours,id'],
             'items.*.qty' => ['required', 'numeric', 'gt:0'],
-            'reason' => ['required', Rule::in(self::REASONS)],
         ], [
             'items.required' => 'Add at least one product to the Stock-OUT list.',
             'items.min' => 'Add at least one product to the Stock-OUT list.',
@@ -109,8 +136,6 @@ class ProductStockController extends Controller
             'items.*.qty.required' => 'Each Stock-OUT quantity is required.',
             'items.*.qty.numeric' => 'Each Stock-OUT quantity must be a valid number.',
             'items.*.qty.gt' => 'Each Stock-OUT quantity must be greater than zero.',
-            'reason.required' => 'Please select a reason.',
-            'reason.in' => 'Please select a valid reason.',
         ]);
 
         DB::transaction(function () use ($data) {
@@ -132,7 +157,7 @@ class ProductStockController extends Controller
                     ]);
                 }
 
-                $available = round((float) $colour->qty_godown + (float) $colour->qty_shop, 2);
+                $available = round((float) $colour->qty_godown, 2);
                 $qty = round((float) $item['qty'], 2);
 
                 if ($qty <= 0) {
@@ -150,11 +175,10 @@ class ProductStockController extends Controller
 
             foreach ($data['items'] as $item) {
                 $colour = $colours->get((int) $item['product_colour_id']);
-                $this->deductStock(
+                $this->transferStock(
                     (int) $colour->product_id,
                     $colour,
-                    round((float) $item['qty'], 2),
-                    $data['reason']
+                    round((float) $item['qty'], 2)
                 );
             }
         });
@@ -246,19 +270,16 @@ class ProductStockController extends Controller
 
         $data = $request->validate([
             'qty' => ['required', 'numeric', 'gt:0'],
-            'reason' => ['required', Rule::in(self::REASONS)],
         ], [
             'qty.required' => 'Stock-OUT Qty is required.',
             'qty.numeric' => 'Stock-OUT Qty must be a valid number.',
             'qty.gt' => 'Stock-OUT Qty must be greater than zero.',
-            'reason.required' => 'Please select a reason.',
-            'reason.in' => 'Please select a valid reason.',
         ]);
 
         DB::transaction(function () use ($product, $colour, $data) {
             $freshColour = ProductColour::whereKey($colour->id)->lockForUpdate()->firstOrFail();
             $qty = round((float) $data['qty'], 2);
-            $available = round((float) $freshColour->qty_shop + (float) $freshColour->qty_godown, 2);
+            $available = round((float) $freshColour->qty_godown, 2);
 
             if ($qty <= 0) {
                 throw ValidationException::withMessages([
@@ -271,7 +292,7 @@ class ProductStockController extends Controller
                 ]);
             }
 
-            $this->deductStock((int) $product->id, $freshColour, $qty, $data['reason']);
+            $this->transferStock((int) $product->id, $freshColour, $qty);
         });
 
         return redirect()
@@ -288,27 +309,15 @@ class ProductStockController extends Controller
     }
 
     /**
-     * Deduct an already-validated quantity from a locked colour row and log it.
+     * Transfer an already-validated quantity from Godown to Shop and log the Godown balance.
      */
-    private function deductStock(int $productId, ProductColour $colour, float $qty, string $reason): void
+    private function transferStock(int $productId, ProductColour $colour, float $qty): void
     {
-        $shopQty = (float) $colour->qty_shop;
         $godownQty = (float) $colour->qty_godown;
-        $available = round($shopQty + $godownQty, 2);
-        $remaining = $qty;
-        $locations = [];
-
-        if ($shopQty > 0) {
-            $deductShop = min($shopQty, $remaining);
-            $colour->qty_shop = round($shopQty - $deductShop, 2);
-            $remaining = round($remaining - $deductShop, 2);
-            $locations[] = 'Shop';
-        }
-
-        if ($remaining > 0) {
-            $colour->qty_godown = round($godownQty - $remaining, 2);
-            $locations[] = 'Godown';
-        }
+        $shopQty = (float) $colour->qty_shop;
+        $previousGodownBalance = round($godownQty, 2);
+        $colour->qty_godown = round($godownQty - $qty, 2);
+        $colour->qty_shop = round($shopQty + $qty, 2);
 
         $colour->save();
 
@@ -317,11 +326,11 @@ class ProductStockController extends Controller
             'product_colour_id' => $colour->id,
             'user_id' => auth()->id(),
             'type' => 'out',
-            'location' => implode(' + ', $locations),
+            'location' => 'Godown to Shop',
             'qty' => $qty,
-            'previous_balance' => $available,
-            'balance_after' => round($available - $qty, 2),
-            'reason' => $reason,
+            'previous_balance' => $previousGodownBalance,
+            'balance_after' => (float) $colour->qty_godown,
+            'reason' => self::TRANSFER_REASON,
         ]);
     }
 

@@ -6,7 +6,7 @@
     @include('products.partials.styles')
 
     @php
-        $availableStock = (float) $colour->qty_godown + (float) $colour->qty_shop;
+        $availableStock = (float) $colour->qty_godown;
         $formatQty = static fn ($qty) => rtrim(rtrim(number_format((float) $qty, 2, '.', ''), '0'), '.') ?: '0';
         $pendingItems = old('qty') ? [['qty' => (float) old('qty')]] : [];
     @endphp
@@ -132,17 +132,8 @@
                                        readonly>
                             </div>
                             <div class="prd-stockout-entry-field">
-                                <label for="stock_out_reason">Reason</label>
-                                <select id="stock_out_reason"
-                                        name="reason"
-                                        class="prd-select @error('reason') is-invalid @enderror"
-                                        required>
-                                    <option value="" disabled @selected(old('reason') === null)>Select reason</option>
-                                    <option value="Sale" @selected(old('reason') === 'Sale')>Sale</option>
-                                    <option value="Transfer" @selected(old('reason') === 'Transfer')>Transfer</option>
-                                    <option value="Damage" @selected(old('reason') === 'Damage')>Damage</option>
-                                    <option value="Return" @selected(old('reason') === 'Return')>Return</option>
-                                </select>
+                                <label for="stock_out_transfer">Transfer</label>
+                                <input id="stock_out_transfer" type="text" value="Shop Store" class="prd-input prd-readonly" readonly>
                             </div>
                             <button type="button" class="prd-bevel-btn prd-stockout-add" @click="addItem()" title="Add quantity">
                                 <i class="fa-solid fa-plus prd-icon-add"></i>
@@ -151,9 +142,6 @@
                         </div>
 
                         @error('qty')
-                            <span class="prd-field-error">{{ $message }}</span>
-                        @enderror
-                        @error('reason')
                             <span class="prd-field-error">{{ $message }}</span>
                         @enderror
                         <div class="prd-field-error" x-show="formError" x-text="formError"></div>

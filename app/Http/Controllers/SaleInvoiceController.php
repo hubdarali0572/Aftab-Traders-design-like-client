@@ -31,12 +31,12 @@ class SaleInvoiceController extends Controller
     }
 
     /**
-     * Show the Credit Sale Invoice Form.
+     * Show the Sale Invoice Form.
      */
     public function create(): View
     {
         $accounts = Schema::hasTable('accounts')
-            ? Account::orderBy('name', 'asc')->get(['id', 'name', 'account_title'])
+            ? Account::orderBy('name', 'asc')->get(['id', 'name', 'account_title', 'city'])
             : collect();
 
         $products = Schema::hasTable('products')
@@ -52,8 +52,8 @@ class SaleInvoiceController extends Controller
             'accounts' => $accounts,
             'products' => $products,
             'invoiceType' => 'credit',
-            'invoiceTitle' => 'Credit Sale Invoice Form',
-            'printTitle' => 'Credit Sale Invoice',
+            'invoiceTitle' => 'Sale Invoice Form',
+            'printTitle' => 'Sale Invoice',
         ]);
     }
 
@@ -63,7 +63,7 @@ class SaleInvoiceController extends Controller
     public function createRetail(): View
     {
         $accounts = Schema::hasTable('accounts')
-            ? Account::orderBy('name', 'asc')->get(['id', 'name', 'account_title'])
+            ? Account::orderBy('name', 'asc')->get(['id', 'name', 'account_title', 'city'])
             : collect();
 
         $products = Schema::hasTable('products')
@@ -97,6 +97,7 @@ class SaleInvoiceController extends Controller
             ->orderByDesc('id')
             ->get([
                 'id',
+                'account_id',
                 'customer_name',
                 'teller_name',
                 'total_amount',
@@ -116,7 +117,7 @@ class SaleInvoiceController extends Controller
     }
 
     /**
-     * Store a Credit Sale Invoice and reduce stock on save.
+     * Store a Sale Invoice and reduce stock on save.
      */
     public function store(Request $request): JsonResponse
     {
@@ -204,53 +205,28 @@ class SaleInvoiceController extends Controller
                     }
 
                     $colourName = $freshColour->colour;
-                    $shopQty = (float) $freshColour->qty_shop;
                     $godownQty = (float) $freshColour->qty_godown;
-                    $availableCartons = $shopQty + $godownQty;
+                    $availableCartons = $godownQty;
 
                     if ($availableCartons < $qty) {
                         throw ValidationException::withMessages([
-                            'items' => ['Insufficient carton stock. Please add stock before generating the invoice.'],
+                            'items' => ['Insufficient Godown carton stock. Please add stock before generating the invoice.'],
                         ]);
                     }
 
-                    $remaining = $qty;
-                    $currentBalance = $availableCartons;
-                    if ($shopQty > 0) {
-                        $deductShop = min($shopQty, $remaining);
-                        $freshColour->qty_shop = round($shopQty - $deductShop, 2);
-                        $remaining = round($remaining - $deductShop, 2);
-                        $balanceAfterShop = round($currentBalance - $deductShop, 2);
+                    $freshColour->qty_godown = round($godownQty - $qty, 2);
 
-                        StockTransaction::create([
-                            'product_id' => $product->id,
-                            'product_colour_id' => $freshColour->id,
-                            'user_id' => auth()->id(),
-                            'type' => 'out',
-                            'location' => 'Shop',
-                            'qty' => $deductShop,
-                            'previous_balance' => $currentBalance,
-                            'balance_after' => $balanceAfterShop,
-                            'reason' => 'Sale',
-                        ]);
-                        $currentBalance = $balanceAfterShop;
-                    }
-
-                    if ($remaining > 0) {
-                        $freshColour->qty_godown = round($godownQty - $remaining, 2);
-
-                        StockTransaction::create([
-                            'product_id' => $product->id,
-                            'product_colour_id' => $freshColour->id,
-                            'user_id' => auth()->id(),
-                            'type' => 'out',
-                            'location' => 'Godown',
-                            'qty' => $remaining,
-                            'previous_balance' => $currentBalance,
-                            'balance_after' => round($currentBalance - $remaining, 2),
-                            'reason' => 'Sale',
-                        ]);
-                    }
+                    StockTransaction::create([
+                        'product_id' => $product->id,
+                        'product_colour_id' => $freshColour->id,
+                        'user_id' => auth()->id(),
+                        'type' => 'out',
+                        'location' => 'Godown',
+                        'qty' => $qty,
+                        'previous_balance' => $godownQty,
+                        'balance_after' => (float) $freshColour->qty_godown,
+                        'reason' => 'Sale',
+                    ]);
 
                     $freshColour->save();
                 }
@@ -309,10 +285,25 @@ class SaleInvoiceController extends Controller
             return $invoice;
         });
 
+        $invoice->load(['items', 'account']);
+
+        $previousBalance = 0.0;
+        $currentBalance = 0.0;
+        if ($invoice->account_id) {
+            $currentBalance = $this->accountBalance((int) $invoice->account_id);
+            $previousBalance = round($currentBalance - (float) $invoice->net_amount, 2);
+        }
+
         return response()->json([
-            'message' => 'Credit Sale Invoice saved successfully.',
+            'message' => 'Sale Invoice saved successfully.',
             'invoice_id' => $invoice->id,
-            'invoice' => $invoice->load('items'),
+            'invoice' => $invoice,
+            'customer' => [
+                'id' => $invoice->account_id,
+                'city' => $invoice->account?->city,
+            ],
+            'previous_balance' => $previousBalance,
+            'current_balance' => $currentBalance,
         ]);
     }
 
@@ -334,5 +325,21 @@ class SaleInvoiceController extends Controller
         return response()->json([
             'verified' => true,
         ]);
+    }
+
+    private function accountBalance(int $accountId): float
+    {
+        $balance = 0.0;
+
+        if (Schema::hasTable('sale_invoices')) {
+            $balance += (float) SaleInvoice::where('account_id', $accountId)->sum('net_amount');
+        }
+
+        if (Schema::hasTable('payment_vouchers')) {
+            $balance += (float) PaymentVoucher::where('debit_account_id', $accountId)->sum('amount');
+            $balance -= (float) PaymentVoucher::where('credit_account_id', $accountId)->sum('amount');
+        }
+
+        return round($balance, 2);
     }
 }
