@@ -7,6 +7,7 @@ use App\Models\PaymentVoucher;
 use App\Models\SaleInvoice;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
@@ -342,18 +343,29 @@ class ReportController extends Controller
         $fromDate = $request->input('from_date');
         $toDate = $request->input('to_date');
         $search = trim((string) $request->input('search', ''));
+        $invoiceNo = trim((string) $request->input('invoice_no', ''));
+        $invoiceId = $invoiceNo !== '' ? (int) $invoiceNo : null;
+
+        // The UI lets the user pick calendar dates in the business timezone,
+        // while the database stores UTC timestamps. Convert the chosen local
+        // day range to UTC so the rows shown for a date match that date.
+        $timezone = config('app.business_timezone', 'Asia/Karachi');
+        $fromUtc = $fromDate ? Carbon::parse($fromDate, $timezone)->startOfDay()->utc() : null;
+        $toUtc = $toDate ? Carbon::parse($toDate, $timezone)->endOfDay()->utc() : null;
 
         $rows = Schema::hasTable('sale_invoices')
             ? SaleInvoice::where('invoice_type', 'retail')
-                ->when($applyDate && $fromDate, fn ($q) => $q->whereDate('created_at', '>=', $fromDate))
-                ->when($applyDate && $toDate, fn ($q) => $q->whereDate('created_at', '<=', $toDate))
-                ->when($search !== '', function ($q) use ($search) {
+                ->when($invoiceId !== null, fn ($q) => $q->where('id', $invoiceId))
+                ->when($invoiceId === null && $applyDate && $fromUtc, fn ($q) => $q->where('created_at', '>=', $fromUtc))
+                ->when($invoiceId === null && $applyDate && $toUtc, fn ($q) => $q->where('created_at', '<=', $toUtc))
+                ->when($invoiceId === null && $search !== '', function ($q) use ($search) {
                     $q->where(function ($sub) use ($search) {
                         $sub->where('customer_name', 'like', "%{$search}%")
                             ->orWhere('id', $search);
                     });
                 })
-                ->orderByDesc('id')
+                ->orderBy('created_at')
+                ->orderBy('id')
                 ->get([
                     'id',
                     'customer_name',

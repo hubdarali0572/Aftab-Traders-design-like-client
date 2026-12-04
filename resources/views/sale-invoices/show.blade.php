@@ -77,7 +77,7 @@
                     <div>City</div>
                 </div>
                 <div class="prd-report-customer-values">
-                    <div>{{ $saleInvoice->account_id ?: '-' }}</div>
+                    <div>{{ $saleInvoice->retail_customer_id ?: $saleInvoice->account_id ?: '-' }}</div>
                     <div>{{ $saleInvoice->customer_name }}</div>
                     <div>{{ $saleInvoice->account?->city ?: '-' }}</div>
                 </div>

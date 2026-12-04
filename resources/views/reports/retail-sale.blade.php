@@ -53,6 +53,30 @@
         border-color: #64748b;
     }
 
+    .rsr-select-wrap {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .rsr-select-wrap .rsr-input {
+        appearance: none;
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        padding-right: 24px;
+        cursor: pointer;
+    }
+
+    .rsr-select-arrow {
+        position: absolute;
+        right: 7px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 10px;
+        color: #1e293b;
+        pointer-events: none;
+    }
+
     .rsr-sheet {
         background-color: #ffffff;
         border: 1px solid #64748b;
@@ -92,6 +116,75 @@
 
     .rsr-row-white {
         background-color: #ffffff;
+    }
+
+    .rsr-group-row {
+        background-color: #dbeafe;
+        cursor: pointer;
+        user-select: none;
+    }
+
+    .rsr-group-row:hover {
+        background-color: #bfdbfe;
+    }
+
+    .rsr-group-row td {
+        font-weight: 700;
+        border-color: #0b3d75;
+    }
+
+    .rsr-invoice-row {
+        background-color: #f8fafc;
+    }
+
+    .rsr-invoice-row:hover {
+        background-color: #eff6ff;
+    }
+
+    .rsr-plus {
+        width: 18px;
+        height: 18px;
+        border: 1px solid #1d4ed8;
+        background: #ffffff;
+        color: #1d4ed8;
+        font-size: 13px;
+        font-weight: 800;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        padding: 0;
+    }
+
+    .rsr-plus:hover {
+        background: #dbeafe;
+    }
+
+    .rsr-tree-cell {
+        text-align: left;
+        white-space: nowrap;
+    }
+
+    .rsr-tree-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .rsr-tree-invoice {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding-left: 24px;
+    }
+
+    .rsr-tree-elbow {
+        display: inline-block;
+        width: 10px;
+        text-align: center;
+        color: #94a3b8;
+        font-size: 12px;
     }
 
     .rsr-statusbar {
@@ -138,6 +231,12 @@
             box-shadow: none !important;
             max-width: 100% !important;
         }
+        .rsr-group-row {
+            background: #e2e8f0 !important;
+        }
+        .rsr-invoice-row {
+            background: #ffffff !important;
+        }
     }
 </style>
 @endpush
@@ -146,9 +245,11 @@
 <div class="rsr-window"
      x-data="retailSaleReport({
         searchUrl: '{{ route('reports.retail-sale.search') }}',
+        invoiceShowUrl: '{{ route('sale-invoices.show', ['saleInvoice' => '__ID__']) }}',
         exitUrl: '{{ route('dashboard.index') }}',
         currentUserName: '{{ strtoupper(auth()->user()->name ?? 'USER') }}',
-        csrfToken: '{{ csrf_token() }}'
+        csrfToken: '{{ csrf_token() }}',
+        businessTimezone: '{{ config('app.business_timezone', 'Asia/Karachi') }}'
      })">
 
     <div class="flex-1">
@@ -157,24 +258,30 @@
             <div class="flex flex-wrap items-center gap-3">
                 <span class="text-lg font-bold text-slate-800 mr-2">Retail Sale Report</span>
 
-                <label class="flex items-center gap-1 font-bold cursor-pointer">
-                    <input type="checkbox" x-model="applyDate">
-                    <span>Apply Date</span>
-                </label>
-
                 <div class="flex items-center gap-1.5">
                     <span class="font-bold">From:</span>
-                    <input type="date" x-model="fromDate" :disabled="!applyDate" class="rsr-input">
+                    <input type="date" x-model="fromDate" class="rsr-input">
                 </div>
 
                 <div class="flex items-center gap-1.5">
                     <span class="font-bold">To:</span>
-                    <input type="date" x-model="toDate" :disabled="!applyDate" class="rsr-input">
+                    <input type="date" x-model="toDate" class="rsr-input">
                 </div>
 
                 <div class="flex items-center gap-1.5">
-                    <span class="font-bold">Search:</span>
-                    <input type="text" x-model="search" @keydown.enter.prevent="getReport()" placeholder="Inv # or Customer" class="rsr-input w-44 font-normal">
+                    <span class="font-bold">Enter Invoice No:</span>
+                    <input type="number" min="1" x-model="invoiceNo" @keydown.enter.prevent="getReport()" class="rsr-input w-28">
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                    <span class="font-bold">Select Report:</span>
+                    <div class="rsr-select-wrap">
+                        <select x-model="reportType" class="rsr-input">
+                            <option value="retail">Retail Sale Report</option>
+                            <option value="invoice">Invoice Report</option>
+                        </select>
+                        <i class="fas fa-caret-down rsr-select-arrow"></i>
+                    </div>
                 </div>
             </div>
 
@@ -183,7 +290,7 @@
                     <i class="fas fa-binoculars text-blue-700"></i>
                     <span x-text="loading ? 'Loading...' : 'Get Report'"></span>
                 </button>
-                <button type="button" @click="window.print()" x-show="searched" class="rsr-win-btn">
+                <button type="button" @click="printReport()" x-show="searched && rows.length > 0" class="rsr-win-btn">
                     <i class="fas fa-print text-slate-700"></i>
                     <span>Print</span>
                 </button>
@@ -193,6 +300,11 @@
                 </a>
             </div>
         </div>
+
+        <!-- Error Banner -->
+        <template x-if="errorMessage">
+            <div class="mx-4 mt-2 px-3 py-1.5 text-xs font-semibold bg-red-100 border border-red-400 text-red-700" x-text="errorMessage"></div>
+        </template>
 
         <!-- Retail Sale Report Sheet -->
         <div class="rsr-sheet" x-show="searched">
@@ -209,12 +321,12 @@
 
                 <div class="w-5/12">
                     <div class="bg-[#0b3d75] text-white text-center py-1 px-3 text-sm font-bold mb-1.5">
-                        Retail Sale Report
+                        <span x-text="reportType === 'invoice' ? 'Invoice Report' : 'Retail Sale Report'"></span>
                     </div>
                     <table class="w-full text-[12px]">
                         <tr>
                             <td class="font-bold w-24 py-0.5">Issue Date:</td>
-                            <td>{{ now()->format('d-F-Y h:i A') }}</td>
+                            <td>{{ now(config('app.business_timezone', 'Asia/Karachi'))->format('d-F-Y h:i A') }}</td>
                         </tr>
                         <tr>
                             <td class="font-bold py-0.5">User Name:</td>
@@ -222,11 +334,15 @@
                         </tr>
                         <tr>
                             <td class="font-bold py-0.5">From:</td>
-                            <td x-text="applyDate && fromDate ? fromDate : '---'"></td>
+                            <td x-text="fromDate ? formatDate(fromDate) : '---'"></td>
                         </tr>
                         <tr>
                             <td class="font-bold py-0.5">To:</td>
-                            <td x-text="applyDate && toDate ? toDate : '---'"></td>
+                            <td x-text="toDate ? formatDate(toDate) : '---'"></td>
+                        </tr>
+                        <tr x-show="invoiceNo !== ''">
+                            <td class="font-bold py-0.5">Invoice No:</td>
+                            <td x-text="invoiceNo"></td>
                         </tr>
                     </table>
                 </div>
@@ -236,9 +352,7 @@
             <table class="rsr-table">
                 <thead>
                     <tr>
-                        <th class="w-12 text-center">Sr#</th>
-                        <th class="w-16 text-center">Inv #</th>
-                        <th class="w-28">Date</th>
+                        <th class="text-left" style="width: 22%;">Inv #</th>
                         <th>Customer Name</th>
                         <th class="w-16 text-right">CTNs</th>
                         <th class="w-16 text-right">PCs</th>
@@ -249,33 +363,57 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <template x-if="rows.length === 0">
+                    <template x-if="searched && rows.length === 0">
                         <tr>
-                            <td colspan="10" class="text-center py-4 text-slate-500">No retail sale invoices found.</td>
+                            <td colspan="8" class="text-center py-4 text-slate-500">No retail sale invoices found.</td>
                         </tr>
                     </template>
-                    <template x-for="(row, idx) in rows" :key="row.id">
-                        <tr :class="idx % 2 === 0 ? 'rsr-row-green' : 'rsr-row-white'">
-                            <td class="text-center font-bold" x-text="idx + 1"></td>
-                            <td class="text-center font-bold" x-text="row.id"></td>
-                            <td x-text="formatDate(row.created_at)"></td>
-                            <td class="uppercase font-semibold" x-text="row.customer_name"></td>
-                            <td class="text-right" x-text="Number(row.total_ctns || 0)"></td>
-                            <td class="text-right" x-text="Number(row.total_pcs || 0)"></td>
-                            <td class="text-right" x-text="formatMoney(row.total_amount)"></td>
-                            <td class="text-right" x-text="formatMoney(row.other_expenses)"></td>
-                            <td class="text-right" x-text="formatMoney(row.adj_amount)"></td>
-                            <td class="text-right font-bold" x-text="formatMoney(row.net_amount)"></td>
+                    <template x-for="entry in displayRows" :key="entry.key">
+                        <tr :class="entry.kind === 'group' ? 'rsr-group-row' : 'rsr-invoice-row'"
+                            @click="entry.kind === 'group' && toggleGroup(entry.dateKey)">
+                            <td class="rsr-tree-cell">
+                                <template x-if="entry.kind === 'group'">
+                                    <span class="rsr-tree-group">
+                                        <button type="button" class="rsr-plus"
+                                                @click.stop="toggleGroup(entry.dateKey)"
+                                                x-text="isExpanded(entry.dateKey) ? '−' : '+'"></button>
+                                        <span x-text="formatDate(entry.date)"></span>
+                                    </span>
+                                </template>
+                                <template x-if="entry.kind === 'invoice'">
+                                    <span class="rsr-tree-invoice">
+                                        <span class="rsr-tree-elbow">↳</span>
+                                        <span x-text="entry.row.id"></span>
+                                    </span>
+                                </template>
+                            </td>
+                            <td class="uppercase font-semibold" x-text="entry.kind === 'group' ? '' : entry.row.customer_name"></td>
+                            <td class="text-right" x-text="formatQty(entry.total_ctns)"></td>
+                            <td class="text-right" x-text="formatQty(entry.total_pcs)"></td>
+                            <td class="text-right" x-text="formatMoney(entry.total_amount)"></td>
+                            <td class="text-right" x-text="formatMoney(entry.other_expenses)"></td>
+                            <td class="text-right" x-text="formatMoney(entry.adj_amount)"></td>
+                            <td class="text-right font-bold" x-text="formatMoney(entry.net_amount)"></td>
                         </tr>
                     </template>
                 </tbody>
                 <tfoot x-show="rows.length > 0">
                     <tr class="bg-[#e2e8f0] font-bold">
-                        <td colspan="9" class="text-right">Grand Total:</td>
-                        <td class="text-right" x-text="formatMoney(grandNetTotal)"></td>
+                        <td colspan="2" class="text-right">Grand Total:</td>
+                        <td class="text-right" x-text="formatQty(grandTotals.total_ctns)"></td>
+                        <td class="text-right" x-text="formatQty(grandTotals.total_pcs)"></td>
+                        <td class="text-right" x-text="formatMoney(grandTotals.total_amount)"></td>
+                        <td class="text-right" x-text="formatMoney(grandTotals.other_expenses)"></td>
+                        <td class="text-right" x-text="formatMoney(grandTotals.adj_amount)"></td>
+                        <td class="text-right" x-text="formatMoney(grandTotals.net_amount)"></td>
                     </tr>
                 </tfoot>
             </table>
+
+            <div class="text-[12px] text-slate-700 mt-3 space-y-0.5">
+                <div>Phone: 042-37376005, 37635891</div>
+                <div>Mobile: 0300-9454729</div>
+            </div>
         </div>
     </div>
 </div>
@@ -286,21 +424,125 @@
 function retailSaleReport(config) {
     return {
         searchUrl: config.searchUrl,
+        invoiceShowUrl: config.invoiceShowUrl,
         exitUrl: config.exitUrl,
         currentUserName: config.currentUserName,
         csrfToken: config.csrfToken,
+        businessTimezone: config.businessTimezone,
 
-        applyDate: false,
-        fromDate: '{{ now()->format('Y-m-d') }}',
-        toDate: '{{ now()->format('Y-m-d') }}',
-        search: '',
+        fromDate: '{{ now(config('app.business_timezone', 'Asia/Karachi'))->format('Y-m-d') }}',
+        toDate: '{{ now(config('app.business_timezone', 'Asia/Karachi'))->format('Y-m-d') }}',
+        invoiceNo: '',
+        reportType: 'retail',
 
         loading: false,
         searched: false,
+        errorMessage: '',
         rows: [],
+        expanded: {},
 
-        get grandNetTotal() {
-            return this.rows.reduce((sum, r) => sum + Number(r.net_amount || 0), 0);
+        get groupedRows() {
+            const groups = new Map();
+
+            this.rows.forEach(row => {
+                const dateKey = this.localDateKey(row.created_at);
+                const group = groups.get(dateKey) || {
+                    key: dateKey,
+                    date: row.created_at,
+                    rows: [],
+                    total_ctns: 0,
+                    total_pcs: 0,
+                    total_amount: 0,
+                    other_expenses: 0,
+                    adj_amount: 0,
+                    net_amount: 0,
+                };
+
+                group.rows.push(row);
+                group.total_ctns += Number(row.total_ctns || 0);
+                group.total_pcs += Number(row.total_pcs || 0);
+                group.total_amount += Number(row.total_amount || 0);
+                group.other_expenses += Number(row.other_expenses || 0);
+                group.adj_amount += Number(row.adj_amount || 0);
+                group.net_amount += Number(row.net_amount || 0);
+
+                groups.set(dateKey, group);
+            });
+
+            return Array.from(groups.values());
+        },
+
+        get displayRows() {
+            const entries = [];
+
+            this.groupedRows.forEach(group => {
+                entries.push({
+                    kind: 'group',
+                    key: 'group-' + group.key,
+                    dateKey: group.key,
+                    date: group.date,
+                    countLabel: group.rows.length + (group.rows.length === 1 ? ' Inv' : ' Invs'),
+                    total_ctns: group.total_ctns,
+                    total_pcs: group.total_pcs,
+                    total_amount: group.total_amount,
+                    other_expenses: group.other_expenses,
+                    adj_amount: group.adj_amount,
+                    net_amount: group.net_amount,
+                });
+
+                if (this.isExpanded(group.key)) {
+                    group.rows.forEach(row => {
+                        entries.push({
+                            kind: 'invoice',
+                            key: 'invoice-' + row.id,
+                            dateKey: group.key,
+                            row: row,
+                            total_ctns: row.total_ctns,
+                            total_pcs: row.total_pcs,
+                            total_amount: row.total_amount,
+                            other_expenses: row.other_expenses,
+                            adj_amount: row.adj_amount,
+                            net_amount: row.net_amount,
+                        });
+                    });
+                }
+            });
+
+            return entries;
+        },
+
+        get grandTotals() {
+            return this.rows.reduce((totals, row) => {
+                totals.total_ctns += Number(row.total_ctns || 0);
+                totals.total_pcs += Number(row.total_pcs || 0);
+                totals.total_amount += Number(row.total_amount || 0);
+                totals.other_expenses += Number(row.other_expenses || 0);
+                totals.adj_amount += Number(row.adj_amount || 0);
+                totals.net_amount += Number(row.net_amount || 0);
+                return totals;
+            }, {
+                total_ctns: 0,
+                total_pcs: 0,
+                total_amount: 0,
+                other_expenses: 0,
+                adj_amount: 0,
+                net_amount: 0,
+            });
+        },
+
+        isExpanded(dateKey) {
+            return !!this.expanded[dateKey];
+        },
+
+        toggleGroup(dateKey) {
+            this.expanded = {
+                ...this.expanded,
+                [dateKey]: !this.expanded[dateKey],
+            };
+        },
+
+        expandAll() {
+            this.expanded = Object.fromEntries(this.groupedRows.map(group => [group.key, true]));
         },
 
         formatMoney(val) {
@@ -310,38 +552,176 @@ function retailSaleReport(config) {
             });
         },
 
+        formatQty(val) {
+            const number = Number(val || 0);
+            return Number.isInteger(number)
+                ? number.toLocaleString('en-US')
+                : number.toLocaleString('en-US', { maximumFractionDigits: 2 });
+        },
+
+        localDateKey(value) {
+            if (!value) return 'unknown';
+            const raw = String(value);
+            if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+
+            const date = new Date(raw);
+            if (Number.isNaN(date.getTime())) {
+                const match = /^(\d{4}-\d{2}-\d{2})/.exec(raw);
+                return match ? match[1] : 'unknown';
+            }
+
+            try {
+                const parts = new Intl.DateTimeFormat('en-CA', {
+                    timeZone: this.businessTimezone,
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                }).formatToParts(date);
+                const part = (type) => parts.find(p => p.type === type)?.value;
+                return `${part('year')}-${part('month')}-${part('day')}`;
+            } catch (e) {
+                return raw.slice(0, 10);
+            }
+        },
+
         formatDate(dateStr) {
             if (!dateStr) return '-';
-            const d = new Date(dateStr);
-            const dd = String(d.getDate()).padStart(2, '0');
-            const mm = String(d.getMonth() + 1).padStart(2, '0');
-            const yyyy = d.getFullYear();
-            return `${dd}-${mm}-${yyyy}`;
+            const key = this.localDateKey(dateStr);
+            const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key);
+            if (!match) return String(dateStr);
+            return `${match[3]}-${match[2]}-${match[1]}`;
+        },
+
+        parseDate(value) {
+            const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ''));
+            if (!match) return null;
+            return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+        },
+
+        normalizeInvoiceNo() {
+            const value = String(this.invoiceNo ?? '').trim();
+            if (value === '') return '';
+            const digits = value.replace(/[^0-9]/g, '');
+            return digits === '' ? '' : digits;
+        },
+
+        async postReport(payload) {
+            const res = await fetch(this.searchUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': this.csrfToken
+                },
+                body: JSON.stringify(payload)
+            });
+
+            let data = {};
+            try {
+                data = await res.json();
+            } catch (e) {
+                data = {};
+            }
+
+            if (!res.ok) {
+                throw new Error(data.message || 'Unable to load the report. Please try again.');
+            }
+
+            return data;
         },
 
         async getReport() {
+            this.errorMessage = '';
+            const invoiceNo = this.normalizeInvoiceNo();
+
+            // An invoice number is an exact request for that invoice's detail
+            // report, even if the report dropdown is still on the date summary.
+            // The retail summary remains available when no invoice number is entered.
+            if (this.reportType === 'invoice' || invoiceNo !== '') {
+                return this.openInvoiceReport(invoiceNo);
+            }
+
+            if (invoiceNo !== '' && Number(invoiceNo) < 1) {
+                this.errorMessage = 'Please enter a valid invoice number.';
+                return;
+            }
+
+            if (invoiceNo === '') {
+                const from = this.parseDate(this.fromDate);
+                const to = this.parseDate(this.toDate);
+                if (from && to && from > to) {
+                    this.errorMessage = 'From date cannot be greater than To date.';
+                    return;
+                }
+            }
+
             this.loading = true;
             try {
-                const res = await fetch(this.searchUrl, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json',
-                        'X-CSRF-TOKEN': this.csrfToken
-                    },
-                    body: JSON.stringify({
-                        apply_date: this.applyDate,
-                        from_date: this.fromDate,
-                        to_date: this.toDate,
-                        search: this.search
-                    })
+                const data = await this.postReport({
+                    // An invoice number is an exact lookup, so the date range is
+                    // not applied in that case (this also works with empty dates).
+                    apply_date: invoiceNo === '',
+                    from_date: this.fromDate || null,
+                    to_date: this.toDate || null,
+                    invoice_no: invoiceNo === '' ? null : invoiceNo,
+                    search: ''
                 });
-                const data = await res.json();
-                this.rows = data.rows || [];
+
+                this.rows = Array.isArray(data.rows) ? data.rows : [];
                 this.searched = true;
+
+                const shouldExpand = invoiceNo !== '';
+                this.expanded = Object.fromEntries(
+                    this.groupedRows.map(group => [group.key, shouldExpand])
+                );
+
+                if (shouldExpand && this.rows.length === 0) {
+                    this.errorMessage = 'No retail sale invoice found with this invoice number.';
+                }
+            } catch (e) {
+                this.rows = [];
+                this.searched = true;
+                this.errorMessage = e && e.message ? e.message : 'Network error while loading the report.';
             } finally {
                 this.loading = false;
             }
+        },
+
+        async openInvoiceReport(invoiceNo = this.normalizeInvoiceNo()) {
+            if (invoiceNo === '' || Number(invoiceNo) < 1) {
+                this.errorMessage = 'Please enter a valid invoice number.';
+                return;
+            }
+
+            this.loading = true;
+            try {
+                const data = await this.postReport({
+                    apply_date: false,
+                    invoice_no: invoiceNo,
+                    search: ''
+                });
+
+                if (!Array.isArray(data.rows) || data.rows.length === 0) {
+                    this.errorMessage = 'No retail sale invoice found with this invoice number.';
+                    return;
+                }
+
+                const invoiceId = data.rows[0].id ?? invoiceNo;
+                window.location.href = this.invoiceShowUrl.replace('__ID__', invoiceId);
+            } catch (e) {
+                this.errorMessage = e && e.message ? e.message : 'Network error while loading the invoice.';
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        printReport() {
+            if (!this.searched || this.rows.length === 0) {
+                return;
+            }
+
+            this.expandAll();
+            this.$nextTick(() => window.print());
         }
     };
 }
