@@ -4,7 +4,7 @@
 
 @section('content')
 <style>
-    .rv-window{max-width:1050px;margin:22px auto;background:#dbe4ef;border:1px solid #64748b;box-shadow:0 14px 30px #0f172a33;color:#1e293b}
+    .rv-window{max-width:1320px;width:calc(100% - 32px);margin:22px auto;background:#dbe4ef;border:1px solid #64748b;box-shadow:0 14px 30px #0f172a33;color:#1e293b}
     .rv-title{background:#263548;color:white;padding:8px 12px;font-size:13px;font-weight:700}
     .rv-body{padding:20px 24px}
     .rv-heading{text-align:center;font-size:22px;font-weight:800;color:#475569;margin-bottom:18px}
@@ -15,8 +15,20 @@
     .rv-balance{background:#eff6ff;border:1px solid #93c5fd;padding:9px 12px;font-weight:700;color:#1e3a8a}
     .rv-btn{border:1px solid #94a3b8;background:linear-gradient(#fff,#e2e8f0);padding:7px 14px;font-size:12px;font-weight:700;color:#1e293b}
     .rv-btn:hover{background:#dbeafe}.rv-plus{color:#047857}.rv-minus{color:#b91c1c}
-    .rv-table{width:100%;border-collapse:collapse;font-size:12px}.rv-table th,.rv-table td{border:1px solid #cbd5e1;padding:6px 8px}.rv-table th{background:#e2e8f0;text-align:left}
-    @media(max-width:700px){.rv-grid{grid-template-columns:1fr}.rv-label{text-align:left}.rv-body{padding:14px}}
+    .rv-table{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}.rv-table th,.rv-table td{border:1px solid #cbd5e1;padding:6px 8px}.rv-table th{background:#e2e8f0;text-align:left}
+    .rv-table td{vertical-align:top;word-break:break-word}
+    .rv-col-no{width:56px}.rv-col-date{width:92px}.rv-col-customer{width:160px}.rv-col-mode{width:74px}.rv-col-amount{width:88px}.rv-col-remaining{width:150px}
+    .rv-table th:last-child,.rv-table td:last-child{text-align:left;white-space:nowrap}
+    .rv-filterbar{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#eef2f7;border-bottom:1px solid #cbd5e1;flex-wrap:wrap}
+    .rv-filterbar label{font-size:12px;font-weight:700;color:#334155;white-space:nowrap}
+    .rv-filter-input{max-width:260px;min-height:30px}
+    .rv-voucher-count{margin-left:auto;font-size:11px;font-weight:600;color:#475569}
+    .rv-pagination{display:flex;align-items:center;justify-content:flex-end;gap:4px;padding:8px 10px;border-top:1px solid #cbd5e1;background:#f8fafc;flex-wrap:wrap}
+    .rv-page-btn{min-width:26px;height:24px;padding:2px 8px;border:1px solid #9ca3af;border-radius:3px;background:linear-gradient(180deg,#ffffff 0%,#e5e7eb 55%,#d1d5db 100%);color:#1f2937;font-size:11px;font-weight:600;line-height:18px;cursor:pointer}
+    .rv-page-btn:hover{background:#dbeafe}
+    .rv-page-btn.is-active{background:#0078d7;border-color:#0060ac;color:#ffffff}
+    .rv-page-btn:disabled{opacity:.5;cursor:not-allowed}
+    @media(max-width:700px){.rv-grid{grid-template-columns:1fr}.rv-label{text-align:left}.rv-body{padding:14px}.rv-voucher-count{margin-left:0;width:100%}}
 </style>
 <div class="rv-window" x-data="receiptVoucherForm({
     customers:@js($customers), vouchers:@js($vouchers),
@@ -67,19 +79,55 @@
 
         <div class="mt-6 border border-slate-400 bg-white">
             <div class="bg-slate-200 px-3 py-2 text-sm font-bold">Receipt Vouchers</div>
+
+            <div class="rv-filterbar">
+                <label for="rv-voucher-search">Search Customer / Receipt No:</label>
+                <input id="rv-voucher-search"
+                       type="search"
+                       class="rv-input rv-filter-input"
+                       x-model="voucherSearch"
+                       placeholder="Search by customer name or receipt no...">
+                <span class="rv-voucher-count"
+                      x-text="'Showing ' + (filteredVouchers.length ? ((voucherPage - 1) * voucherPerPage + 1) : 0) + '–' + Math.min(voucherPage * voucherPerPage, filteredVouchers.length) + ' of ' + filteredVouchers.length"></span>
+            </div>
+
             <div class="max-h-64 overflow-auto">
                 <table class="rv-table">
-                    <thead><tr><th>No.</th><th>Date</th><th>Customer</th><th>Mode</th><th>Description</th><th class="text-right">Amount</th></tr></thead>
+                    <colgroup>
+                        <col class="rv-col-no">
+                        <col class="rv-col-date">
+                        <col class="rv-col-customer">
+                        <col class="rv-col-mode">
+                        <col>
+                        <col class="rv-col-amount">
+                        <col class="rv-col-remaining">
+                    </colgroup>
+                    <thead><tr><th>No.</th><th>Date</th><th>Customer</th><th>Mode</th><th>Description</th><th class="text-right">Amount</th><th>Remaining Amount</th></tr></thead>
                     <tbody>
-                        <template x-if="vouchers.length===0"><tr><td colspan="6" class="text-center">No receipts recorded.</td></tr></template>
-                        <template x-for="voucher in vouchers" :key="voucher.id"><tr>
+                        <template x-if="filteredVouchers.length===0"><tr><td colspan="7" class="text-center" x-text="vouchers.length===0 ? 'No receipts recorded.' : 'No matching receipts.'"></td></tr></template>
+                        <template x-for="voucher in paginatedVouchers" :key="voucher.id"><tr>
                             <td x-text="voucher.id"></td><td x-text="formatDate(voucher.created_at)"></td>
                             <td x-text="accountName(voucher.credit_account)"></td><td x-text="voucher.payment_mode"></td>
                             <td x-text="voucher.description || '-'"></td>
                             <td class="text-right" x-text="formatMoney(voucher.amount)"></td>
+                            <td x-text="formatMoney(voucher.remaining || 0) + ' ' + (voucher.remaining_side || 'Dr')"></td>
                         </tr></template>
                     </tbody>
                 </table>
+            </div>
+
+            <div class="rv-pagination" x-show="filteredVouchers.length > voucherPerPage">
+                <button type="button" class="rv-page-btn" @click="voucherPage = 1" :disabled="voucherPage === 1">«</button>
+                <button type="button" class="rv-page-btn" @click="voucherPage = Math.max(1, voucherPage - 1)" :disabled="voucherPage === 1">‹ Prev</button>
+                <template x-for="page in voucherPageNumbers" :key="page">
+                    <button type="button"
+                            class="rv-page-btn"
+                            :class="{ 'is-active': voucherPage === page }"
+                            @click="voucherPage = page"
+                            x-text="page"></button>
+                </template>
+                <button type="button" class="rv-page-btn" @click="voucherPage = Math.min(voucherTotalPages, voucherPage + 1)" :disabled="voucherPage === voucherTotalPages">Next ›</button>
+                <button type="button" class="rv-page-btn" @click="voucherPage = voucherTotalPages" :disabled="voucherPage === voucherTotalPages">»</button>
             </div>
         </div>
     </div>
@@ -112,7 +160,45 @@ function receiptVoucherForm(config) {
         balance:0, balanceSide:'Dr', balanceLoading:false,
         saving:false, message:'', isError:false, showAdjustment:false, adjustmentDirection:'plus',
         adjustmentAmount:'', adjustmentDescription:'',
+        voucherSearch:'', voucherPage:1, voucherPerPage:10,
         accountName(account){return account?(account.name||account.account_title||'-'):'-';},
+        syncCustomerRemaining(accountId, balance, side){
+            this.vouchers.forEach(voucher => {
+                const voucherAccountId = voucher.credit_account ? voucher.credit_account.id : voucher.credit_account_id;
+                if (String(voucherAccountId) === String(accountId)) {
+                    voucher.remaining = Number(balance || 0);
+                    voucher.remaining_side = side || 'Dr';
+                }
+            });
+        },
+        init(){this.$watch('voucherSearch', () => { this.voucherPage = 1; });},
+        get filteredVouchers(){
+            const term = this.voucherSearch.trim().toLowerCase();
+            if (!term) return this.vouchers;
+            return this.vouchers.filter(voucher => {
+                const customer = this.accountName(voucher.credit_account).toLowerCase();
+                const receiptNo = String(voucher.id ?? '');
+                return customer.includes(term) || receiptNo.includes(term);
+            });
+        },
+        get voucherTotalPages(){
+            return Math.max(1, Math.ceil(this.filteredVouchers.length / this.voucherPerPage));
+        },
+        get paginatedVouchers(){
+            const page = Math.min(this.voucherPage, this.voucherTotalPages);
+            const start = (page - 1) * this.voucherPerPage;
+            return this.filteredVouchers.slice(start, start + this.voucherPerPage);
+        },
+        get voucherPageNumbers(){
+            const total = this.voucherTotalPages;
+            const current = Math.min(this.voucherPage, total);
+            const windowSize = 7;
+            if (total <= windowSize) return Array.from({ length: total }, (_, index) => index + 1);
+            let start = Math.max(1, current - Math.floor(windowSize / 2));
+            let end = Math.min(total, start + windowSize - 1);
+            start = Math.max(1, end - windowSize + 1);
+            return Array.from({ length: end - start + 1 }, (_, index) => start + index);
+        },
         selectedCustomerName(){const c=this.customers.find(a=>String(a.id)===String(this.customerId));return this.accountName(c);},
         formatMoney(value){return Number(value||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});},
         formatDate(value){return value?new Date(value).toLocaleDateString('en-GB'):'-';},
@@ -129,7 +215,7 @@ function receiptVoucherForm(config) {
             if(!this.amount||Number(this.amount)<=0)return this.notify('Amount must be greater than zero.',true);
             if(!this.description.trim())return this.notify('Description is required.',true);
             this.saving=true;
-            try{const data=await this.post(this.storeUrl,{customer_account_id:this.customerId,amount:this.amount,description:this.description,payment_mode:this.mode});this.vouchers.unshift(data.voucher);this.balance=Number(data.balance||0);this.balanceSide=data.balance_side;this.notify(data.message);this.amount='';this.description='';}
+            try{const data=await this.post(this.storeUrl,{customer_account_id:this.customerId,amount:this.amount,description:this.description,payment_mode:this.mode});this.vouchers.unshift(data.voucher);this.voucherPage=1;this.balance=Number(data.balance||0);this.balanceSide=data.balance_side;this.syncCustomerRemaining(this.customerId, data.balance, data.balance_side);this.notify(data.message);this.amount='';this.description='';}
             catch(error){this.notify(error.message,true);}finally{this.saving=false;}
         },
         openAdjustment(direction){this.adjustmentDirection=direction;this.adjustmentAmount='';this.adjustmentDescription='';this.showAdjustment=true;},
@@ -138,7 +224,7 @@ function receiptVoucherForm(config) {
             if(!this.adjustmentAmount||Number(this.adjustmentAmount)<=0)return this.notify('Amount must be greater than zero.',true);
             if(!this.adjustmentDescription.trim())return this.notify('Description is required.',true);
             this.saving=true;
-            try{const data=await this.post(this.adjustmentUrl,{customer_account_id:this.customerId,direction:this.adjustmentDirection,amount:this.adjustmentAmount,description:this.adjustmentDescription});this.balance=Number(data.balance||0);this.balanceSide=data.balance_side;this.notify(data.message);this.showAdjustment=false;}
+            try{const data=await this.post(this.adjustmentUrl,{customer_account_id:this.customerId,direction:this.adjustmentDirection,amount:this.adjustmentAmount,description:this.adjustmentDescription});this.balance=Number(data.balance||0);this.balanceSide=data.balance_side;this.syncCustomerRemaining(this.customerId, data.balance, data.balance_side);this.notify(data.message);this.showAdjustment=false;}
             catch(error){this.notify(error.message,true);}finally{this.saving=false;}
         },
         resetForm(){this.customerId='';this.amount='';this.description='';this.mode='Cash';this.balance=0;this.balanceSide='Dr';this.message='';}

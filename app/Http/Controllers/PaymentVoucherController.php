@@ -40,6 +40,20 @@ class PaymentVoucherController extends Controller
         $vouchers = PaymentVoucher::where('voucher_type', 'receipt')
             ->with(['debitAccount:id,name,account_title', 'creditAccount:id,name,account_title'])
             ->orderByDesc('id')->get();
+
+        // Attach each customer's current remaining (outstanding) balance so the
+        // receipt list can show it without an extra request per row.
+        $balances = $vouchers->pluck('credit_account_id')
+            ->filter()
+            ->unique()
+            ->mapWithKeys(fn ($accountId) => [(int) $accountId => $this->accountBalance((int) $accountId)]);
+
+        $vouchers->each(function (PaymentVoucher $voucher) use ($balances) {
+            $balance = (float) ($balances->get((int) $voucher->credit_account_id) ?? 0);
+            $voucher->setAttribute('remaining', abs($balance));
+            $voucher->setAttribute('remaining_side', $balance >= 0 ? 'Dr' : 'Cr');
+        });
+
         return view('payment-vouchers.receipt', compact('customers', 'vouchers'));
     }
 
