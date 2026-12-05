@@ -938,6 +938,92 @@
   white-space: nowrap;
 }
 
+/* Shared history filter/summary layout (Product History / Stock Out history) */
+.prd-history-filter-grid {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: nowrap;
+}
+.prd-history-filter-field {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+.prd-history-filter-field.prd-history-filter-product {
+  flex: 1 1 320px;
+  min-width: 220px;
+}
+.prd-history-filter-field label {
+  color: #334155;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.prd-history-filter-field .prd-input,
+.prd-history-filter-field .prd-select {
+  min-width: 0;
+}
+.prd-history-filter-field.prd-history-filter-product .prd-input,
+.prd-history-filter-field.prd-history-filter-product .prd-select {
+  width: 100%;
+}
+.prd-history-filter-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+.prd-history-summary-panels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.prd-history-summary-panel {
+  border: 1px solid #94a3b8;
+  background: #f8fafc;
+  padding: 8px 10px;
+}
+.prd-history-summary-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: #1e3a5f;
+  margin-bottom: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #cbd5e1;
+}
+.prd-history-summary-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+.prd-history-summary-item {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.prd-history-summary-label {
+  color: #334155;
+  font-size: 11px;
+  font-weight: 700;
+}
+.prd-history-summary-value {
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.prd-history-summary-value small {
+  color: #475569;
+  font-size: 10px;
+  font-weight: 700;
+}
+
 .prd-stock-history-wrap {
   width: 100%;
   max-height: 520px;

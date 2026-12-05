@@ -354,6 +354,79 @@
                                     @click="historyFilter = historyMode === 'all' && historyFilter === 'out' ? 'all' : 'out'">Stock Out</button>
                             @endif
                         </div>
+                        @if ($stockOutSearch)
+                        <form method="GET" action="{{ route('stock-out.index') }}" autocomplete="off" style="margin-bottom:10px;">
+                            <input type="hidden" name="tab" value="history">
+                            <input type="hidden" name="type" value="out">
+                            <div class="prd-history-filter-grid">
+                                <div class="prd-history-filter-field prd-history-filter-product">
+                                    <label for="stock_history_product">Product Name :</label>
+                                    <select id="stock_history_product" name="product_id" class="prd-select">
+                                        <option value="">Select product</option>
+                                        @foreach ($historyProducts as $option)
+                                            <option value="{{ $option->id }}" @selected(($filters['product_id'] ?? '') == $option->id)>{{ $option->name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="prd-history-filter-field">
+                                    <label for="stock_history_from">From :</label>
+                                    <input id="stock_history_from" type="date" name="from_date" class="prd-input" value="{{ $filters['from_date'] ?? '' }}">
+                                </div>
+                                <div class="prd-history-filter-field">
+                                    <label for="stock_history_to">To :</label>
+                                    <input id="stock_history_to" type="date" name="to_date" class="prd-input" value="{{ $filters['to_date'] ?? '' }}">
+                                </div>
+                                <div class="prd-history-filter-actions">
+                                    <button type="submit" class="prd-bevel-btn" title="Search">
+                                        <i class="fa-solid fa-magnifying-glass prd-icon-save"></i>
+                                        <span>Search</span>
+                                    </button>
+                                    <a href="{{ route('stock-out.index', ['tab' => 'history', 'type' => 'out']) }}" class="prd-bevel-btn" title="Clear filters">
+                                        <i class="fa-solid fa-rotate prd-icon-refresh"></i>
+                                        <span>Refresh</span>
+                                    </a>
+                                </div>
+                            </div>
+                        </form>
+                        @if (!empty($filters['product_id']))
+                        <div class="prd-history-summary-panels" style="margin-bottom:10px;">
+                            <div class="prd-history-summary-panel">
+                                <div class="prd-history-summary-title">Godown Stock Summary (Cartons)</div>
+                                <div class="prd-history-summary-row">
+                                    <div class="prd-history-summary-item">
+                                        <span class="prd-history-summary-label">Total Stock:</span>
+                                        <span class="prd-history-summary-value prd-history-stat-in">{{ $formatQty($totalStockIn) }} <small>Cartons</small></span>
+                                    </div>
+                                    <div class="prd-history-summary-item">
+                                        <span class="prd-history-summary-label">Total Stock Out:</span>
+                                        <span class="prd-history-summary-value prd-history-stat-out">{{ $formatQty($totalStockOut) }} <small>Cartons</small></span>
+                                    </div>
+                                    <div class="prd-history-summary-item">
+                                        <span class="prd-history-summary-label">Remaining Stock:</span>
+                                        <span class="prd-history-summary-value prd-history-stat-remaining">{{ $formatQty($remainingStock) }} <small>Cartons</small></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="prd-history-summary-panel">
+                                <div class="prd-history-summary-title">Shop Stock Summary (Pieces)</div>
+                                <div class="prd-history-summary-row">
+                                    <div class="prd-history-summary-item">
+                                        <span class="prd-history-summary-label">Total Stock:</span>
+                                        <span class="prd-history-summary-value prd-history-stat-in">{{ $formatQty($shopStockIn) }} <small>Pieces</small></span>
+                                    </div>
+                                    <div class="prd-history-summary-item">
+                                        <span class="prd-history-summary-label">Total Stock Out:</span>
+                                        <span class="prd-history-summary-value prd-history-stat-out">{{ $formatQty($shopStockOut) }} <small>Pieces</small></span>
+                                    </div>
+                                    <div class="prd-history-summary-item">
+                                        <span class="prd-history-summary-label">Remaining Stock:</span>
+                                        <span class="prd-history-summary-value prd-history-stat-remaining">{{ $formatQty($shopRemainingStock) }} <small>Pieces</small></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        @endif
+                        @else
                         <div class="prd-stock-history-filterbar">
                             <div class="prd-stock-history-filter-fields">
                                 <div class="prd-stock-history-filter-field prd-stock-history-search-field"
@@ -387,6 +460,7 @@
                                 <span x-text="historyRecordCount() + (historyRecordCount() === 1 ? ' Record Found' : ' Records Found')">0 Records Found</span>
                             </div>
                         </div>
+                        @endif
                         <div class="prd-stock-history-wrap">
                             <table class="prd-stock-history-table">
                                 <thead>

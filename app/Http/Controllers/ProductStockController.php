@@ -31,7 +31,7 @@ class ProductStockController extends Controller
     /**
      * Show the Stock-OUT workspace for product selection and complete history.
      */
-    public function index(): View
+    public function index(Request $request): View
     {
         $products = Product::with(['colours' => fn ($query) => $query->orderBy('colour')])
             ->orderBy('name')
@@ -61,14 +61,14 @@ class ProductStockController extends Controller
             }
         }
 
-        $history = StockTransaction::with([
+        $historyQuery = StockTransaction::with([
             'product:id,name',
             'colour:id,product_id,colour',
             'user:id,name',
         ])
             ->orderBy('created_at')
-            ->orderBy('id')
-            ->get();
+            ->orderBy('id');
+        $history = $historyQuery->get();
         $transferBalances = [];
         $godownBalances = [];
         $latestTransferId = null;
@@ -96,6 +96,79 @@ class ProductStockController extends Controller
             $godownBalances[$colourId] = $remaining;
             $latestTransferId = $transaction->id;
         }
+        $stockOutSearch = $request->query('type') === 'out' && $request->query('tab') === 'history';
+        $filters = $request->validate([
+            'product_id' => ['nullable', 'integer', 'exists:products,id'],
+            'from_date' => ['nullable', 'date'],
+            'to_date' => ['nullable', 'date', 'after_or_equal:from_date'],
+        ]);
+        $totalStockIn = $totalStockOut = $previousStock = $remainingStock = 0.0;
+        $shopStockIn = $shopStockOut = $shopPreviousStock = $shopRemainingStock = 0.0;
+        if ($stockOutSearch) {
+            $filtered = StockTransaction::with(['product:id,name', 'colour:id,product_id,colour', 'user:id,name'])
+                ->where('type', 'out')
+                ->when($filters['product_id'] ?? null, fn ($query, $id) => $query->where('product_id', $id))
+                ->when($filters['from_date'] ?? null, fn ($query, $date) => $query->whereDate('created_at', '>=', $date))
+                ->when($filters['to_date'] ?? null, fn ($query, $date) => $query->whereDate('created_at', '<=', $date))
+                ->orderBy('created_at')->orderBy('id')->get();
+            $history = $filtered;
+            $selectedProductId = $filters['product_id'] ?? null;
+            if ($selectedProductId) {
+                $start = $filters['from_date'] ?? null;
+                $end = $filters['to_date'] ?? null;
+                foreach (ProductColour::where('product_id', $selectedProductId)->get() as $productColour) {
+                    $stockQuery = StockTransaction::where('product_colour_id', $productColour->id)
+                        ->whereIn('location', ['Godown', 'Godown to Shop']);
+                    $before = $start ? (clone $stockQuery)->whereDate('created_at', '<', $start)
+                        ->orderByDesc('created_at')->orderByDesc('id')->first() : null;
+                    $firstInRange = $start && !$before ? (clone $stockQuery)->whereDate('created_at', '>=', $start)
+                        ->when($end, fn ($query, $date) => $query->whereDate('created_at', '<=', $date))
+                        ->orderBy('created_at')->orderBy('id')->first() : null;
+                    $colourPrevious = $before ? (float) $before->balance_after : ($firstInRange
+                        ? (float) ($firstInRange->previous_balance ?? ((float) $firstInRange->balance_after
+                            + ($firstInRange->type === 'out' ? (float) $firstInRange->qty : -(float) $firstInRange->qty)))
+                        : 0.0);
+                    $previousStock += $colourPrevious;
+                    // The summary's "Total Stock In" starts with the opening balance.
+                    $totalStockIn += $colourPrevious;
+                    $period = (clone $stockQuery)
+                        ->when($start, fn ($query, $date) => $query->whereDate('created_at', '>=', $date))
+                        ->when($end, fn ($query, $date) => $query->whereDate('created_at', '<=', $date));
+                    $totalStockIn += (float) (clone $period)->where('type', 'in')->sum('qty');
+                    $totalStockOut += (float) (clone $period)->where('type', 'out')->sum('qty');
+                    $closing = (clone $stockQuery)->when($end, fn ($query, $date) => $query->whereDate('created_at', '<=', $date))
+                        ->orderByDesc('created_at')->orderByDesc('id')->first();
+                    $remainingStock += $closing ? (float) $closing->balance_after : $colourPrevious
+                        + (float) (clone $period)->where('type', 'in')->sum('qty')
+                        - (float) (clone $period)->where('type', 'out')->sum('qty');
+
+                    $shopQuery = StockTransaction::where('product_colour_id', $productColour->id)
+                        ->where('location', 'Shop');
+                    $shopBefore = $start ? (clone $shopQuery)->whereDate('created_at', '<', $start)
+                        ->orderByDesc('created_at')->orderByDesc('id')->first() : null;
+                    $shopFirstInRange = $start && !$shopBefore ? (clone $shopQuery)->whereDate('created_at', '>=', $start)
+                        ->when($end, fn ($query, $date) => $query->whereDate('created_at', '<=', $date))
+                        ->orderBy('created_at')->orderBy('id')->first() : null;
+                    $shopColourPrevious = $shopBefore ? (float) $shopBefore->balance_after : ($shopFirstInRange
+                        ? (float) ($shopFirstInRange->previous_balance ?? ((float) $shopFirstInRange->balance_after
+                            + ($shopFirstInRange->type === 'out' ? (float) $shopFirstInRange->qty : -(float) $shopFirstInRange->qty)))
+                        : 0.0);
+                    $shopPreviousStock += $shopColourPrevious;
+                    // Shop stock-in includes quantities transferred in from Godown during this range.
+                    $shopStockIn += $shopColourPrevious;
+                    $shopPeriod = (clone $shopQuery)
+                        ->when($start, fn ($query, $date) => $query->whereDate('created_at', '>=', $date))
+                        ->when($end, fn ($query, $date) => $query->whereDate('created_at', '<=', $date));
+                    $shopStockIn += (float) (clone $shopPeriod)->where('type', 'in')->sum('qty');
+                    $shopStockOut += (float) (clone $shopPeriod)->where('type', 'out')->sum('qty');
+                    $shopClosing = (clone $shopQuery)->when($end, fn ($query, $date) => $query->whereDate('created_at', '<=', $date))
+                        ->orderByDesc('created_at')->orderByDesc('id')->first();
+                    $shopRemainingStock += $shopClosing ? (float) $shopClosing->balance_after : $shopColourPrevious
+                        + (float) (clone $shopPeriod)->where('type', 'in')->sum('qty')
+                        - (float) (clone $shopPeriod)->where('type', 'out')->sum('qty');
+                }
+            }
+        }
         $historyFilters = $history->map(static fn (StockTransaction $transaction) => [
             'productName' => $transaction->product?->name ?? '',
             'colour' => $transaction->colour?->colour ?? '',
@@ -108,6 +181,7 @@ class ProductStockController extends Controller
             ->unique(fn (array $entry) => strtolower($entry['productName'].'|'.$entry['colour']))
             ->sortBy(fn (array $entry) => strtolower($entry['productName'].' '.$entry['colour']))
             ->values();
+        $historyProducts = Product::orderBy('name')->get(['id', 'name']);
 
         $activeTab = request()->query('tab') === 'history' ? 'history' : 'form';
 
@@ -119,6 +193,17 @@ class ProductStockController extends Controller
             'latestShopId',
             'historyFilters',
             'historySuggestions',
+            'historyProducts',
+            'stockOutSearch',
+            'filters',
+            'totalStockIn',
+            'totalStockOut',
+            'previousStock',
+            'remainingStock',
+            'shopStockIn',
+            'shopStockOut',
+            'shopPreviousStock',
+            'shopRemainingStock',
             'activeTab'
         ));
     }

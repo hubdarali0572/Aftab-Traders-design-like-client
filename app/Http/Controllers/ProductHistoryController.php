@@ -76,6 +76,10 @@ class ProductHistoryController extends Controller
                     return (float) $colour->qty_shop - $netAfterEnd;
                 });
                 $remaining = $remainingGodown + $remainingShop;
+                // Closing balance plus dated deductions gives opening stock plus stock received,
+                // without counting the same opening balance and transfer receipts twice.
+                $totalInGodown = $remainingGodown + $totalOutGodown;
+                $totalInShop = $remainingShop + $totalOutShop;
             } else {
                 // PCS inventory is reduced by invoice sales and does not have stock movement rows.
                 $pcsSoldAfterEnd = (float) SaleInvoiceItem::where('product_id', $product->id)
