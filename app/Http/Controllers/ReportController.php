@@ -35,7 +35,8 @@ class ReportController extends Controller
             $voucher = PaymentVoucher::with([
                 'debitAccount:id,name,account_title,city',
                 'creditAccount:id,name,account_title,city',
-            ])->find($validated['number']);
+            ])->whereNotIn('voucher_type', ['receipt', 'adjustment_plus', 'adjustment_minus'])
+                ->find($validated['number']);
 
             if (! $voucher) {
                 return response()->json(['message' => 'Voucher not found.'], 404);
@@ -116,11 +117,18 @@ class ReportController extends Controller
             })
                 ->when($applyDate && $fromDate, fn ($q) => $q->whereDate('created_at', '>=', $fromDate))
                 ->when($applyDate && $toDate, fn ($q) => $q->whereDate('created_at', '<=', $toDate))
-                ->get(['id', 'amount', 'description', 'debit_account_id', 'credit_account_id', 'created_at']);
+                ->get(['id', 'voucher_type', 'amount', 'description', 'cheque_details', 'debit_account_id', 'credit_account_id', 'created_at']);
 
             foreach ($vouchers as $v) {
                 $isDebit = (int) $v->debit_account_id === (int) $account->id;
-                $desc = trim(($v->description ? $v->description . ' ' : '') . "(V#{$v->id})");
+                $voucherLabel = match ($v->voucher_type) {
+                    'receipt' => 'Receipt Voucher',
+                    'adjustment_plus' => 'Customer Balance Increase',
+                    'adjustment_minus' => 'Customer Balance Decrease',
+                    default => null,
+                };
+                $parts = array_filter([$voucherLabel, $v->description, $v->cheque_details, "(V#{$v->id})"]);
+                $desc = implode(' — ', $parts);
                 $entries->push([
                     'date' => $v->created_at,
                     'description' => $desc,

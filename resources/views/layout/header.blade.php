@@ -26,11 +26,11 @@
     } elseif (request()->routeIs('accounts.*')) {
         $currentRouteTab = 'definitions';
         $initialActiveAction = 'accounts';
-    } elseif (request()->routeIs('sale-invoices.*') || request()->routeIs('retail-invoices.*') || request()->routeIs('payment-vouchers.*') || request()->routeIs('reports.*')) {
+    } elseif (request()->routeIs('sale-invoices.*') || request()->routeIs('retail-invoices.*') || request()->routeIs('payment-vouchers.*') || request()->routeIs('receipt-vouchers.*') || request()->routeIs('reports.*')) {
         $currentRouteTab = 'main-menu';
         $initialActiveAction = request()->routeIs('retail-invoices.*')
             ? 'retail-invoice'
-            : (request()->routeIs('payment-vouchers.*')
+            : ((request()->routeIs('payment-vouchers.*') || request()->routeIs('receipt-vouchers.*'))
                 ? 'payment-voucher'
                 : (request()->routeIs('reports.*') ? 'reports' : 'sale-invoice'));
     }
@@ -112,7 +112,7 @@
                             {{ strtoupper(substr(auth()->user()->name, 0, 2)) }}
                         </span>
                         <span class="header-profile-name">
-                            {{ auth()->user()->full_name ?: auth()->user()->name }} ({{ auth()->user()->user_type ?? 'User' }})
+                            {{ auth()->user()->full_name ?: auth()->user()->name }}
                         </span>
                         <i class="fas fa-chevron-down header-profile-chevron"></i>
                     </button>
@@ -344,7 +344,7 @@
                         <div class="relative" x-data="{ pvOpen: false }" @click.outside="pvOpen = false">
                             <button type="button"
                                     @click="pvOpen = !pvOpen"
-                                    class="ribbon-action-btn {{ request()->routeIs('payment-vouchers.*') ? 'ribbon-action-active' : '' }} group border-0 cursor-pointer"
+                                    class="ribbon-action-btn {{ request()->routeIs('payment-vouchers.*') || request()->routeIs('receipt-vouchers.*') ? 'ribbon-action-active' : '' }} group border-0 cursor-pointer"
                                     title="Payment Voucher">
                                 <span class="ribbon-icon-box border-amber-400 text-amber-600 dark:text-amber-400">
                                     <i class="fas fa-coins text-xs"></i>
@@ -354,16 +354,21 @@
 
                             <div x-show="pvOpen" x-cloak
                                  class="absolute left-0 top-full mt-0.5 w-48 bg-white border border-slate-400 shadow-lg z-50 py-0.5 text-[11px] text-slate-800">
-                                <button type="button"
+                                {{-- <button type="button"
                                         @click="pvOpen = false"
                                         class="w-full text-left px-3 py-1.5 hover:bg-amber-100 flex items-center gap-2 cursor-pointer">
                                     <span class="w-3 inline-block"></span>
                                     <span>Combined Payment Voucher</span>
-                                </button>
-                                <a href="{{ route('payment-vouchers.create') }}"
+                                </button> --}}
+                                {{-- <a href="{{ route('payment-vouchers.create') }}"
                                    class="w-full text-left px-3 py-1.5 hover:bg-amber-100 flex items-center gap-2 text-decoration-none text-slate-800 {{ request()->routeIs('payment-vouchers.*') ? 'bg-amber-50 font-semibold' : '' }}">
                                     <i class="fas fa-check text-[10px] text-amber-600 w-3 {{ request()->routeIs('payment-vouchers.*') ? '' : 'opacity-0' }}"></i>
                                     <span>Single Payment Voucher</span>
+                                </a> --}}
+                                <a href="{{ route('receipt-vouchers.create') }}"
+                                   class="w-full text-left px-3 py-1.5 hover:bg-amber-100 flex items-center gap-2 text-decoration-none text-slate-800 {{ request()->routeIs('receipt-vouchers.*') ? 'bg-amber-50 font-semibold' : '' }}">
+                                    <i class="fas fa-check text-[10px] text-amber-600 w-3 {{ request()->routeIs('receipt-vouchers.*') ? '' : 'opacity-0' }}"></i>
+                                    <span>Payment Voucher</span>
                                 </a>
                             </div>
                         </div>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Account;
 use App\Models\PaymentVoucher;
+use App\Models\SaleInvoice;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -21,12 +22,106 @@ class PaymentVoucherController extends Controller
             : collect();
 
         $vouchers = Schema::hasTable('payment_vouchers')
-            ? PaymentVoucher::with(['debitAccount:id,name,account_title', 'creditAccount:id,name,account_title'])
+            ? PaymentVoucher::whereNotIn('voucher_type', ['receipt', 'adjustment_plus', 'adjustment_minus'])
+                ->with(['debitAccount:id,name,account_title', 'creditAccount:id,name,account_title'])
                 ->orderByDesc('id')
                 ->get()
             : collect();
 
         return view('payment-vouchers.create', compact('accounts', 'vouchers'));
+    }
+
+    /** Show the customer receipt collection form. */
+    public function receipt(): View
+    {
+        $customers = Schema::hasTable('accounts')
+            ? Account::whereRaw('LOWER(account_type) = ?', ['customer'])->orderBy('name')->get(['id', 'name', 'account_title', 'account_type'])
+            : collect();
+        $vouchers = PaymentVoucher::where('voucher_type', 'receipt')
+            ->with(['debitAccount:id,name,account_title', 'creditAccount:id,name,account_title'])
+            ->orderByDesc('id')->get();
+        return view('payment-vouchers.receipt', compact('customers', 'vouchers'));
+    }
+
+    /** Return the customer's current Dr/Cr balance for the receipt form. */
+    public function customerBalance(Account $account): JsonResponse
+    {
+        abort_unless(strtolower($account->account_type) === 'customer', 404);
+
+        $balance = $this->accountBalance((int) $account->id);
+
+        return response()->json([
+            'account_id' => $account->id,
+            'balance' => abs($balance),
+            'side' => $balance >= 0 ? 'Dr' : 'Cr',
+            'signed_balance' => $balance,
+        ]);
+    }
+
+    /** Record money received from a customer on credit. */
+    public function storeReceipt(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'amount' => ['required', 'numeric', 'gt:0'],
+            'description' => ['required', 'string', 'max:2000'],
+            'customer_account_id' => ['required', 'exists:accounts,id'],
+            'payment_mode' => ['required', 'in:Cash,Bank,Cheque'],
+        ]);
+        $customer = Account::findOrFail($validated['customer_account_id']);
+        if (strtolower($customer->account_type) !== 'customer') {
+            return response()->json(['message' => 'Select a customer account.'], 422);
+        }
+        $voucher = PaymentVoucher::create([
+            'user_id' => auth()->id(),
+            'voucher_type' => 'receipt',
+            'amount' => $validated['amount'],
+            'description' => $validated['description'],
+            'debit_account_id' => null,
+            'credit_account_id' => $customer->id,
+            'payment_mode' => $validated['payment_mode'],
+        ]);
+
+        $voucher->load(['debitAccount:id,name,account_title', 'creditAccount:id,name,account_title']);
+        return response()->json([
+            'message' => 'Receipt Voucher saved successfully.',
+            'voucher' => $voucher,
+            'balance' => abs($this->accountBalance((int) $customer->id)),
+            'balance_side' => $this->accountBalance((int) $customer->id) >= 0 ? 'Dr' : 'Cr',
+        ]);
+    }
+
+    /** Post a manual customer balance correction to the customer ledger. */
+    public function storeAdjustment(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'customer_account_id' => ['required', 'exists:accounts,id'],
+            'direction' => ['required', 'in:plus,minus'],
+            'amount' => ['required', 'numeric', 'gt:0'],
+            'description' => ['required', 'string', 'max:2000'],
+        ]);
+        $customer = Account::findOrFail($validated['customer_account_id']);
+        if (strtolower($customer->account_type) !== 'customer') {
+            return response()->json(['message' => 'Select a customer account.'], 422);
+        }
+        $plus = $validated['direction'] === 'plus';
+        $voucher = PaymentVoucher::create([
+            'user_id' => auth()->id(),
+            'voucher_type' => $plus ? 'adjustment_plus' : 'adjustment_minus',
+            'amount' => $validated['amount'],
+            'description' => $validated['description'],
+            'debit_account_id' => $plus ? $customer->id : null,
+            'credit_account_id' => $plus ? null : $customer->id,
+            'payment_mode' => 'Adjustment',
+        ]);
+
+        $voucher->load(['debitAccount:id,name,account_title', 'creditAccount:id,name,account_title']);
+        $balance = $this->accountBalance((int) $customer->id);
+        return response()->json([
+            'message' => 'Customer balance adjustment saved.',
+            'voucher' => $voucher,
+            'balance' => abs($balance),
+            'balance_side' => $balance >= 0 ? 'Dr' : 'Cr',
+        ]);
     }
 
     /**
@@ -70,5 +165,14 @@ class PaymentVoucherController extends Controller
             'voucher_id' => $voucher->id,
             'voucher' => $voucher->load(['debitAccount:id,name,account_title', 'creditAccount:id,name,account_title']),
         ]);
+    }
+
+    private function accountBalance(int $accountId): float
+    {
+        $balance = (float) SaleInvoice::where('account_id', $accountId)->sum('net_amount');
+        $balance += (float) PaymentVoucher::where('debit_account_id', $accountId)->sum('amount');
+        $balance -= (float) PaymentVoucher::where('credit_account_id', $accountId)->sum('amount');
+
+        return round($balance, 2);
     }
 }
