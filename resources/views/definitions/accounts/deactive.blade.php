@@ -80,8 +80,8 @@
                 deleteTarget: null,
                 accountsList: rawAccounts,
                 errors: {
-                    name: @json(->first('name')),
-                    mobile_1: @json(->first('mobile_1')),
+                    name: @json($errors->first('name')),
+                    mobile_1: @json($errors->first('mobile_1')),
                 },
                 formData: {
                     id: @json(old('editing_account_id')),

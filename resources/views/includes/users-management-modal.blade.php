@@ -137,13 +137,13 @@
                                         <span class="req-star">*</span>
                                     </div>
                                 </div>
-                                <div class="form-field-row">
+                                {{-- <div class="form-field-row">
                                     <label class="field-label-red">Account Type:</label>
                                     <label class="checkbox-label checkbox-label-red">
                                         <input type="checkbox" name="account_type" value="Administrator" x-model="formData.is_admin" class="native-checkbox">
                                         <span>Administrator</span>
                                     </label>
-                                </div>
+                                </div> --}}
                                 <div class="form-field-row">
                                     <label class="field-label-red">Status:</label>
                                     <label class="checkbox-label checkbox-label-red">
