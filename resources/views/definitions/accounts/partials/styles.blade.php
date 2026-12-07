@@ -1,4 +1,4 @@
-<style>
+﻿<style>
 /* Dedicated Styles for Accounts Management (100% Reference Match + Fully Responsive) */
 .accounts-window-wrapper,
 .accounts-window-wrapper * {
@@ -198,11 +198,13 @@
   gap: 5px;
   flex: 1 1 auto;
   min-width: 0;
+  flex-wrap: wrap;
 }
 
 .acc-input,
 .acc-select {
-  width: 100%;
+  flex: 1 1 120px;
+  width: auto;
   min-width: 0;
   height: 24px;
   padding: 2px 6px;
@@ -240,6 +242,22 @@
   font-weight: 700;
   font-size: 13px;
   flex-shrink: 0;
+}
+
+.acc-field-error {
+  width: 100%;
+  flex-basis: 100%;
+  margin-top: 2px;
+  padding-left: 2px;
+  color: #dc2626;
+  font-size: 11px;
+  line-height: 1.2;
+  font-weight: 600;
+}
+
+.acc-input-error {
+  border-color: #dc2626 !important;
+  box-shadow: 0 0 0 1px rgba(220,38,38,0.15);
 }
 
 .acc-status-check {
@@ -775,3 +793,5 @@
   }
 }
 </style>
+
+

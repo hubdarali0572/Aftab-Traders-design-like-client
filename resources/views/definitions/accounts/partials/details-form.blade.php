@@ -1,4 +1,4 @@
-<form id="accounts-mgmt-form" :action="formAction" method="POST" class="acc-form">
+﻿<form id="accounts-mgmt-form" :action="formAction" method="POST" class="acc-form" novalidate @submit.prevent="submitForm()">
     @csrf
     <template x-if="isEditMode">
         <input type="hidden" name="_method" value="PUT">
@@ -31,8 +31,12 @@
                 <div class="acc-row">
                     <label for="acc_name" class="acc-label">Name:</label>
                     <div class="acc-control-wrap">
-                        <input id="acc_name" type="text" name="name" x-model="formData.name" required class="acc-input">
+                        <input id="acc_name" type="text" name="name" x-model="formData.name" @input="errors.name=''" class="acc-input" :class="errors.name ? 'acc-input-error' : ''">
                         <span class="acc-req-star">*</span>
+                        <div class="acc-field-error" x-show="errors.name" x-text="errors.name" style="display:none;"></div>
+                        @error('name')
+                            <div class="acc-field-error">{{ $message }}</div>
+                        @enderror
                     </div>
                 </div>
 
@@ -104,9 +108,14 @@
             <div class="acc-right-col">
                 <div class="acc-mobile-group">
                     <div class="acc-row">
-                        <label for="acc_mobile_1" class="acc-label acc-label-right-col">Mobile 1:</label>
+                        <label for="acc_mobile_1" class="acc-label acc-label-right-col">WhatsApp No:</label>
                         <div class="acc-control-wrap">
-                            <input id="acc_mobile_1" type="text" name="mobile_1" x-model="formData.mobile_1" class="acc-input">
+                            <input id="acc_mobile_1" type="text" name="mobile_1" x-model="formData.mobile_1" @input="errors.mobile_1=''" class="acc-input" :class="errors.mobile_1 ? 'acc-input-error' : ''">
+                            <span class="acc-req-star">*</span>
+                            <div class="acc-field-error" x-show="errors.mobile_1" x-text="errors.mobile_1" style="display:none;"></div>
+                            @error('mobile_1')
+                                <div class="acc-field-error">{{  }}</div>
+                            @enderror
                         </div>
                     </div>
                     <div class="acc-row">
@@ -182,3 +191,7 @@
         </div>
     </fieldset>
 </form>
+
+
+
+

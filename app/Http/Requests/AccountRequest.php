@@ -32,7 +32,7 @@ class AccountRequest extends FormRequest
             'city' => ['nullable', 'string', 'max:100'],
             'address' => ['nullable', 'string', 'max:2000'],
             'comments' => ['nullable', 'string', 'max:2000'],
-            'mobile_1' => ['nullable', 'string', 'max:50'],
+            'mobile_1' => ['required', 'string', 'max:50'],
             'mobile_2' => ['nullable', 'string', 'max:50'],
             'mobile_3' => ['nullable', 'string', 'max:50'],
             'mobile_4' => ['nullable', 'string', 'max:50'],
@@ -45,3 +45,4 @@ class AccountRequest extends FormRequest
         ];
     }
 }
+

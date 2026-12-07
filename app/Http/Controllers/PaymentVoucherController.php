@@ -7,6 +7,7 @@ use App\Models\PaymentVoucher;
 use App\Models\SaleInvoice;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
@@ -35,11 +36,12 @@ class PaymentVoucherController extends Controller
     public function receipt(): View
     {
         $customers = Schema::hasTable('accounts')
-            ? Account::whereRaw('LOWER(account_type) = ?', ['customer'])->orderBy('name')->get(['id', 'name', 'account_title', 'account_type'])
+            ? Account::whereRaw('LOWER(account_type) = ?', ['customer'])->orderBy('name')->get(['id', 'name', 'account_title', 'account_type', 'city'])
             : collect();
         $vouchers = PaymentVoucher::where('voucher_type', 'receipt')
             ->with(['debitAccount:id,name,account_title', 'creditAccount:id,name,account_title'])
             ->orderByDesc('id')->get();
+        $currentUserName = strtoupper(auth()->user()->name ?? 'USER');
 
         // Attach each customer's current remaining (outstanding) balance so the
         // receipt list can show it without an extra request per row.
@@ -54,7 +56,7 @@ class PaymentVoucherController extends Controller
             $voucher->setAttribute('remaining_side', $balance >= 0 ? 'Dr' : 'Cr');
         });
 
-        return view('payment-vouchers.receipt', compact('customers', 'vouchers'));
+        return view('payment-vouchers.receipt', compact('customers', 'vouchers', 'currentUserName'));
     }
 
     /** Return the customer's current Dr/Cr balance for the receipt form. */
@@ -85,6 +87,7 @@ class PaymentVoucherController extends Controller
         if (strtolower($customer->account_type) !== 'customer') {
             return response()->json(['message' => 'Select a customer account.'], 422);
         }
+        $previousBalance = $this->accountBalance((int) $customer->id);
         $voucher = PaymentVoucher::create([
             'user_id' => auth()->id(),
             'voucher_type' => 'receipt',
@@ -96,11 +99,19 @@ class PaymentVoucherController extends Controller
         ]);
 
         $voucher->load(['debitAccount:id,name,account_title', 'creditAccount:id,name,account_title']);
+        $balance = $this->accountBalance((int) $customer->id);
         return response()->json([
             'message' => 'Receipt Voucher saved successfully.',
             'voucher' => $voucher,
-            'balance' => abs($this->accountBalance((int) $customer->id)),
-            'balance_side' => $this->accountBalance((int) $customer->id) >= 0 ? 'Dr' : 'Cr',
+            'balance' => abs($balance),
+            'balance_side' => $balance >= 0 ? 'Dr' : 'Cr',
+            'previous_balance' => $previousBalance,
+            'current_balance' => $balance,
+            'customer' => [
+                'id' => $customer->id,
+                'name' => $customer->name ?: $customer->account_title,
+                'city' => $customer->city,
+            ],
         ]);
     }
 
@@ -135,6 +146,26 @@ class PaymentVoucherController extends Controller
             'voucher' => $voucher,
             'balance' => abs($balance),
             'balance_side' => $balance >= 0 ? 'Dr' : 'Cr',
+        ]);
+    }
+
+    /**
+     * Verify the logged-in user's password before saving a customer receipt.
+     */
+    public function verifyPassword(Request $request): JsonResponse
+    {
+        $request->validate([
+            'password' => ['required', 'string'],
+        ]);
+
+        if (! Hash::check($request->password, auth()->user()->password)) {
+            return response()->json([
+                'message' => 'Invalid password. Please try again.',
+            ], 422);
+        }
+
+        return response()->json([
+            'verified' => true,
         ]);
     }
 

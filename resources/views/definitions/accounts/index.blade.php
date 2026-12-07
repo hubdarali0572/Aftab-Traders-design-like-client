@@ -1,4 +1,4 @@
-@extends('layout.master')
+﻿@extends('layout.master')
 
 @section('title', 'Accounts Management')
 
@@ -79,6 +79,10 @@
                 deleteModalOpen: false,
                 deleteTarget: null,
                 accountsList: rawAccounts,
+                errors: {
+                    name: @json($errors->first('name')),
+                    mobile_1: @json($errors->first('mobile_1')),
+                },
                 formData: {
                     id: @json(old('editing_account_id')),
                     account_type: @json(old('account_type', 'Customer')),
@@ -144,6 +148,7 @@
                 selectAccount(acc) {
                     this.isEditMode = true;
                     this.formAction = '{{ url("accounts") }}/' + acc.id;
+                    this.clearErrors();
                     this.formData = {
                         id: acc.id,
                         account_type: acc.account_type || 'Customer',
@@ -172,6 +177,7 @@
                 resetForm() {
                     this.isEditMode = false;
                     this.formAction = '{{ route("accounts.store") }}';
+                    this.clearErrors();
                     this.formData = {
                         id: null,
                         account_type: 'Customer',
@@ -197,12 +203,31 @@
                     };
                 },
 
+                clearErrors() {
+                    this.errors = { name: '', mobile_1: '' };
+                },
                 submitForm() {
                     const form = document.getElementById('accounts-mgmt-form');
-                    if (!this.formData.name || !this.formData.name.trim()) {
-                        alert('Please enter Account Name.');
+                    this.clearErrors();
+
+                    const name = String(this.formData.name || '').trim();
+                    const whatsapp = String(this.formData.mobile_1 || '').trim();
+                    let firstInvalid = null;
+
+                    if (!name) {
+                        this.errors.name = 'The name field is required.';
+                        firstInvalid = firstInvalid || document.getElementById('acc_name');
+                    }
+                    if (!whatsapp) {
+                        this.errors.mobile_1 = 'The WhatsApp No field is required.';
+                        firstInvalid = firstInvalid || document.getElementById('acc_mobile_1');
+                    }
+
+                    if (firstInvalid) {
+                        firstInvalid.focus();
                         return;
                     }
+
                     form.submit();
                 },
 
@@ -233,3 +258,5 @@
         }
     </script>
 @endsection
+
+

@@ -68,6 +68,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('receipt-vouchers/customers/{account}/balance', [PaymentVoucherController::class, 'customerBalance'])->name('receipt-vouchers.customer-balance');
     Route::post('receipt-vouchers', [PaymentVoucherController::class, 'storeReceipt'])->name('receipt-vouchers.store');
     Route::post('receipt-vouchers/adjustments', [PaymentVoucherController::class, 'storeAdjustment'])->name('receipt-vouchers.adjustments.store');
+    Route::post('receipt-vouchers/verify-password', [PaymentVoucherController::class, 'verifyPassword'])->name('receipt-vouchers.verify-password');
 
     // Reports Routes
     Route::get('reports/invoice-preview', [ReportController::class, 'invoicePreview'])->name('reports.invoice-preview');
