@@ -241,6 +241,7 @@
         customerInvoicesUrlBase: '{{ url('sale-invoices/customer') }}',
         retailCustomerInvoicesUrlBase: '{{ url('retail-invoices/customers') }}',
         verifyPasswordUrl: '{{ route('sale-invoices.verify-password') }}',
+        saleInvoicePdfUrlBase: '{{ url('sale-invoices') }}',
         invoiceType: '{{ $invoiceType ?? 'credit' }}',
         currentUserName: '{{ strtoupper(auth()->user()->name ?? 'USER') }}',
         exitUrl: '{{ route('dashboard.index') }}',
@@ -556,7 +557,7 @@
                                     <td class="text-right" x-text="formatMoney(inv.adj_amount)"></td>
                                     <td class="text-right font-bold" x-text="formatMoney(inv.net_amount)"></td>
                                     <td class="text-center">
-                                        <button type="button" @click="printInvoice = inv; printMeta = { customer_id: (invoiceType === 'retail' ? (selectedRetailCustomerId || inv.retail_customer_id || '') : (accounts.find(a => String(a.id) === String(selectedAccountId))?.id || inv.account_id || '')), customer_city: (accounts.find(a => String(a.id) === String(selectedAccountId))?.city || ''), previous_balance: 0, current_balance: 0 }; showPrintPreview = true" class="csi-win-btn !h-[22px] !px-2 !text-[11px]">
+                                        <button type="button" @click="printInvoice = inv; printMeta = { customer_id: (invoiceType === 'retail' ? (selectedRetailCustomerId || inv.retail_customer_id || '') : (accounts.find(a => String(a.id) === String(inv.account_id))?.id || inv.account_id || '')), customer_city: (accounts.find(a => String(a.id) === String(inv.account_id))?.city || ''), previous_balance: 0, current_balance: 0, whatsapp_number: (accounts.find(a => String(a.id) === String(inv.account_id))?.mobile_1 || '') }; showPrintPreview = true" class="csi-win-btn !h-[22px] !px-2 !text-[11px]">
                                             <i class="fas fa-eye text-blue-600"></i>
                                             <span>View</span>
                                         </button>
@@ -867,6 +868,7 @@
                 </div>
 
                 <div class="no-print bg-[#e2e8f0] border-t border-[#94a3b8] px-4 py-2 flex items-center justify-end gap-2">
+                    <button type="button" x-show="invoiceType === 'credit'" @click="sendSaleInvoiceToWhatsApp()" :disabled="sendingWhatsApp" class="csi-win-btn !h-[28px] !px-4 disabled:opacity-60"><i class="fab fa-whatsapp text-green-700"></i><span x-text="sendingWhatsApp ? 'Sending…' : 'Send Sale Invoice to WhatsApp'"></span></button>
                     <button type="button" @click="window.print()" class="csi-win-btn !h-[28px] !px-4"><i class="fas fa-print text-blue-700"></i><span>Print</span></button>
                     <button type="button" @click="showPrintPreview = false" class="csi-win-btn !h-[28px] !px-4"><i class="fas fa-times text-red-600"></i><span>Close</span></button>
                 </div>
@@ -887,6 +889,7 @@ function creditSaleInvoice(config) {
         customerInvoicesUrlBase: config.customerInvoicesUrlBase,
         retailCustomerInvoicesUrlBase: config.retailCustomerInvoicesUrlBase,
         verifyPasswordUrl: config.verifyPasswordUrl,
+        saleInvoicePdfUrlBase: config.saleInvoicePdfUrlBase,
         invoiceType: config.invoiceType || 'credit',
         currentUserName: config.currentUserName,
         exitUrl: config.exitUrl,
@@ -910,7 +913,7 @@ function creditSaleInvoice(config) {
         lastSavedInvoice: null,
         showPrintPreview: false,
         printInvoice: null,
-        printMeta: { customer_id: '', customer_city: '', previous_balance: 0, current_balance: 0 },
+        printMeta: { customer_id: '', customer_city: '', previous_balance: 0, current_balance: 0, whatsapp_number: '' },
         tellerName: '',
         tellerBalance: '0.00000',
         discount: '',
@@ -921,6 +924,7 @@ function creditSaleInvoice(config) {
         statusMessage: '',
         statusError: false,
         statusTimer: null,
+        sendingWhatsApp: false,
 
         entry: {
             qty: '',
@@ -1194,6 +1198,39 @@ function creditSaleInvoice(config) {
             }, 3000);
         },
 
+        pakistanWhatsAppNumber(value) {
+            let digits = String(value || '').replace(/\D/g, '');
+            if (digits.startsWith('0092')) digits = digits.slice(2);
+            else if (digits.startsWith('0')) digits = '92' + digits.slice(1);
+            else if (!digits.startsWith('92')) digits = '92' + digits;
+            return /^923\d{9}$/.test(digits) ? digits : '';
+        },
+
+        sendSaleInvoiceToWhatsApp() {
+            if (this.invoiceType !== 'credit' || !this.printInvoice?.id) return;
+            if (!this.pakistanWhatsAppNumber(this.printMeta.whatsapp_number)) {
+                this.showStatus('This customer has no valid Pakistan WhatsApp number in their account record.', true);
+                return;
+            }
+
+            this.sendingWhatsApp = true;
+            try {
+                const whatsappNumber = this.pakistanWhatsAppNumber(this.printMeta.whatsapp_number);
+                const customerName = String(this.printInvoice.customer_name || 'Customer').trim();
+                const message = `Dear *${customerName},*\nGreetings from *AFTAB TRADERS – Decorations & Made in China Lights!*\nThank you for choosing *AFTAB TRADERS*. We truly value your trust and support.\n\nWe sincerely appreciate your business and look forward to serving you with quality products and reliable service in the future.\n\nWith Best Regards,\n*Danish Aftab*`;
+                window.open('https://wa.me/' + whatsappNumber + '?text=' + encodeURIComponent(message), '_blank', 'noopener');
+
+                const download = document.createElement('a');
+                download.href = this.saleInvoicePdfUrlBase + '/' + encodeURIComponent(this.printInvoice.id) + '/pdf';
+                document.body.appendChild(download);
+                download.click();
+                download.remove();
+                this.showStatus('Invoice PDF downloaded. Select it from Downloads to attach and send in WhatsApp.', false);
+            } finally {
+                this.sendingWhatsApp = false;
+            }
+        },
+
         resetForm() {
             this.selectedAccountId = '';
             this.accountSearch = '';
@@ -1404,6 +1441,7 @@ function creditSaleInvoice(config) {
                         customer_city: data.customer?.city ?? (acc?.city || ''),
                         previous_balance: Number(data.previous_balance || 0),
                         current_balance: Number(data.current_balance || 0),
+                        whatsapp_number: data.customer?.whatsapp_number || '',
                     };
                     this.confirmPassword = '';
                     this.passwordError = '';

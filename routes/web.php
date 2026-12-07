@@ -72,6 +72,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('retail-invoices/customers/{retailCustomer}/invoices', [SaleInvoiceController::class, 'retailCustomerInvoices'])->name('retail-invoices.customers.invoices');
     Route::post('sale-invoices', [SaleInvoiceController::class, 'store'])->name('sale-invoices.store');
     Route::get('sale-invoices/{saleInvoice}', [SaleInvoiceController::class, 'show'])->name('sale-invoices.show');
+    Route::get('sale-invoices/{saleInvoice}/pdf', [SaleInvoiceController::class, 'downloadSaleInvoicePdf'])->name('sale-invoices.pdf');
     Route::get('sale-invoices/customer/{account}', [SaleInvoiceController::class, 'byCustomer'])->name('sale-invoices.by-customer');
     Route::post('sale-invoices/verify-password', [SaleInvoiceController::class, 'verifyPassword'])->name('sale-invoices.verify-password');
 
