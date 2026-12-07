@@ -22,9 +22,15 @@
              historySuggestionsOpen: false,
              historyFilters: @js($historyFilters),
              historySuggestions: @js($historySuggestions),
+             historyProductOptions: @js($historyProducts->map(fn ($p) => ['id' => $p->id, 'name' => $p->name])->values()),
+             historySelectedProductId: @js($filters['product_id'] ?? ''),
+             historyProductSearch: @js(optional($historyProducts->firstWhere('id', $filters['product_id'] ?? null))->name ?? ''),
+             historyProductDropdownOpen: false,
              productOptions: @js($productOptions),
              selectedProductId: @js(old('product_id', $initialProduct['id'] ?? null)),
              selectedColourId: @js(old('product_colour_id', $initialProduct['colours'][0]['id'] ?? null)),
+             productSearch: @js($initialProduct['name'] ?? ''),
+             productDropdownOpen: false,
              entryQty: '',
              formError: '',
              items: @js($pendingItems),
@@ -41,6 +47,34 @@
                      if (colour) return { product, colour };
                  }
                  return null;
+             },
+             get filteredProductOptions() {
+                 const term = String(this.productSearch || '').trim().toLowerCase();
+                 if (!term) return this.productOptions;
+                 return this.productOptions.filter(product => String(product.name || '').toLowerCase().includes(term));
+             },
+             selectProduct(product) {
+                 this.selectedProductId = product ? product.id : null;
+                 this.productSearch = product ? (product.name || '') : '';
+                 this.productDropdownOpen = false;
+                 this.changeProduct();
+             },
+             onProductSearchInput() {
+                 this.productDropdownOpen = true;
+                 const term = String(this.productSearch || '').trim().toLowerCase();
+                 const selected = this.currentProduct();
+                 const selectedName = String(selected ? (selected.name || '') : '').trim().toLowerCase();
+                 if (!term) {
+                     this.selectedProductId = null;
+                     this.selectedColourId = null;
+                     this.changeProduct();
+                     return;
+                 }
+                 if (this.selectedProductId && term !== selectedName) {
+                     this.selectedProductId = null;
+                     this.selectedColourId = null;
+                     this.changeProduct();
+                 }
              },
              itemProductName(item) {
                  const match = this.findColour(item.product_colour_id);
@@ -117,6 +151,29 @@
                  };
                  this.historySearch = `${option.productName} ${option.colour}`.trim();
                  this.historySuggestionsOpen = false;
+             },
+             get filteredHistoryProducts() {
+                 const term = String(this.historyProductSearch || '').trim().toLowerCase();
+                 if (!term) return this.historyProductOptions;
+                 return this.historyProductOptions.filter(product => String(product.name || '').toLowerCase().includes(term));
+             },
+             selectHistoryProduct(product) {
+                 this.historySelectedProductId = product ? String(product.id) : '';
+                 this.historyProductSearch = product ? (product.name || '') : '';
+                 this.historyProductDropdownOpen = false;
+             },
+             onHistoryProductSearchInput() {
+                 this.historyProductDropdownOpen = true;
+                 const term = String(this.historyProductSearch || '').trim().toLowerCase();
+                 const selected = this.historyProductOptions.find(p => String(p.id) === String(this.historySelectedProductId));
+                 const selectedName = String(selected ? (selected.name || '') : '').trim().toLowerCase();
+                 if (!term) {
+                     this.historySelectedProductId = '';
+                     return;
+                 }
+                 if (this.historySelectedProductId && term !== selectedName) {
+                     this.historySelectedProductId = '';
+                 }
              },
              changeProduct() {
                  const product = this.currentProduct();
@@ -212,19 +269,39 @@
                                        placeholder="0"
                                        @keydown.enter.prevent="addItem()">
                             </div>
-                            <div class="prd-stockout-entry-field product">
+                            <div class="prd-stockout-entry-field product" style="position:relative;" @click.outside="productDropdownOpen=false">
                                 <label for="stock_out_product">Product</label>
-                                <select id="stock_out_product"
-                                        x-model.number="selectedProductId"
-                                        @change="changeProduct()"
-                                        class="prd-select"
-                                        :disabled="productOptions.length === 0"
-                                        required>
-                                    <option value="">Select product</option>
-                                    <template x-for="product in productOptions" :key="product.id">
-                                        <option :value="product.id" x-text="product.name"></option>
+                                <input id="stock_out_product"
+                                       type="text"
+                                       class="prd-select"
+                                       x-model="productSearch"
+                                       @focus="productDropdownOpen=true"
+                                       @input="onProductSearchInput()"
+                                       @keydown.escape="productDropdownOpen=false"
+                                       placeholder="Search or select product"
+                                       autocomplete="off"
+                                       :disabled="productOptions.length === 0">
+                                <button type="button"
+                                        class="absolute text-slate-500"
+                                        style="border:0;background:transparent;right:6px;top:28px;padding:0 4px;line-height:1;"
+                                        @click="if(productOptions.length===0) return; productDropdownOpen=!productDropdownOpen; $nextTick(() => document.getElementById('stock_out_product').focus())"
+                                        aria-label="Toggle product list">
+                                    <i class="fas fa-chevron-down" style="font-size:10px;"></i>
+                                </button>
+                                <div x-show="productDropdownOpen && productOptions.length > 0"
+                                     x-transition
+                                     class="absolute z-30 w-full bg-white border border-slate-400 max-h-56 overflow-auto shadow"
+                                     style="display:none; left:0; top:100%;">
+                                    <template x-if="filteredProductOptions.length===0">
+                                        <div class="px-2 py-2 text-[12px] text-slate-500">No matching product.</div>
                                     </template>
-                                </select>
+                                    <template x-for="product in filteredProductOptions" :key="product.id">
+                                        <div class="px-2 py-2 text-[12px] cursor-pointer hover:bg-amber-100"
+                                             :class="Number(selectedProductId) === Number(product.id) ? 'bg-amber-50 font-semibold' : ''"
+                                             @mousedown.prevent="selectProduct(product)"
+                                             x-text="product.name"></div>
+                                    </template>
+                                </div>
                             </div>
                             <div class="prd-stockout-entry-field">
                                 <label for="stock_out_ctns">CTNs</label>
@@ -359,14 +436,39 @@
                             <input type="hidden" name="tab" value="history">
                             <input type="hidden" name="type" value="out">
                             <div class="prd-history-filter-grid">
-                                <div class="prd-history-filter-field prd-history-filter-product">
+                                <div class="prd-history-filter-field prd-history-filter-product" style="position:relative;" @click.outside="historyProductDropdownOpen=false">
                                     <label for="stock_history_product">Product Name :</label>
-                                    <select id="stock_history_product" name="product_id" class="prd-select">
-                                        <option value="">Select product</option>
-                                        @foreach ($historyProducts as $option)
-                                            <option value="{{ $option->id }}" @selected(($filters['product_id'] ?? '') == $option->id)>{{ $option->name }}</option>
-                                        @endforeach
-                                    </select>
+                                    <input type="hidden" name="product_id" :value="historySelectedProductId">
+                                    <input id="stock_history_product"
+                                           type="text"
+                                           class="prd-select"
+                                           x-model="historyProductSearch"
+                                           @focus="historyProductDropdownOpen=true"
+                                           @input="onHistoryProductSearchInput()"
+                                           @keydown.escape="historyProductDropdownOpen=false"
+                                           placeholder="Search or select product"
+                                           autocomplete="off">
+                                    <button type="button"
+                                            class="absolute text-slate-500"
+                                            style="border:0;background:transparent;right:6px;top:28px;padding:0 4px;line-height:1;"
+                                            @click="historyProductDropdownOpen=!historyProductDropdownOpen; $nextTick(() => document.getElementById('stock_history_product').focus())"
+                                            aria-label="Toggle product list">
+                                        <i class="fas fa-chevron-down" style="font-size:10px;"></i>
+                                    </button>
+                                    <div x-show="historyProductDropdownOpen"
+                                         x-transition
+                                         class="absolute z-30 w-full bg-white border border-slate-400 max-h-56 overflow-auto shadow"
+                                         style="display:none; left:0; top:100%;">
+                                        <template x-if="filteredHistoryProducts.length===0">
+                                            <div class="px-2 py-2 text-[12px] text-slate-500">No matching product.</div>
+                                        </template>
+                                        <template x-for="product in filteredHistoryProducts" :key="product.id">
+                                            <div class="px-2 py-2 text-[12px] cursor-pointer hover:bg-amber-100"
+                                                 :class="String(historySelectedProductId) === String(product.id) ? 'bg-amber-50 font-semibold' : ''"
+                                                 @mousedown.prevent="selectHistoryProduct(product)"
+                                                 x-text="product.name"></div>
+                                        </template>
+                                    </div>
                                 </div>
                                 <div class="prd-history-filter-field">
                                     <label for="stock_history_from">From :</label>

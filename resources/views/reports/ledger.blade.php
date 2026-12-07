@@ -200,17 +200,36 @@
 
                     <div class="flex items-center gap-2">
                         <label class="font-bold w-28 text-right">Select Customer:</label>
-                        <select x-model="selectedAccountId" class="lr-select flex-1">
-                            <option value="">-- Select Customer --</option>
-                            <template x-for="acc in accounts" :key="acc.id">
-                                <option :value="acc.id" x-text="(acc.name || acc.account_title) + (acc.city ? ' - ' + acc.city : '')"></option>
-                            </template>
-                        </select>
+                        <div class="flex-1 min-w-0 relative" @click.outside="accountDropdownOpen=false">
+                            <input type="text"
+                                   x-model="accountSearch"
+                                   @focus="accountDropdownOpen=true"
+                                   @input="accountDropdownOpen=true; onAccountSearchInput()"
+                                   @keydown.escape="accountDropdownOpen=false"
+                                   class="lr-select w-full"
+                                   placeholder="Search or select customer"
+                                   autocomplete="off">
+                            <button type="button" class="absolute inset-y-0 right-0 px-2 text-slate-500" style="border:0;background:transparent;"
+                                    @click="accountDropdownOpen=!accountDropdownOpen" aria-label="Toggle customer list">
+                                <i class="fas fa-chevron-down text-[10px]"></i>
+                            </button>
+                            <div x-show="accountDropdownOpen" x-transition class="absolute z-30 w-full bg-white border border-slate-400 max-h-56 overflow-auto shadow" style="display:none;">
+                                <template x-if="filteredAccounts.length===0">
+                                    <div class="px-2 py-2 text-[12px] text-slate-500">No matching customer.</div>
+                                </template>
+                                <template x-for="acc in filteredAccounts" :key="acc.id">
+                                    <div class="px-2 py-2 text-[12px] cursor-pointer hover:bg-amber-100"
+                                         :class="String(selectedAccountId) === String(acc.id) ? 'bg-amber-50 font-semibold' : ''"
+                                         @mousedown.prevent="selectAccount(acc)"
+                                         x-text="(acc.name || acc.account_title) + (acc.city ? ' - ' + acc.city : '')"></div>
+                                </template>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="flex items-center gap-2">
                         <label class="font-bold w-28 text-right">Select Customer ID:</label>
-                        <select x-model="selectedAccountId" class="lr-select flex-1">
+                        <select x-model="selectedAccountId" @change="syncAccountSearchFromId()" class="lr-select flex-1">
                             <option value="">-- Select ID --</option>
                             <template x-for="acc in accounts" :key="'id-' + acc.id">
                                 <option :value="acc.id" x-text="acc.id + ' - ' + (acc.name || acc.account_title)"></option>
@@ -347,6 +366,8 @@ function ledgerReport(config) {
         invoiceNoFilter: '',
         searchBy: 'name',
         selectedAccountId: '',
+        accountSearch: '',
+        accountDropdownOpen: false,
 
         loading: false,
         errorMessage: '',
@@ -369,6 +390,38 @@ function ledgerReport(config) {
             const mm = String(d.getMonth() + 1).padStart(2, '0');
             const yyyy = d.getFullYear();
             return `${dd}-${mm}-${yyyy}`;
+        },
+
+        get filteredAccounts() {
+            const term = String(this.accountSearch || '').trim().toLowerCase();
+            if (!term) return this.accounts;
+            return this.accounts.filter(acc => {
+                const name = String(acc.name || acc.account_title || '').toLowerCase();
+                const city = String(acc.city || '').toLowerCase();
+                const id = String(acc.id || '');
+                return name.includes(term) || city.includes(term) || id.includes(term);
+            });
+        },
+        selectAccount(acc) {
+            this.selectedAccountId = acc ? String(acc.id) : '';
+            this.accountSearch = acc ? ((acc.name || acc.account_title || '') + (acc.city ? ' - ' + acc.city : '')) : '';
+            this.accountDropdownOpen = false;
+        },
+        onAccountSearchInput() {
+            const term = String(this.accountSearch || '').trim().toLowerCase();
+            const selected = this.accounts.find(a => String(a.id) === String(this.selectedAccountId));
+            const selectedLabel = selected ? ((selected.name || selected.account_title || '') + (selected.city ? ' - ' + selected.city : '')).toLowerCase() : '';
+            if (!term) {
+                this.selectedAccountId = '';
+                return;
+            }
+            if (this.selectedAccountId && term !== selectedLabel) {
+                this.selectedAccountId = '';
+            }
+        },
+        syncAccountSearchFromId() {
+            const selected = this.accounts.find(a => String(a.id) === String(this.selectedAccountId));
+            this.accountSearch = selected ? ((selected.name || selected.account_title || '') + (selected.city ? ' - ' + selected.city : '')) : '';
         },
 
         async searchLedger() {

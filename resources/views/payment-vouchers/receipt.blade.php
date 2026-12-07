@@ -43,10 +43,38 @@
 
         <div class="rv-grid">
             <label class="rv-label" for="rv-customer">Customer:</label>
-            <select id="rv-customer" class="rv-select" x-model="customerId" @change="loadBalance()">
-                <option value="">Select Customer</option>
-                <template x-for="account in customers" :key="account.id"><option :value="account.id" x-text="account.name || account.account_title"></option></template>
-            </select>
+            <div class="relative" @click.outside="customerOpen=false">
+                <input id="rv-customer"
+                       class="rv-select"
+                       type="text"
+                       x-model="customerSearch"
+                       @focus="customerOpen=true"
+                       @input="customerOpen=true; onCustomerSearchInput()"
+                       @keydown.escape="customerOpen=false"
+                       placeholder="Search or select customer"
+                       autocomplete="off">
+                <button type="button"
+                        class="absolute inset-y-0 right-0 px-2 text-slate-500"
+                        style="border:0;background:transparent;"
+                        @click="customerOpen=!customerOpen; $nextTick(() => document.getElementById('rv-customer').focus())"
+                        aria-label="Toggle customer list">
+                    <i class="fas fa-chevron-down text-[10px]"></i>
+                </button>
+                <div x-show="customerOpen"
+                     x-transition
+                     class="absolute z-20 w-full bg-white border border-slate-400 max-h-56 overflow-auto shadow"
+                     style="display:none;">
+                    <template x-if="filteredCustomers.length===0">
+                        <div class="px-2 py-2 text-xs text-slate-500">No matching customer.</div>
+                    </template>
+                    <template x-for="account in filteredCustomers" :key="account.id">
+                        <div class="px-2 py-2 text-[12px] cursor-pointer hover:bg-amber-100"
+                             :class="String(customerId) === String(account.id) ? 'bg-amber-50 font-semibold' : ''"
+                             @mousedown.prevent="selectCustomer(account)"
+                             x-text="account.name || account.account_title"></div>
+                    </template>
+                </div>
+            </div>
 
             <span class="rv-label">Previous Balance:</span>
             <div class="rv-balance" x-text="balanceLoading ? 'Loading...' : formatMoney(balance) + ' ' + balanceSide"></div>
@@ -65,8 +93,12 @@
 
             
             <span class="rv-label">Adjust Balance:</span>
-            <div class="flex gap-2">
-                <button type="button" class="rv-btn rv-plus" @click="openAdjustment('plus')" :disabled="!customerId">+ Add</button>
+            <div class="flex items-center gap-3">
+                <label class="inline-flex items-center gap-2 text-[12px] select-none" style="white-space:nowrap;">
+                    <input type="checkbox" x-model="adjustBalanceEnabled" style="width:14px;height:14px;accent-color:#2563eb;margin:0;">
+                    <span style="font-weight:700;color:#dc2626;">Active / Deactive</span>
+                </label>
+                <button type="button" class="rv-btn rv-plus" @click="openAdjustment('plus')" :disabled="!customerId || !adjustBalanceEnabled">+ Add</button>
             </div>
         </div>
 
@@ -155,10 +187,12 @@ function receiptVoucherForm(config) {
     return {
         customers:config.customers||[], vouchers:config.vouchers||[],
         storeUrl:config.storeUrl, balanceUrl:config.balanceUrl, adjustmentUrl:config.adjustmentUrl, csrfToken:config.csrfToken,
-        customerId:'', amount:'', description:'', mode:'Cash',
+        customerId:'', customerSearch:'', customerOpen:false,
+        amount:'', description:'', mode:'Cash',
         balance:0, balanceSide:'Dr', balanceLoading:false,
         saving:false, message:'', isError:false, showAdjustment:false, adjustmentDirection:'plus',
         adjustmentAmount:'', adjustmentDescription:'',
+        adjustBalanceEnabled:false,
         voucherSearch:'', voucherPage:1, voucherPerPage:10,
         accountName(account){return account?(account.name||account.account_title||'-'):'-';},
         syncCustomerRemaining(accountId, balance, side){
@@ -199,6 +233,34 @@ function receiptVoucherForm(config) {
             return Array.from({ length: end - start + 1 }, (_, index) => start + index);
         },
         selectedCustomerName(){const c=this.customers.find(a=>String(a.id)===String(this.customerId));return this.accountName(c);},
+        get filteredCustomers(){
+            const term = String(this.customerSearch || '').trim().toLowerCase();
+            if (!term) return this.customers;
+            return this.customers.filter(account => {
+                const name = String(account.name || account.account_title || '').toLowerCase();
+                return name.includes(term);
+            });
+        },
+        selectCustomer(account){
+            this.customerId = account ? String(account.id) : '';
+            this.customerSearch = this.accountName(account);
+            this.customerOpen = false;
+            this.loadBalance();
+        },
+        onCustomerSearchInput(){
+            const term = String(this.customerSearch || '').trim().toLowerCase();
+            const selected = this.customers.find(a => String(a.id) === String(this.customerId));
+            const selectedName = this.accountName(selected).toLowerCase();
+
+            // If user edits/clears the input, clear selection (so they must pick a real customer)
+            if (!term) {
+                if (this.customerId) { this.customerId=''; this.balance=0; this.balanceSide='Dr'; }
+                return;
+            }
+            if (this.customerId && term !== selectedName) {
+                this.customerId=''; this.balance=0; this.balanceSide='Dr';
+            }
+        },
         formatMoney(value){return Number(value||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});},
         formatDate(value){return value?new Date(value).toLocaleDateString('en-GB'):'-';},
         notify(text,error=false){this.message=text;this.isError=error;},
@@ -217,8 +279,12 @@ function receiptVoucherForm(config) {
             try{const data=await this.post(this.storeUrl,{customer_account_id:this.customerId,amount:this.amount,description:this.description,payment_mode:this.mode});this.vouchers.unshift(data.voucher);this.voucherPage=1;this.balance=Number(data.balance||0);this.balanceSide=data.balance_side;this.syncCustomerRemaining(this.customerId, data.balance, data.balance_side);this.notify(data.message);this.amount='';this.description='';}
             catch(error){this.notify(error.message,true);}finally{this.saving=false;}
         },
-        openAdjustment(direction){this.adjustmentDirection=direction;this.adjustmentAmount='';this.adjustmentDescription='';this.showAdjustment=true;},
+        openAdjustment(direction){
+            if(!this.adjustBalanceEnabled) return;
+            this.adjustmentDirection=direction;this.adjustmentAmount='';this.adjustmentDescription='';this.showAdjustment=true;
+        },
         async saveAdjustment(){
+            if(!this.adjustBalanceEnabled)return this.notify('Adjust Balance is disabled.',true);
             if(!this.customerId)return this.notify('Select a customer.',true);
             if(!this.adjustmentAmount||Number(this.adjustmentAmount)<=0)return this.notify('Amount must be greater than zero.',true);
             if(!this.adjustmentDescription.trim())return this.notify('Description is required.',true);
@@ -226,7 +292,7 @@ function receiptVoucherForm(config) {
             try{const data=await this.post(this.adjustmentUrl,{customer_account_id:this.customerId,direction:this.adjustmentDirection,amount:this.adjustmentAmount,description:this.adjustmentDescription});this.balance=Number(data.balance||0);this.balanceSide=data.balance_side;this.syncCustomerRemaining(this.customerId, data.balance, data.balance_side);this.notify(data.message);this.showAdjustment=false;}
             catch(error){this.notify(error.message,true);}finally{this.saving=false;}
         },
-        resetForm(){this.customerId='';this.amount='';this.description='';this.mode='Cash';this.balance=0;this.balanceSide='Dr';this.message='';}
+        resetForm(){this.customerId='';this.customerSearch='';this.customerOpen=false;this.amount='';this.description='';this.mode='Cash';this.balance=0;this.balanceSide='Dr';this.message='';}
     };
 }
 </script>

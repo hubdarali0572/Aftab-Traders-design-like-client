@@ -263,24 +263,53 @@
             <div class="flex items-center gap-2 flex-1 min-w-[320px] max-w-[680px]">
                 <label class="text-[13px] font-bold text-[#1d4ed8] whitespace-nowrap">Select Customer:</label>
                 <template x-if="invoiceType === 'retail'">
-                    <div class="flex flex-1 gap-1">
-                        <input type="text" list="retail-customer-options" x-model="retailCustomerName"
-                               @input="matchRetailCustomer()" @change="loadCustomerInvoices()"
-                               class="csi-customer-select w-full" placeholder="Search or enter walking customer name">
-                        <datalist id="retail-customer-options">
-                            <template x-for="customer in retailCustomers" :key="customer.id">
-                                <option :value="customer.name"></option>
+                    <div class="flex-1 min-w-0 relative" @click.outside="retailCustomerDropdownOpen=false">
+                        <input type="text" x-model="retailCustomerName"
+                               @focus="retailCustomerDropdownOpen=true"
+                               @input="onRetailCustomerSearchInput()"
+                               @change="loadCustomerInvoices()"
+                               @keydown.escape="retailCustomerDropdownOpen=false"
+                               class="csi-customer-select w-full" placeholder="Search or enter walking customer name" autocomplete="off">
+                        <button type="button" class="absolute inset-y-0 right-0 px-2 text-slate-500" style="border:0;background:transparent;"
+                                @click="retailCustomerDropdownOpen=!retailCustomerDropdownOpen" aria-label="Toggle customer list">
+                            <i class="fas fa-chevron-down text-[10px]"></i>
+                        </button>
+                        <div x-show="retailCustomerDropdownOpen" x-transition class="absolute z-30 w-full bg-white border border-slate-400 max-h-56 overflow-auto shadow" style="display:none;">
+                            <template x-if="filteredRetailCustomers.length===0">
+                                <div class="px-2 py-2 text-[12px] text-slate-500">No matching customer.</div>
                             </template>
-                        </datalist>
+                            <template x-for="customer in filteredRetailCustomers" :key="customer.id">
+                                <div class="px-2 py-2 text-[12px] cursor-pointer hover:bg-amber-100"
+                                     :class="String(selectedRetailCustomerId) === String(customer.id) ? 'bg-amber-50 font-semibold' : ''"
+                                     @mousedown.prevent="selectRetailCustomer(customer)"
+                                     x-text="customer.name"></div>
+                            </template>
+                        </div>
                     </div>
                 </template>
                 <template x-if="invoiceType !== 'retail'">
-                    <select x-model="selectedAccountId" @change="loadCustomerInvoices()" class="csi-customer-select w-full">
-                        <option value="">-- Select Customer --</option>
-                        <template x-for="acc in accounts" :key="acc.id">
-                            <option :value="acc.id" x-text="acc.name || acc.account_title"></option>
-                        </template>
-                    </select>
+                    <div class="flex-1 min-w-0 relative" @click.outside="accountDropdownOpen=false">
+                        <input type="text" x-model="accountSearch"
+                               @focus="accountDropdownOpen=true"
+                               @input="accountDropdownOpen=true; onAccountSearchInput()"
+                               @keydown.escape="accountDropdownOpen=false"
+                               class="csi-customer-select w-full" placeholder="Search or select customer" autocomplete="off">
+                        <button type="button" class="absolute inset-y-0 right-0 px-2 text-slate-500" style="border:0;background:transparent;"
+                                @click="accountDropdownOpen=!accountDropdownOpen" aria-label="Toggle customer list">
+                            <i class="fas fa-chevron-down text-[10px]"></i>
+                        </button>
+                        <div x-show="accountDropdownOpen" x-transition class="absolute z-30 w-full bg-white border border-slate-400 max-h-56 overflow-auto shadow" style="display:none;">
+                            <template x-if="filteredAccounts.length===0">
+                                <div class="px-2 py-2 text-[12px] text-slate-500">No matching customer.</div>
+                            </template>
+                            <template x-for="acc in filteredAccounts" :key="acc.id">
+                                <div class="px-2 py-2 text-[12px] cursor-pointer hover:bg-amber-100"
+                                     :class="String(selectedAccountId) === String(acc.id) ? 'bg-amber-50 font-semibold' : ''"
+                                     @mousedown.prevent="selectAccount(acc)"
+                                     x-text="(acc.name || acc.account_title) + (acc.city ? ' - ' + acc.city : '')"></div>
+                            </template>
+                        </div>
+                    </div>
                 </template>
             </div>
 
@@ -319,12 +348,31 @@
                         <span class="text-slate-600" x-text="invoiceType === 'retail' ? 'Qty (Shop, PCS): ' + selectedShopPcs : 'Qty (Godown): ' + selectedGodownCtns">Qty (Godown): 0</span>
                         <span x-show="invoiceType !== 'retail'" class="text-slate-600">PCS: <span x-text="remainingProductPcs">0</span></span>
                     </div>
-                    <select x-model="entry.productId" @change="onProductChange()" class="csi-select w-full">
-                        <option value="">-- Select Product --</option>
-                        <template x-for="prod in products" :key="prod.id">
-                            <option :value="prod.id" x-text="prod.name + (prod.pcs ? ' [' + prod.pcs + ']' : '')"></option>
-                        </template>
-                    </select>
+                    <div class="relative" @click.outside="entry.productDropdownOpen=false">
+                        <input type="text"
+                               x-model="entry.productSearch"
+                               @focus="entry.productDropdownOpen=true"
+                               @input="onProductSearchInput()"
+                               @keydown.escape="entry.productDropdownOpen=false"
+                               class="csi-select w-full"
+                               placeholder="Search or select product"
+                               autocomplete="off">
+                        <button type="button" class="absolute inset-y-0 right-0 px-2 text-slate-500" style="border:0;background:transparent;"
+                                @click="entry.productDropdownOpen=!entry.productDropdownOpen" aria-label="Toggle product list">
+                            <i class="fas fa-chevron-down text-[10px]"></i>
+                        </button>
+                        <div x-show="entry.productDropdownOpen" x-transition class="absolute z-30 w-full bg-white border border-slate-400 max-h-56 overflow-auto shadow" style="display:none;">
+                            <template x-if="filteredProducts.length===0">
+                                <div class="px-2 py-2 text-[12px] text-slate-500">No matching product.</div>
+                            </template>
+                            <template x-for="prod in filteredProducts" :key="prod.id">
+                                <div class="px-2 py-2 text-[12px] cursor-pointer hover:bg-amber-100"
+                                     :class="String(entry.productId) === String(prod.id) ? 'bg-amber-50 font-semibold' : ''"
+                                     @mousedown.prevent="selectProduct(prod)"
+                                     x-text="prod.name + (prod.pcs ? ' [' + prod.pcs + ']' : '')"></div>
+                            </template>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Colour -->
@@ -845,8 +893,11 @@ function creditSaleInvoice(config) {
         csrfToken: config.csrfToken,
 
         selectedAccountId: '',
+        accountSearch: '',
+        accountDropdownOpen: false,
         selectedRetailCustomerId: '',
         retailCustomerName: '',
+        retailCustomerDropdownOpen: false,
         customerInvoices: [],
         invoiceSearch: '',
         loadingInvoices: false,
@@ -875,6 +926,8 @@ function creditSaleInvoice(config) {
             qty: '',
             type: config.invoiceType === 'retail' ? 'PCS' : 'CARTON',
             productId: '',
+            productSearch: '',
+            productDropdownOpen: false,
             colourId: '',
             rate: ''
         },
@@ -895,6 +948,41 @@ function creditSaleInvoice(config) {
 
         get selectedProduct() {
             return this.products.find(p => String(p.id) === String(this.entry.productId)) || null;
+        },
+
+        get filteredProducts() {
+            const term = String(this.entry.productSearch || '').trim().toLowerCase();
+            if (!term) return this.products;
+            return this.products.filter(prod => {
+                const name = String(prod.name || '').toLowerCase();
+                const pcs = String(prod.pcs ?? '').toLowerCase();
+                return name.includes(term) || pcs.includes(term);
+            });
+        },
+
+        selectProduct(prod) {
+            this.entry.productId = prod ? String(prod.id) : '';
+            this.entry.productSearch = prod ? (prod.name + (prod.pcs ? ' [' + prod.pcs + ']' : '')) : '';
+            this.entry.productDropdownOpen = false;
+            this.onProductChange();
+        },
+
+        onProductSearchInput() {
+            this.entry.productDropdownOpen = true;
+            const term = String(this.entry.productSearch || '').trim().toLowerCase();
+            const selected = this.selectedProduct;
+            const selectedLabel = selected ? (selected.name + (selected.pcs ? ' [' + selected.pcs + ']' : '')) : '';
+            if (!term) {
+                this.entry.productId = '';
+                this.entry.colourId = '';
+                this.entry.rate = '';
+                return;
+            }
+            if (this.entry.productId && term.toLowerCase() !== selectedLabel.toLowerCase()) {
+                this.entry.productId = '';
+                this.entry.colourId = '';
+                this.entry.rate = '';
+            }
         },
 
         get availableColours() {
@@ -1108,15 +1196,18 @@ function creditSaleInvoice(config) {
 
         resetForm() {
             this.selectedAccountId = '';
+            this.accountSearch = '';
+            this.accountDropdownOpen = false;
             this.selectedRetailCustomerId = '';
             this.retailCustomerName = '';
+            this.retailCustomerDropdownOpen = false;
             this.customerInvoices = [];
             this.tellerName = '';
             this.discount = '';
             this.otherExpenses = '';
             this.adjAmount = '0.00';
             this.items = [];
-            this.entry = { qty: '', type: this.invoiceType === 'retail' ? 'PCS' : 'CARTON', productId: '', colourId: '', rate: '' };
+            this.entry = { qty: '', type: this.invoiceType === 'retail' ? 'PCS' : 'CARTON', productId: '', productSearch: '', productDropdownOpen: false, colourId: '', rate: '' };
             this.statusMessage = '';
         },
 
@@ -1133,6 +1224,62 @@ function creditSaleInvoice(config) {
                 d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
         },
 
+        get filteredAccounts() {
+            const term = String(this.accountSearch || '').trim().toLowerCase();
+            if (!term) return this.accounts;
+            return this.accounts.filter(acc => {
+                const name = String(acc.name || acc.account_title || '').toLowerCase();
+                const city = String(acc.city || '').toLowerCase();
+                const id = String(acc.id || '');
+                return name.includes(term) || city.includes(term) || id.includes(term);
+            });
+        },
+        selectAccount(acc) {
+            this.selectedAccountId = acc ? String(acc.id) : '';
+            this.accountSearch = acc ? (acc.name || acc.account_title || '') : '';
+            this.accountDropdownOpen = false;
+            this.loadCustomerInvoices();
+        },
+        onAccountSearchInput() {
+            const term = String(this.accountSearch || '').trim().toLowerCase();
+            const selected = this.accounts.find(a => String(a.id) === String(this.selectedAccountId));
+            const selectedName = String(selected ? (selected.name || selected.account_title || '') : '').trim().toLowerCase();
+            if (!term) {
+                if (this.selectedAccountId) {
+                    this.selectedAccountId = '';
+                    this.customerInvoices = [];
+                }
+                return;
+            }
+            if (this.selectedAccountId && term !== selectedName) {
+                this.selectedAccountId = '';
+                this.customerInvoices = [];
+            }
+        },
+        get filteredRetailCustomers() {
+            const term = String(this.retailCustomerName || '').trim().toLowerCase();
+            if (!term) return this.retailCustomers;
+            return this.retailCustomers.filter(customer => String(customer.name || '').toLowerCase().includes(term));
+        },
+        selectRetailCustomer(customer) {
+            this.retailCustomerName = customer ? (customer.name || '') : '';
+            this.selectedRetailCustomerId = customer ? String(customer.id) : '';
+            this.retailCustomerDropdownOpen = false;
+            this.loadCustomerInvoices();
+        },
+        onRetailCustomerSearchInput() {
+            this.retailCustomerDropdownOpen = true;
+            this.matchRetailCustomer();
+            // if typed name doesn't match selected id, invoices should refresh on change/selection;
+            // keep existing behavior by loading when exact match found
+            const match = this.retailCustomers.find(customer =>
+                customer.name.trim().toLowerCase() === this.retailCustomerName.trim().toLowerCase()
+            );
+            if (!match) {
+                this.selectedRetailCustomerId = '';
+                this.customerInvoices = [];
+            }
+        },
         matchRetailCustomer() {
             const match = this.retailCustomers.find(customer =>
                 customer.name.trim().toLowerCase() === this.retailCustomerName.trim().toLowerCase()
