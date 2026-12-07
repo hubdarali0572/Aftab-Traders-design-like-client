@@ -64,6 +64,7 @@
                     m: @json(old('m', '')),
                     kg: @json(old('kg', '')),
                     rate: @json(old('rate', '0')),
+                    is_active: {{ old('name') !== null ? (old('is_active', '0') == '1' ? 'true' : 'false') : 'true' }},
                 },
 
                 get filteredProducts() {
@@ -140,6 +141,7 @@
                         m: product.m || '',
                         kg: product.kg || '',
                         rate: product.rate ?? '0',
+                        is_active: Boolean(product.is_active),
                     };
                     this.nameError = '';
                 },
@@ -156,6 +158,7 @@
                         m: '',
                         kg: '',
                         rate: '0',
+                        is_active: true,
                     };
                     this.nameError = '';
                 },

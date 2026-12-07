@@ -10,17 +10,33 @@ use Illuminate\View\View;
 class ProductController extends Controller
 {
     /**
-     * Display the Products Management workspace.
+     * Display the Products Management workspace (active products).
      */
     public function index(): View
     {
         $products = Product::query()
+            ->where('is_active', true)
             ->withSum('colours as qty_godown_total', 'qty_godown')
             ->withSum('colours as qty_shop_total', 'qty_shop')
             ->orderBy('id', 'asc')
             ->get();
 
         return view('products.index', compact('products'));
+    }
+
+    /**
+     * Display deactivated products.
+     */
+    public function deactive(): View
+    {
+        $products = Product::query()
+            ->where('is_active', false)
+            ->withSum('colours as qty_godown_total', 'qty_godown')
+            ->withSum('colours as qty_shop_total', 'qty_shop')
+            ->orderBy('id', 'asc')
+            ->get();
+
+        return view('products.deactive', compact('products'));
     }
 
     /**
@@ -34,10 +50,12 @@ class ProductController extends Controller
         $data['rate'] = $data['rate'] ?? 0;
         $data['is_active'] = $request->has('is_active') ? $request->boolean('is_active') : true;
 
-        Product::create($data);
+        $product = Product::create($data);
+
+        $redirectRoute = $product->is_active ? 'products.index' : 'products.deactive';
 
         return redirect()
-            ->route('products.index')
+            ->route($redirectRoute)
             ->with('success', 'Product Saved Successfully.');
     }
 
@@ -56,8 +74,22 @@ class ProductController extends Controller
 
         $product->update($data);
 
+        $redirectRoute = $product->is_active ? 'products.index' : 'products.deactive';
+
         return redirect()
-            ->route('products.index')
+            ->route($redirectRoute)
             ->with('success', 'Product Updated Successfully.');
+    }
+
+    /**
+     * Activate a deactivated product.
+     */
+    public function activate(Product $product): RedirectResponse
+    {
+        $product->update(['is_active' => true]);
+
+        return redirect()
+            ->route('products.deactive')
+            ->with('success', 'Product Activated Successfully.');
     }
 }

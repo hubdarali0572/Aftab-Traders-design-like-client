@@ -257,12 +257,21 @@
                     <div class="ribbon-group">
                         <div class="ribbon-group-items">
                             <a href="{{ route('products.index') }}"
-                               class="ribbon-action-btn {{ request()->routeIs('products.*') ? 'ribbon-action-active' : '' }} group text-decoration-none"
+                               class="ribbon-action-btn {{ request()->routeIs('products.index') || (request()->routeIs('products.*') && !request()->routeIs('products.deactive')) ? 'ribbon-action-active' : '' }} group text-decoration-none"
                                title="Add Product">
                                 <span class="ribbon-icon-box border-blue-500 text-blue-700 dark:text-blue-400">
                                     <i class="fas fa-plus text-xs"></i>
                                 </span>
                                 <span class="ribbon-btn-label">Add Product</span>
+                            </a>
+
+                            <a href="{{ route('products.deactive') }}"
+                               class="ribbon-action-btn {{ request()->routeIs('products.deactive') ? 'ribbon-action-active' : '' }} group text-decoration-none"
+                               title="Deactive Product">
+                                <span class="ribbon-icon-box border-amber-500 text-amber-700 dark:text-amber-400">
+                                    <i class="fas fa-ban text-xs"></i>
+                                </span>
+                                <span class="ribbon-btn-label">Deactive Product</span>
                             </a>
 
                             {{-- <button type="button" class="ribbon-action-btn group border-0 cursor-pointer" title="Send SMS">

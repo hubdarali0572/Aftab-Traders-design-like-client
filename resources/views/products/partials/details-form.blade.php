@@ -78,12 +78,23 @@
                            class="prd-input prd-input-number prd-input-xs @error('rate') is-invalid @enderror">
                 </div>
             </div>
+
+            <div class="prd-inline-fields">
+                <div class="prd-inline-field prd-status-field">
+                    <label class="prd-label prd-label-inline">Status:</label>
+                    <label class="prd-status-check">
+                        <input type="hidden" name="is_active" value="0">
+                        <input id="prd_is_active" type="checkbox" name="is_active" value="1" x-model="formData.is_active" class="prd-checkbox">
+                        <span class="prd-status-text">Active / De-Active</span>
+                    </label>
+                </div>
+            </div>
         </div>
 
         <div class="prd-actions-bar prd-add-actions">
-            <button type="button" @click="submitForm()" class="prd-bevel-btn" title="Save">
+            <button type="button" @click="submitForm()" class="prd-bevel-btn" :title="isEditMode ? 'Update' : 'Save'">
                 <i class="fa-solid fa-floppy-disk prd-icon-save"></i>
-                <span>Save</span>
+                <span x-text="isEditMode ? 'Update' : 'Save'">Save</span>
             </button>
             <button type="button" @click="resetForm()" class="prd-bevel-btn" title="Refresh">
                 <i class="fa-solid fa-rotate prd-icon-refresh"></i>

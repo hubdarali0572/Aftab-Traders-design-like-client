@@ -36,6 +36,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('accounts', AccountController::class)->only(['index', 'store', 'update', 'destroy']);
 
     // Products Management Routes
+    Route::get('products/deactive', [ProductController::class, 'deactive'])->name('products.deactive');
+    Route::patch('products/{product}/activate', [ProductController::class, 'activate'])->name('products.activate');
     Route::resource('products', ProductController::class)->only(['index', 'store', 'update']);
     Route::get('products/{product}/detail', [ProductDetailController::class, 'show'])->name('products.detail');
     Route::put('products/{product}/colours', [ProductDetailController::class, 'saveColours'])->name('products.colours.save');

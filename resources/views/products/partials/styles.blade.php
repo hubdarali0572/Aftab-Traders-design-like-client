@@ -358,6 +358,30 @@
 .prd-icon-exit { color: #dc2626; font-size: 14px; }
 .prd-icon-add { color: #15803d; font-size: 13px; }
 .prd-icon-remove { color: #dc2626; font-size: 13px; }
+.prd-icon-activate { color: #16a34a; }
+
+.prd-status-field {
+  min-width: 120px;
+}
+
+.prd-status-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  font-size: 12px;
+  color: #1f2937;
+  white-space: nowrap;
+  cursor: pointer;
+  margin: 0;
+}
+
+.prd-status-text {
+  font-size: 12px;
+  font-weight: 700;
+  color: #dc2626;
+  user-select: none;
+}
 
 /* Data grid */
 .prd-table-toolbar {

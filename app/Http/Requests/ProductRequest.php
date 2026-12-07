@@ -35,6 +35,7 @@ class ProductRequest extends FormRequest
             'm' => ['nullable', 'string', 'max:50'],
             'kg' => ['nullable', 'string', 'max:50'],
             'rate' => ['nullable', 'numeric', 'min:0'],
+            'is_active' => ['nullable', 'boolean'],
         ];
     }
 
