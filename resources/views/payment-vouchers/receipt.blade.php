@@ -66,8 +66,7 @@
             
             <span class="rv-label">Adjust Balance:</span>
             <div class="flex gap-2">
-                <button type="button" class="rv-btn rv-plus" @click="openAdjustment('plus')" :disabled="!customerId">+ Increase</button>
-                <button type="button" class="rv-btn rv-minus" @click="openAdjustment('minus')" :disabled="!customerId">− Decrease</button>
+                <button type="button" class="rv-btn rv-plus" @click="openAdjustment('plus')" :disabled="!customerId">+ Add</button>
             </div>
         </div>
 
