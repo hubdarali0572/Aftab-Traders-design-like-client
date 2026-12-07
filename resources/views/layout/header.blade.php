@@ -43,7 +43,7 @@
     $isSuperAdmin = $loggedInUser?->isSuperAdmin() ?? false;
     $hasModule = static fn (string $module): bool => $loggedInUser?->hasModule($module) ?? false;
     $showUsersTab = $hasModule('Add New Users');
-    $showDefinitionsTab = $hasModule('Add New Customers') || $hasModule('Add New Product') || request()->routeIs('purchase-products.*');
+    $showDefinitionsTab = $hasModule('Add New Customers') || $hasModule('Add New Product') || $hasModule('Add New Purchase Product');
     $showSalesGroup = $hasModule('Sale Invoice') || $hasModule('Retail Invoice') || $hasModule('Payment Voucher');
     $showReportsGroup = $hasModule('Invoice / Voucher Preview')
         || $hasModule('Ledger Report')
@@ -52,7 +52,9 @@
         || $hasModule('CBM Report')
         || $hasModule('Retail Sale Report');
     $showMainMenuTab = $showSalesGroup || $hasModule('Stock Management') || $showReportsGroup;
-    $definitionsTargetRoute = $hasModule('Add New Customers') ? 'accounts.index' : 'products.index';
+    $definitionsTargetRoute = $hasModule('Add New Customers')
+        ? 'accounts.index'
+        : ($hasModule('Add New Product') ? 'products.index' : 'purchase-products.index');
     $mainMenuTargets = [
         'Sale Invoice' => 'sale-invoices.create',
         'Retail Invoice' => 'retail-invoices.create',
@@ -168,7 +170,7 @@
             <!-- Definitions Tab -->
             @if ($showDefinitionsTab)
                 <button type="button"
-                        @click="@if ($definitionsTargetRoute === 'accounts.index' && request()->routeIs('accounts.*')) activeTab = 'definitions'; window.dispatchEvent(new CustomEvent('header-tab-changed', { detail: 'definitions' })); window.dispatchEvent(new CustomEvent('open-accounts-window')) @elseif ($definitionsTargetRoute === 'products.index' && request()->routeIs('products.*')) activeTab = 'definitions'; window.dispatchEvent(new CustomEvent('header-tab-changed', { detail: 'definitions' })) @else window.location.href = '{{ route($definitionsTargetRoute) }}' @endif"
+                        @click="@if ($definitionsTargetRoute === 'accounts.index' && request()->routeIs('accounts.*')) activeTab = 'definitions'; window.dispatchEvent(new CustomEvent('header-tab-changed', { detail: 'definitions' })); window.dispatchEvent(new CustomEvent('open-accounts-window')) @elseif ($definitionsTargetRoute === 'products.index' && request()->routeIs('products.*')) activeTab = 'definitions'; window.dispatchEvent(new CustomEvent('header-tab-changed', { detail: 'definitions' })) @elseif ($definitionsTargetRoute === 'purchase-products.index' && request()->routeIs('purchase-products.*')) activeTab = 'definitions'; window.dispatchEvent(new CustomEvent('header-tab-changed', { detail: 'definitions' })) @else window.location.href = '{{ route($definitionsTargetRoute) }}' @endif"
                         :class="activeTab === 'definitions' ? 'active' : ''"
                         class="aftab-tab-btn">
                     Definitions
@@ -292,19 +294,21 @@
                     </div>
                 @endif
 
-                <div class="ribbon-group">
-                    <div class="ribbon-group-items">
-                        <a href="{{ route('purchase-products.index') }}"
-                           class="ribbon-action-btn {{ request()->routeIs('purchase-products.*') ? 'ribbon-action-active' : '' }} group text-decoration-none"
-                           title="Purchase Product">
-                            <span class="ribbon-icon-box border-emerald-500 text-emerald-600 dark:text-emerald-400">
-                                <i class="fas fa-cart-plus text-xs"></i>
-                            </span>
-                            <span class="ribbon-btn-label">Purchase Product</span>
-                        </a>
+                @if ($hasModule('Add New Purchase Product'))
+                    <div class="ribbon-group">
+                        <div class="ribbon-group-items">
+                            <a href="{{ route('purchase-products.index') }}"
+                               class="ribbon-action-btn {{ request()->routeIs('purchase-products.*') ? 'ribbon-action-active' : '' }} group text-decoration-none"
+                               title="Purchase Product">
+                                <span class="ribbon-icon-box border-emerald-500 text-emerald-600 dark:text-emerald-400">
+                                    <i class="fas fa-cart-plus text-xs"></i>
+                                </span>
+                                <span class="ribbon-btn-label">Purchase Product</span>
+                            </a>
+                        </div>
+                        <div class="ribbon-group-title">Purchase</div>
                     </div>
-                    <div class="ribbon-group-title">Purchase</div>
-                </div>
+                @endif
 
             @if ($isSuperAdmin || (auth()->check() && auth()->user()->can('view role')))
                 <div class="ribbon-group">

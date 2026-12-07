@@ -296,6 +296,10 @@
                                         <span>Add New Product</span>
                                     </label>
                                     <label class="rights-check-label">
+                                        <input type="checkbox" value="Add New Purchase Product" name="modules[]" x-model="formData.modules" class="native-checkbox">
+                                        <span>Add New Purchase Product</span>
+                                    </label>
+                                    <label class="rights-check-label">
                                         <input type="checkbox" value="Stock Management" name="modules[]" x-model="formData.modules" class="native-checkbox">
                                         <span>Stock Management</span>
                                     </label>
@@ -1507,6 +1511,7 @@ function usersManagement() {
             'Add New Users',
             'Add New Customers',
             'Add New Product',
+            'Add New Purchase Product',
             'Stock Management',
             'Invoice / Voucher Preview',
             'Sale Invoice',

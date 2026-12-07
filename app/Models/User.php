@@ -74,8 +74,32 @@ class User extends Authenticatable
 
     public function hasModule(string $module): bool
     {
-        return $this->isSuperAdmin()
-            || in_array($module, $this->modules ?? [], true);
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
+        if (in_array($module, $this->modules ?? [], true)) {
+            return true;
+        }
+
+        return $this->hasPermissionForModule($module);
+    }
+
+    /**
+     * Match a module name against the existing Spatie permissions
+     * (e.g. "Add New Customers" maps to "add new customers").
+     * This keeps module rights and role permissions in sync.
+     */
+    protected function hasPermissionForModule(string $module): bool
+    {
+        $normalized = strtolower(trim(preg_replace('/[^a-z0-9]+/i', ' ', $module) ?? ''));
+
+        if ($normalized === '') {
+            return false;
+        }
+
+        return $this->getAllPermissions()
+            ->contains(static fn ($permission) => strtolower($permission->name) === $normalized);
     }
 
 

@@ -34,14 +34,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::resource('dashboard', DashboardController::class);
     Route::resource('users', UserController::class);
-    Route::get('accounts/deactive', [AccountController::class, 'deactive'])->name('accounts.deactive');
-    Route::patch('accounts/{account}/activate', [AccountController::class, 'activate'])->name('accounts.activate');
-    Route::resource('accounts', AccountController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::middleware('module:Add New Customers')->group(function () {
+        Route::get('accounts/deactive', [AccountController::class, 'deactive'])->name('accounts.deactive');
+        Route::patch('accounts/{account}/activate', [AccountController::class, 'activate'])->name('accounts.activate');
+        Route::resource('accounts', AccountController::class)->only(['index', 'store', 'update', 'destroy']);
+    });
 
     // Products Management Routes
-    Route::get('products/deactive', [ProductController::class, 'deactive'])->name('products.deactive');
-    Route::patch('products/{product}/activate', [ProductController::class, 'activate'])->name('products.activate');
-    Route::resource('products', ProductController::class)->only(['index', 'store', 'update']);
+    Route::middleware('module:Add New Product')->group(function () {
+        Route::get('products/deactive', [ProductController::class, 'deactive'])->name('products.deactive');
+        Route::patch('products/{product}/activate', [ProductController::class, 'activate'])->name('products.activate');
+        Route::resource('products', ProductController::class)->only(['index', 'store', 'update']);
+    });
     Route::get('products/{product}/detail', [ProductDetailController::class, 'show'])->name('products.detail');
     Route::put('products/{product}/colours', [ProductDetailController::class, 'saveColours'])->name('products.colours.save');
     Route::get('products/{product}/colours/{colour}/stock-in', [ProductStockController::class, 'createIn'])->name('products.stock-in.create');
@@ -54,11 +58,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('products/history/customer/{account}', [ProductHistoryController::class, 'customer'])->name('products.history.customer');
 
     // Purchase Products Routes
-    Route::get('purchase-products/{purchaseProduct}/edit', [PurchaseProductController::class, 'edit'])->name('purchase-products.edit');
-    Route::get('purchase-products/{purchaseProduct}', [PurchaseProductController::class, 'show'])->name('purchase-products.show');
-    Route::resource('purchase-products', PurchaseProductController::class)
-        ->only(['index', 'store', 'update', 'destroy'])
-        ->parameters(['purchase-products' => 'purchaseProduct']);
+    Route::middleware('module:Add New Purchase Product')->group(function () {
+        Route::get('purchase-products/{purchaseProduct}/edit', [PurchaseProductController::class, 'edit'])->name('purchase-products.edit');
+        Route::get('purchase-products/{purchaseProduct}', [PurchaseProductController::class, 'show'])->name('purchase-products.show');
+        Route::resource('purchase-products', PurchaseProductController::class)
+            ->only(['index', 'store', 'update', 'destroy'])
+            ->parameters(['purchase-products' => 'purchaseProduct']);
+    });
 
     // Sale Invoices Routes
     Route::get('sale-invoices/create', [SaleInvoiceController::class, 'create'])->name('sale-invoices.create');

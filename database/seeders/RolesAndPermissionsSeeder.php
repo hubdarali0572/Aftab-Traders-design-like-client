@@ -28,6 +28,7 @@ class RolesAndPermissionsSeeder extends Seeder
 
             // Definitions
             'add new product',
+            'add new purchase product',
 
             // Stock Management
             'stock management',
