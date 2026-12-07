@@ -13,7 +13,7 @@
                 <th>City</th>
                 <th>CreationDate</th>
                 <th>Status</th>
-                <th>Delete</th>
+                <th>Edit</th>
             </tr>
         </thead>
         <tbody>
@@ -31,11 +31,11 @@
                     </td>
                     <td style="text-align: center;" @click.stop>
                         <button type="button"
-                                @click="openDeleteModal(acc)"
-                                class="acc-row-delete-btn"
-                                title="Delete Account"
-                                aria-label="Delete Account">
-                            <i class="fa-solid fa-xmark"></i>
+                                @click="selectAccount(acc)"
+                                class="acc-row-edit-btn"
+                                title="Edit Account"
+                                aria-label="Edit Account">
+                            <i class="fa-solid fa-pen-to-square"></i>
                         </button>
                     </td>
                 </tr>

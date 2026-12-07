@@ -93,6 +93,7 @@
                 <div class="acc-row">
                     <label class="acc-label">Status:</label>
                     <label class="acc-status-check">
+                        <input type="hidden" name="is_active" value="0">
                         <input type="checkbox" name="is_active" value="1" x-model="formData.is_active" class="acc-checkbox">
                         <span class="acc-status-text">Active / De-Active</span>
                     </label>
@@ -164,9 +165,9 @@
                 </div>
 
                 <div class="acc-actions-bar">
-                    <button type="button" @click="submitForm()" class="acc-bevel-btn" title="Save">
+                    <button type="button" @click="submitForm()" class="acc-bevel-btn" :title="isEditMode ? 'Update' : 'Save'">
                         <i class="fa-solid fa-floppy-disk acc-icon-save"></i>
-                        <span>Save</span>
+                        <span x-text="isEditMode ? 'Update' : 'Save'">Save</span>
                     </button>
                     <button type="button" @click="resetForm()" class="acc-bevel-btn" title="Refresh">
                         <i class="fa-solid fa-rotate acc-icon-refresh"></i>

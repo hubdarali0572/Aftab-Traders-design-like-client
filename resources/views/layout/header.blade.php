@@ -228,26 +228,23 @@
                 @if ($hasModule('Add New Customers'))
                     <div class="ribbon-group">
                         <div class="ribbon-group-items">
-                            @if (request()->routeIs('accounts.*'))
-                                <button type="button"
-                                        @click="window.dispatchEvent(new CustomEvent('open-accounts-window'))"
-                                        class="ribbon-action-btn ribbon-action-active group border-0 cursor-pointer"
-                                        title="Add Accounts">
-                                    <span class="ribbon-icon-box border-sky-400 text-sky-600 dark:text-sky-400">
-                                        <i class="fas fa-users text-xs"></i>
-                                    </span>
-                                    <span class="ribbon-btn-label">Add Accounts</span>
-                                </button>
-                            @else
-                                <a href="{{ route('accounts.index') }}"
-                                   class="ribbon-action-btn group text-decoration-none"
-                                   title="Add Accounts">
-                                    <span class="ribbon-icon-box border-sky-400 text-sky-600 dark:text-sky-400">
-                                        <i class="fas fa-users text-xs"></i>
-                                    </span>
-                                    <span class="ribbon-btn-label">Add Accounts</span>
-                                </a>
-                            @endif
+                            <a href="{{ route('accounts.index') }}"
+                               class="ribbon-action-btn {{ request()->routeIs('accounts.index') || (request()->routeIs('accounts.*') && !request()->routeIs('accounts.deactive')) ? 'ribbon-action-active' : '' }} group text-decoration-none"
+                               title="Add Accounts">
+                                <span class="ribbon-icon-box border-sky-400 text-sky-600 dark:text-sky-400">
+                                    <i class="fas fa-users text-xs"></i>
+                                </span>
+                                <span class="ribbon-btn-label">Add Accounts</span>
+                            </a>
+
+                            <a href="{{ route('accounts.deactive') }}"
+                               class="ribbon-action-btn {{ request()->routeIs('accounts.deactive') ? 'ribbon-action-active' : '' }} group text-decoration-none"
+                               title="Deactive Account">
+                                <span class="ribbon-icon-box border-amber-500 text-amber-700 dark:text-amber-400">
+                                    <i class="fas fa-ban text-xs"></i>
+                                </span>
+                                <span class="ribbon-btn-label">Deactive Account</span>
+                            </a>
                         </div>
                         <div class="ribbon-group-title">Accounts</div>
                     </div>

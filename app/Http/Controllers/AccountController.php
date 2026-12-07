@@ -11,15 +11,27 @@ use Illuminate\View\View;
 class AccountController extends Controller
 {
     /**
-     * Display the Accounts Management workspace.
+     * Display the Accounts Management workspace (active accounts).
      */
     public function index(): View
     {
         $accounts = Schema::hasTable('accounts')
-            ? Account::orderBy('id', 'asc')->get()
+            ? Account::where('is_active', true)->orderBy('id', 'asc')->get()
             : collect();
 
         return view('definitions.accounts.index', compact('accounts'));
+    }
+
+    /**
+     * Display deactivated accounts.
+     */
+    public function deactive(): View
+    {
+        $accounts = Schema::hasTable('accounts')
+            ? Account::where('is_active', false)->orderBy('id', 'asc')->get()
+            : collect();
+
+        return view('definitions.accounts.deactive', compact('accounts'));
     }
 
     /**
@@ -29,12 +41,13 @@ class AccountController extends Controller
     {
         $data = $request->validated();
         $data['user_id'] = auth()->id();
-        $data['is_active'] = $request->boolean('is_active');
+        $data['is_active'] = $request->has('is_active') ? $request->boolean('is_active') : true;
 
-        Account::create($data);
+        $account = Account::create($data);
+        $redirectRoute = $account->is_active ? 'accounts.index' : 'accounts.deactive';
 
         return redirect()
-            ->route('accounts.index')
+            ->route($redirectRoute)
             ->with('success', 'Account Saved Successfully.');
     }
 
@@ -44,13 +57,26 @@ class AccountController extends Controller
     public function update(AccountRequest $request, Account $account): RedirectResponse
     {
         $data = $request->validated();
-        $data['is_active'] = $request->boolean('is_active');
+        $data['is_active'] = $request->has('is_active') ? $request->boolean('is_active') : $account->is_active;
 
         $account->update($data);
+        $redirectRoute = $account->is_active ? 'accounts.index' : 'accounts.deactive';
 
         return redirect()
-            ->route('accounts.index')
+            ->route($redirectRoute)
             ->with('success', 'Account Updated Successfully.');
+    }
+
+    /**
+     * Activate a deactivated account.
+     */
+    public function activate(Account $account): RedirectResponse
+    {
+        $account->update(['is_active' => true]);
+
+        return redirect()
+            ->route('accounts.deactive')
+            ->with('success', 'Account Activated Successfully.');
     }
 
     /**

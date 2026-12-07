@@ -33,6 +33,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::resource('dashboard', DashboardController::class);
     Route::resource('users', UserController::class);
+    Route::get('accounts/deactive', [AccountController::class, 'deactive'])->name('accounts.deactive');
+    Route::patch('accounts/{account}/activate', [AccountController::class, 'activate'])->name('accounts.activate');
     Route::resource('accounts', AccountController::class)->only(['index', 'store', 'update', 'destroy']);
 
     // Products Management Routes

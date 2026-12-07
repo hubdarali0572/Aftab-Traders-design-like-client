@@ -483,6 +483,58 @@
   color: #ffffff;
 }
 
+.acc-row-activate-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 3px;
+  border: 1px solid #bbf7d0;
+  background: #f0fdf4;
+  color: #16a34a;
+  font-size: 11px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.acc-row-activate-btn:hover {
+  background: #16a34a;
+  border-color: #15803d;
+  color: #ffffff;
+}
+
+.acc-row-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 3px;
+  border: 1px solid #bfdbfe;
+  background: #eff6ff;
+  color: #2563eb;
+  font-size: 11px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.acc-row-edit-btn:hover {
+  background: #2563eb;
+  border-color: #1d4ed8;
+  color: #ffffff;
+}
+
+.acc-table-row.acc-row-selected .acc-row-edit-btn {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: #ffffff;
+}
+
+.acc-table-row.acc-row-selected .acc-row-edit-btn:hover {
+  background: #2563eb;
+  color: #ffffff;
+}
+
 .acc-table-row.acc-row-selected .acc-row-delete-btn {
   background: rgba(255, 255, 255, 0.92);
   border-color: #ffffff;
