@@ -20,6 +20,9 @@
     } elseif (request()->routeIs('products.history*')) {
         $currentRouteTab = 'main-menu';
         $initialActiveAction = 'product-history';
+    } elseif (request()->routeIs('purchase-products.*')) {
+        $currentRouteTab = 'definitions';
+        $initialActiveAction = 'purchase';
     } elseif (request()->routeIs('products.*')) {
         $currentRouteTab = 'definitions';
         $initialActiveAction = 'product';
@@ -40,7 +43,7 @@
     $isSuperAdmin = $loggedInUser?->isSuperAdmin() ?? false;
     $hasModule = static fn (string $module): bool => $loggedInUser?->hasModule($module) ?? false;
     $showUsersTab = $hasModule('Add New Users');
-    $showDefinitionsTab = $hasModule('Add New Customers') || $hasModule('Add New Product');
+    $showDefinitionsTab = $hasModule('Add New Customers') || $hasModule('Add New Product') || request()->routeIs('purchase-products.*');
     $showSalesGroup = $hasModule('Sale Invoice') || $hasModule('Retail Invoice') || $hasModule('Payment Voucher');
     $showReportsGroup = $hasModule('Invoice / Voucher Preview')
         || $hasModule('Ledger Report')
@@ -288,6 +291,20 @@
                         <div class="ribbon-group-title">Products</div>
                     </div>
                 @endif
+
+                <div class="ribbon-group">
+                    <div class="ribbon-group-items">
+                        <a href="{{ route('purchase-products.index') }}"
+                           class="ribbon-action-btn {{ request()->routeIs('purchase-products.*') ? 'ribbon-action-active' : '' }} group text-decoration-none"
+                           title="Purchase Product">
+                            <span class="ribbon-icon-box border-emerald-500 text-emerald-600 dark:text-emerald-400">
+                                <i class="fas fa-cart-plus text-xs"></i>
+                            </span>
+                            <span class="ribbon-btn-label">Purchase Product</span>
+                        </a>
+                    </div>
+                    <div class="ribbon-group-title">Purchase</div>
+                </div>
 
             @if ($isSuperAdmin || (auth()->check() && auth()->user()->can('view role')))
                 <div class="ribbon-group">

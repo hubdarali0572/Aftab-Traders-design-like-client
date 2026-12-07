@@ -14,6 +14,7 @@ use App\Http\Controllers\SaleInvoiceController;
 use App\Http\Controllers\PaymentVoucherController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ProductHistoryController;
+use App\Http\Controllers\PurchaseProductController;
 
 // frontend routes
 
@@ -51,6 +52,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('stock-out', [ProductStockController::class, 'storeMultiple'])->name('stock-out.store');
     Route::get('products/history', [ProductHistoryController::class, 'index'])->name('products.history');
     Route::get('products/history/customer/{account}', [ProductHistoryController::class, 'customer'])->name('products.history.customer');
+
+    // Purchase Products Routes
+    Route::get('purchase-products/{purchaseProduct}/edit', [PurchaseProductController::class, 'edit'])->name('purchase-products.edit');
+    Route::get('purchase-products/{purchaseProduct}', [PurchaseProductController::class, 'show'])->name('purchase-products.show');
+    Route::resource('purchase-products', PurchaseProductController::class)
+        ->only(['index', 'store', 'update', 'destroy'])
+        ->parameters(['purchase-products' => 'purchaseProduct']);
 
     // Sale Invoices Routes
     Route::get('sale-invoices/create', [SaleInvoiceController::class, 'create'])->name('sale-invoices.create');
