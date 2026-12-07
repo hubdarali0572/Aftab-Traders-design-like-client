@@ -406,7 +406,7 @@
 
 .acc-table {
   width: 100%;
-  min-width: 680px;
+  min-width: 780px;
   border-collapse: collapse;
   font-size: 11px;
   color: #111827;
@@ -431,8 +431,8 @@
   border-bottom: 1px solid #9ca3af;
 }
 
-.acc-table th:nth-child(6),
-.acc-table th:nth-child(7) {
+.acc-table th:nth-child(7),
+.acc-table th:nth-child(8) {
   text-align: center;
 }
 
