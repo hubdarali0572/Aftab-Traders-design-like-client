@@ -162,7 +162,17 @@
 
                 <div class="flex items-center gap-1.5">
                     <label class="font-bold">Search:</label>
-                    <input type="text" x-model="search" @keydown.enter.prevent="getReport()" class="cbm-input w-52" placeholder="Product name">
+                    <input type="text" x-model="search" @keydown.enter.prevent="getReport()" class="cbm-input w-52">
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                    <label class="font-bold">CBM Rate:</label>
+                    <input type="number" step="0.01" x-model="cbmRate" @keydown.enter.prevent="getReport()" class="cbm-input w-24">
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                    <label class="font-bold">Currency Rate:</label>
+                    <input type="number" step="0.01" x-model="currencyRate" @keydown.enter.prevent="getReport()" class="cbm-input w-24">
                 </div>
             </div>
 
@@ -245,19 +255,19 @@
                             <td class="text-right" x-text="formatMoney(row.total)"></td>
                             <td class="text-right font-bold" x-text="formatMoney(row.kg_per_ctn)"></td>
                             <td class="text-right font-bold" x-text="formatMoney(row.total_kg_amount)"></td>
-                            <td class="text-right" x-text="formatMoney(row.rate_per_piece)"></td>
+                            <td class="text-right" x-text="formatMoney((Number(currencyRate || 0) * Number(row.product_rate || 0)) + Number(row.rate_per_piece || 0))"></td>
                         </tr>
                     </template>
                 </tbody>
             </table>
 
             <!-- Footer Totals (same row) -->
-            <div class="mt-4 grid grid-cols-1 md:grid-cols-3 gap-8 text-[12px] items-start">
-                <div class="space-y-0.5 text-slate-700 self-start">
+            <div class="mt-4 grid grid-cols-3 gap-6 text-[12px] items-start">
+                <div class="space-y-1 text-slate-700">
                     <div><span class="font-bold">Phone:</span> 042-37376005, 37635891</div>
                     <div><span class="font-bold">Mobile:</span> 0300-9454729</div>
                     <div><span class="font-bold">Email:</span> danishaftab2930@gmail.com</div>
-                    <div class="pt-6">
+                    <div class="pt-8">
                         <div class="w-40 border-t border-slate-800 text-center text-[11px] font-bold pt-1">
                             Signature
                         </div>
@@ -265,32 +275,32 @@
                 </div>
 
                 <div class="space-y-1.5">
-                    <div class="flex items-center gap-2">
-                        <span class="font-bold text-slate-800 min-w-[120px]">Total KG (CTN)</span>
+                    <div class="flex items-start gap-3">
+                        <span class="font-bold text-slate-800 min-w-[125px]">Total KG (CTN)</span>
                         <span class="font-semibold text-slate-900" x-text="formatMoney(summary.total_kg_ctn)"></span>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <span class="font-bold text-slate-800 min-w-[120px]">Total Qty in Shop</span>
+                    <div class="flex items-start gap-3">
+                        <span class="font-bold text-slate-800 min-w-[125px]">Total Qty in Shop</span>
                         <span class="font-semibold text-slate-900" x-text="formatQty(summary.total_qty_shop)"></span>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <span class="font-bold text-slate-800 min-w-[120px]">Total Amount (Shop)</span>
+                    <div class="flex items-start gap-3">
+                        <span class="font-bold text-slate-800 min-w-[125px]">Total Amount (Shop)</span>
                         <span class="font-semibold text-slate-900" x-text="formatMoney(summary.total_amount_shop)"></span>
                     </div>
                 </div>
 
-                <div class="space-y-1.5 md:justify-self-end md:min-w-[220px]">
-                    <div class="flex items-center justify-between gap-4">
+                <div class="space-y-1.5">
+                    <div class="flex items-start justify-between gap-4">
                         <span class="font-bold text-slate-800">Total CTN</span>
-                        <span class="font-semibold text-slate-900" x-text="formatQty(summary.total_ctn)"></span>
+                        <span class="font-semibold text-slate-900 text-right" x-text="formatQty(summary.total_ctn)"></span>
                     </div>
-                    <div class="flex items-center justify-between gap-4">
+                    <div class="flex items-start justify-between gap-4">
                         <span class="font-bold text-slate-800">Total Amount</span>
-                        <span class="font-semibold text-slate-900" x-text="formatMoney(summary.total_amount)"></span>
+                        <span class="font-semibold text-slate-900 text-right" x-text="formatMoney(summary.total_amount)"></span>
                     </div>
-                    <div class="flex items-center justify-between gap-4">
+                    <div class="flex items-start justify-between gap-4">
                         <span class="font-bold text-slate-800">Grand Total</span>
-                        <span class="font-semibold text-slate-900" x-text="formatMoney(summary.grand_total_cbm)"></span>
+                        <span class="font-semibold text-slate-900 text-right" x-text="formatMoney(summary.grand_total_cbm)"></span>
                     </div>
                 </div>
             </div>
@@ -309,6 +319,8 @@ function cbmReport(config) {
         csrfToken: config.csrfToken,
 
         search: '',
+        cbmRate: '',
+        currencyRate: '',
 
         loading: false,
         searched: false,
@@ -347,7 +359,9 @@ function cbmReport(config) {
                         'X-CSRF-TOKEN': this.csrfToken
                     },
                     body: JSON.stringify({
-                        search: this.search
+                        search: this.search,
+                        cbm_rate: this.cbmRate || 0,
+                        currency_rate: this.currencyRate || 1
                     })
                 });
                 const data = await res.json();

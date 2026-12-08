@@ -343,6 +343,12 @@ class ReportController extends Controller
             // Total CBM = CTN × CBM (CTN) (existing CBM data/logic)
             $totalCbm = $totalCartons * $cbmPerCtn;
 
+            // Representative Product Rate from Product Details (for rate-column adjustment).
+            $productRateValue = (float) ($p->colours->firstWhere('qty_godown', '>', 0)?->rate
+                ?? $p->colours->firstWhere('rate', '>', 0)?->rate
+                ?? $p->colours->first()?->rate
+                ?? 0);
+
             return [
                 'id' => $p->id,
                 'name' => $p->name,
@@ -354,6 +360,7 @@ class ReportController extends Controller
                 'kg_per_ctn' => round($kgPerCtn, 2),
                 'total_kg_amount' => round($totalKg, 2),
                 'rate_per_piece' => round($ratePerPiece, 2),
+                'product_rate' => round($productRateValue, 2),
                 'cbm_per_ctn' => round($cbmPerCtn, 2),
                 'total_cbm' => round($totalCbm, 2),
             ];
