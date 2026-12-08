@@ -104,14 +104,18 @@
   max-width: none;
 }
 
-/* Stock-Out style entry strip: 5 fields + Add button (no Transfer column). */
+/* Purchase entry strip: Product, Colour, CTNs, Pieces, Price, Total(Auto) + Add. */
 .pp-stockout-entry-strip {
-  grid-template-columns: minmax(90px, 0.7fr) minmax(220px, 2.6fr) minmax(80px, 0.7fr) minmax(80px, 0.7fr) minmax(120px, 1.1fr) auto;
+  grid-template-columns: minmax(220px, 2.2fr) minmax(120px, 1fr) minmax(80px, 0.6fr) minmax(80px, 0.6fr) minmax(100px, 0.8fr) minmax(120px, 0.9fr) auto;
 }
 
-/* Pending table needs a little more width for the extra CTNs/PCS columns. */
+.pp-stockout-entry-strip .prd-stockout-entry-field label {
+  font-weight: 700;
+}
+
+/* Pending table needs width for CTNs/Pieces/Price/Total columns. */
 .prd-stockout-pending-table.pp-pending-table {
-  min-width: 700px;
+  min-width: 760px;
 }
 
 .pp-detail-grid {

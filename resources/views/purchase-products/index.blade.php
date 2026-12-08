@@ -45,10 +45,11 @@
                         </template>
                         <template x-if="isEditMode">
                             <div>
-                                <input type="hidden" name="quantity" :value="entry.quantity">
                                 <input type="hidden" name="product" :value="entry.product">
                                 <input type="hidden" name="ctns" :value="entry.ctns">
                                 <input type="hidden" name="pcs" :value="entry.pcs">
+                                <input type="hidden" name="price" :value="entry.price">
+                                <input type="hidden" name="total" :value="calculatedTotal(entry)">
                                 <input type="hidden" name="colour" :value="entry.colour">
                                 <input type="hidden" name="is_active" :value="editIsActive ? 1 : 0">
                             </div>
@@ -59,47 +60,14 @@
                         </div>
 
                         <div class="prd-stockout-entry-strip pp-stockout-entry-strip">
-                            <div class="prd-stockout-entry-field">
-                                <label for="pp_entry_quantity">Quantity</label>
-                                <input id="pp_entry_quantity"
-                                       type="number"
-                                       x-model="entry.quantity"
-                                       min="0"
-                                       step="0.01"
-                                       class="prd-input prd-input-number"
-                                       placeholder="0"
-                                       @keydown.enter.prevent="isEditMode ? submitForm() : addItem()">
-                            </div>
                             <div class="prd-stockout-entry-field product">
-                                <label for="pp_entry_product">Product</label>
+                                <label for="pp_entry_product">Items Name</label>
                                 <input id="pp_entry_product"
                                        type="text"
                                        x-model="entry.product"
                                        maxlength="255"
                                        class="prd-input"
-                                       placeholder="Enter product"
-                                       @keydown.enter.prevent="isEditMode ? submitForm() : addItem()">
-                            </div>
-                            <div class="prd-stockout-entry-field">
-                                <label for="pp_entry_ctns">CTNs</label>
-                                <input id="pp_entry_ctns"
-                                       type="number"
-                                       x-model="entry.ctns"
-                                       min="0"
-                                       step="1"
-                                       class="prd-input prd-input-number"
-                                       placeholder="0"
-                                       @keydown.enter.prevent="isEditMode ? submitForm() : addItem()">
-                            </div>
-                            <div class="prd-stockout-entry-field">
-                                <label for="pp_entry_pcs">PCS</label>
-                                <input id="pp_entry_pcs"
-                                       type="number"
-                                       x-model="entry.pcs"
-                                       min="0"
-                                       step="1"
-                                       class="prd-input prd-input-number"
-                                       placeholder="0"
+                                       placeholder="Enter Items Name"
                                        @keydown.enter.prevent="isEditMode ? submitForm() : addItem()">
                             </div>
                             <div class="prd-stockout-entry-field">
@@ -111,6 +79,52 @@
                                        class="prd-input"
                                        placeholder="Enter colour"
                                        @keydown.enter.prevent="isEditMode ? submitForm() : addItem()">
+                            </div>
+                            <div class="prd-stockout-entry-field">
+                                <label for="pp_entry_ctns">CTNs</label>
+                                <input id="pp_entry_ctns"
+                                       type="number"
+                                       x-model="entry.ctns"
+                                       min="0"
+                                       step="1"
+                                       class="prd-input prd-input-number"
+                                       placeholder="0"
+                                       @input="updateEntryTotal()"
+                                       @keydown.enter.prevent="isEditMode ? submitForm() : addItem()">
+                            </div>
+                            <div class="prd-stockout-entry-field">
+                                <label for="pp_entry_pcs">Pieces</label>
+                                <input id="pp_entry_pcs"
+                                       type="number"
+                                       x-model="entry.pcs"
+                                       min="0"
+                                       step="1"
+                                       class="prd-input prd-input-number"
+                                       placeholder="0"
+                                       @input="updateEntryTotal()"
+                                       @keydown.enter.prevent="isEditMode ? submitForm() : addItem()">
+                            </div>
+                            <div class="prd-stockout-entry-field">
+                                <label for="pp_entry_price">Price</label>
+                                <input id="pp_entry_price"
+                                       type="number"
+                                       x-model="entry.price"
+                                       min="0"
+                                       step="0.01"
+                                       class="prd-input prd-input-number"
+                                       placeholder="0.00"
+                                       @input="updateEntryTotal()"
+                                       @keydown.enter.prevent="isEditMode ? submitForm() : addItem()">
+                            </div>
+                            <div class="prd-stockout-entry-field">
+                                <label for="pp_entry_total">Total (Auto)</label>
+                                <input id="pp_entry_total"
+                                       type="text"
+                                       :value="formatMoney(calculatedTotal(entry))"
+                                       class="prd-input prd-input-number prd-readonly"
+                                       placeholder="0.00"
+                                       readonly
+                                       tabindex="-1">
                             </div>
                             <button type="button" class="prd-bevel-btn prd-stockout-add" @click="addItem()" title="Add product" x-show="!isEditMode">
                                 <i class="fa-solid fa-plus prd-icon-add"></i>
@@ -134,11 +148,12 @@
                                     <thead>
                                         <tr>
                                             <th class="prd-center" style="width:56px;">Sr#</th>
-                                            <th class="prd-right">Qty</th>
                                             <th>Product Name</th>
-                                            <th class="prd-right">CTNs</th>
-                                            <th class="prd-right">PCS</th>
                                             <th>Colour</th>
+                                            <th class="prd-right">CTNs</th>
+                                            <th class="prd-right">Pieces</th>
+                                            <th class="prd-right">Price</th>
+                                            <th class="prd-right">Total</th>
                                             <th class="prd-center">Action</th>
                                             <th class="prd-center">Edit</th>
                                         </tr>
@@ -147,18 +162,20 @@
                                         <template x-for="(item, index) in items" :key="item.key || index">
                                             <tr>
                                                 <td class="prd-center">
-                                                    <input type="hidden" :name="'items[' + index + '][quantity]'" :value="item.quantity">
                                                     <input type="hidden" :name="'items[' + index + '][product]'" :value="item.product">
+                                                    <input type="hidden" :name="'items[' + index + '][colour]'" :value="item.colour">
                                                     <input type="hidden" :name="'items[' + index + '][ctns]'" :value="item.ctns">
                                                     <input type="hidden" :name="'items[' + index + '][pcs]'" :value="item.pcs">
-                                                    <input type="hidden" :name="'items[' + index + '][colour]'" :value="item.colour">
+                                                    <input type="hidden" :name="'items[' + index + '][price]'" :value="item.price">
+                                                    <input type="hidden" :name="'items[' + index + '][total]'" :value="calculatedTotal(item)">
                                                     <span x-text="index + 1"></span>
                                                 </td>
-                                                <td class="prd-right" x-text="formatQty(item.quantity)"></td>
                                                 <td x-text="item.product"></td>
+                                                <td x-text="item.colour || '-'"></td>
                                                 <td class="prd-right" x-text="formatQty(item.ctns)"></td>
                                                 <td class="prd-right" x-text="formatQty(item.pcs)"></td>
-                                                <td x-text="item.colour || '-'"></td>
+                                                <td class="prd-right" x-text="formatMoney(item.price)"></td>
+                                                <td class="prd-right" x-text="formatMoney(calculatedTotal(item))"></td>
                                                 <td class="prd-center">
                                                     <button type="button" class="prd-stockout-row-action remove" @click="removeItem(index)" title="Remove" aria-label="Remove item">
                                                         <i class="fa-solid fa-trash"></i>
@@ -172,7 +189,7 @@
                                             </tr>
                                         </template>
                                         <tr x-show="items.length === 0">
-                                            <td colspan="8" class="prd-stock-history-empty">Add a product to begin the Purchase-Out transaction.</td>
+                                            <td colspan="9" class="prd-stock-history-empty">Add a product to begin the Purchase-Out transaction.</td>
                                         </tr>
                                     </tbody>
                                 </table>
@@ -185,8 +202,9 @@
 
                             <aside class="prd-stockout-summary">
                                 <p class="prd-stockout-total" x-show="!isEditMode">Total Products: <span x-text="items.length">0</span></p>
-                                <p class="prd-stockout-total" x-show="!isEditMode">Total Qty: <span x-text="formatQty(totalQty())">0</span></p>
+                                <p class="prd-stockout-total" x-show="!isEditMode">Total Amount: <span x-text="formatMoney(totalAmount())">0.00</span></p>
                                 <p class="prd-stockout-total" x-show="isEditMode">Record #<span x-text="editingId"></span></p>
+                                <p class="prd-stockout-total" x-show="isEditMode">Total: <span x-text="formatMoney(calculatedTotal(entry))">0.00</span></p>
                                 <div class="prd-stockout-summary-actions">
                                     <button type="button" @click="submitForm()" class="prd-bevel-btn" :title="isEditMode ? 'Update product' : 'Save all products'" :disabled="!isEditMode && items.length === 0">
                                         <i class="fa-solid fa-floppy-disk prd-icon-save"></i>
@@ -239,37 +257,28 @@
                             <span class="pp-detail-value" x-text="detailRecord ? detailRecord.id : '-'"></span>
                         </div>
                         <div class="pp-detail-item">
-                            <span class="pp-detail-label">Product:</span>
+                            <span class="pp-detail-label">Items Name:</span>
                             <span class="pp-detail-value" x-text="detailRecord ? detailRecord.product : '-'"></span>
-                        </div>
-                        <div class="pp-detail-item">
-                            <span class="pp-detail-label">Quantity:</span>
-                            <span class="pp-detail-value" x-text="detailRecord ? formatQty(detailRecord.quantity) : '-'"></span>
-                        </div>
-                        <div class="pp-detail-item">
-                            <span class="pp-detail-label">Cartons:</span>
-                            <span class="pp-detail-value" x-text="detailRecord ? formatQty(detailRecord.ctns) : '-'"></span>
-                        </div>
-                        <div class="pp-detail-item">
-                            <span class="pp-detail-label">Pics:</span>
-                            <span class="pp-detail-value" x-text="detailRecord ? formatQty(detailRecord.pcs) : '-'"></span>
                         </div>
                         <div class="pp-detail-item">
                             <span class="pp-detail-label">Colour:</span>
                             <span class="pp-detail-value" x-text="detailRecord && detailRecord.colour ? detailRecord.colour : '-'"></span>
                         </div>
                         <div class="pp-detail-item">
-                            <span class="pp-detail-label">Status:</span>
-                            <span class="pp-detail-value">
-                                <span x-show="detailRecord && detailRecord.is_active" class="pp-status-active">
-                                    <i class="fa-solid fa-circle-check"></i>
-                                    <span>Active</span>
-                                </span>
-                                <span x-show="!detailRecord || !detailRecord.is_active" class="pp-status-deactive">
-                                    <i class="fa-solid fa-circle-xmark"></i>
-                                    <span>Deactive</span>
-                                </span>
-                            </span>
+                            <span class="pp-detail-label">CTNs:</span>
+                            <span class="pp-detail-value" x-text="detailRecord ? formatQty(detailRecord.ctns) : '-'"></span>
+                        </div>
+                        <div class="pp-detail-item">
+                            <span class="pp-detail-label">Pieces:</span>
+                            <span class="pp-detail-value" x-text="detailRecord ? formatQty(detailRecord.pcs) : '-'"></span>
+                        </div>
+                        <div class="pp-detail-item">
+                            <span class="pp-detail-label">Price:</span>
+                            <span class="pp-detail-value" x-text="detailRecord ? formatMoney(detailRecord.price) : '-'"></span>
+                        </div>
+                        <div class="pp-detail-item">
+                            <span class="pp-detail-label">Total:</span>
+                            <span class="pp-detail-value" x-text="detailRecord ? formatMoney(detailRecord.total ?? calculatedTotal(detailRecord)) : '-'"></span>
                         </div>
                         <div class="pp-detail-item">
                             <span class="pp-detail-label">Created:</span>
@@ -321,22 +330,24 @@
                 showDetail: false,
                 detailRecord: null,
                 entry: {
-                    quantity: '',
                     product: '',
+                    colour: '',
                     ctns: '',
                     pcs: '',
-                    colour: '',
+                    price: '',
+                    total: '',
                 },
 
                 init() {
                     if (hasOldItems) {
                         this.items = oldItems.map(item => ({
                             key: this.nextKey++,
-                            quantity: item.quantity ?? '',
                             product: item.product ?? '',
+                            colour: item.colour ?? '',
                             ctns: item.ctns ?? '',
                             pcs: item.pcs ?? '',
-                            colour: item.colour ?? '',
+                            price: item.price ?? '',
+                            total: item.total ?? '',
                         }));
                     }
                 },
@@ -386,11 +397,12 @@
                     this.editIsActive = !!record.is_active;
                     this.items = [];
                     this.entry = {
-                        quantity: record.quantity ?? '',
                         product: record.product ?? '',
+                        colour: record.colour ?? '',
                         ctns: record.ctns ?? '',
                         pcs: record.pcs ?? '',
-                        colour: record.colour ?? '',
+                        price: record.price ?? '',
+                        total: record.total ?? '',
                     };
                     this.formError = '';
                     this.showDetail = false;
@@ -434,10 +446,6 @@
                     });
                 },
 
-                totalQty() {
-                    return Number(this.items.reduce((total, item) => total + Number(item.quantity || 0), 0).toFixed(2));
-                },
-
                 normalizeNumber(value) {
                     const number = Number(value);
                     return Number.isFinite(number) ? Number(number.toFixed(2)) : 0;
@@ -448,18 +456,33 @@
                     return Number.isFinite(number) ? Math.max(0, Math.round(number)) : 0;
                 },
 
+                calculatedTotal(item) {
+                    const ctns = this.normalizeInteger(item?.ctns ?? 0);
+                    const pcs = this.normalizeInteger(item?.pcs ?? 0);
+                    const price = this.normalizeNumber(item?.price ?? 0);
+                    return Number((ctns * pcs * price).toFixed(2));
+                },
+
+                updateEntryTotal() {
+                    this.entry.total = this.calculatedTotal(this.entry);
+                },
+
+                totalAmount() {
+                    return Number(this.items.reduce((sum, item) => sum + this.calculatedTotal(item), 0).toFixed(2));
+                },
+
                 addItem() {
                     const product = String(this.entry.product || '').trim();
 
                     if (!product) {
-                        this.formError = 'Product is required.';
+                        this.formError = 'Product name is required.';
                         return;
                     }
 
                     const numericFields = [
-                        ['quantity', 'Quantity'],
                         ['ctns', 'CTNs'],
-                        ['pcs', 'PCS'],
+                        ['pcs', 'Pieces'],
+                        ['price', 'Price'],
                     ];
 
                     for (const [field, label] of numericFields) {
@@ -475,21 +498,27 @@
                         }
                     }
 
+                    const ctns = this.entry.ctns === '' ? 0 : this.normalizeInteger(this.entry.ctns);
+                    const pcs = this.entry.pcs === '' ? 0 : this.normalizeInteger(this.entry.pcs);
+                    const price = this.entry.price === '' ? 0 : this.normalizeNumber(this.entry.price);
+
                     this.items.push({
                         key: this.nextKey++,
-                        quantity: this.entry.quantity === '' ? 0 : this.normalizeNumber(this.entry.quantity),
                         product: product,
-                        ctns: this.entry.ctns === '' ? 0 : this.normalizeInteger(this.entry.ctns),
-                        pcs: this.entry.pcs === '' ? 0 : this.normalizeInteger(this.entry.pcs),
                         colour: String(this.entry.colour || '').trim(),
+                        ctns,
+                        pcs,
+                        price,
+                        total: Number((ctns * pcs * price).toFixed(2)),
                     });
 
                     this.entry = {
-                        quantity: '',
                         product: '',
+                        colour: '',
                         ctns: '',
                         pcs: '',
-                        colour: '',
+                        price: '',
+                        total: '',
                     };
                     this.formError = '';
                 },
@@ -502,11 +531,12 @@
                     }
 
                     this.entry = {
-                        quantity: item.quantity,
                         product: item.product,
+                        colour: item.colour,
                         ctns: item.ctns,
                         pcs: item.pcs,
-                        colour: item.colour,
+                        price: item.price,
+                        total: this.calculatedTotal(item),
                     };
                     this.items.splice(index, 1);
                     this.formError = '';
@@ -523,11 +553,12 @@
                     this.editIsActive = true;
                     this.items = [];
                     this.entry = {
-                        quantity: '',
                         product: '',
+                        colour: '',
                         ctns: '',
                         pcs: '',
-                        colour: '',
+                        price: '',
+                        total: '',
                     };
                     this.formError = '';
                 },
@@ -602,6 +633,13 @@
                     return Number.isFinite(number)
                         ? number.toLocaleString('en-US', { maximumFractionDigits: 2 })
                         : '0';
+                },
+
+                formatMoney(value) {
+                    const number = Number(value || 0);
+                    return Number.isFinite(number)
+                        ? number.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+                        : '0.00';
                 },
             };
         }

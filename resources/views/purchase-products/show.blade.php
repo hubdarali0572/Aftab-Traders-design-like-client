@@ -34,7 +34,7 @@
 
                 <div class="pp-detail-grid">
                     <div class="pp-detail-item">
-                        <span class="pp-detail-label">Product:</span>
+                        <span class="pp-detail-label">Items Name:</span>
                         <span class="pp-detail-value">{{ $purchaseProduct->product }}</span>
                     </div>
                     <div class="pp-detail-item">
@@ -52,16 +52,6 @@
                     <div class="pp-detail-item">
                         <span class="pp-detail-label">Colour:</span>
                         <span class="pp-detail-value">{{ $purchaseProduct->colour ?: '-' }}</span>
-                    </div>
-                    <div class="pp-detail-item">
-                        <span class="pp-detail-label">Status:</span>
-                        <span class="pp-detail-value">
-                            @if ($purchaseProduct->is_active)
-                                <span class="pp-status-active"><i class="fa-solid fa-circle-check"></i><span>Active</span></span>
-                            @else
-                                <span class="pp-status-deactive"><i class="fa-solid fa-circle-xmark"></i><span>Deactive</span></span>
-                            @endif
-                        </span>
                     </div>
                     <div class="pp-detail-item">
                         <span class="pp-detail-label">Created:</span>

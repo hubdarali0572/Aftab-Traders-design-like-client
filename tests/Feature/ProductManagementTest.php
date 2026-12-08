@@ -575,4 +575,71 @@ class ProductManagementTest extends TestCase
             ->get(route('products.stock-in.create', [$product, $colour]))
             ->assertNotFound();
     }
+
+    public function test_store_marks_product_deactive_when_checkbox_is_unchecked(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->post(route('products.store'), [
+            'name' => 'UNCHECKED DEACTIVE PRODUCT',
+            'is_active' => '0',
+        ]);
+
+        $response->assertRedirect(route('products.deactive'));
+        $response->assertSessionHas('success');
+
+        $product = Product::where('name', 'UNCHECKED DEACTIVE PRODUCT')->firstOrFail();
+        $this->assertFalse($product->is_active);
+    }
+
+    public function test_deactive_listing_shows_only_deactivated_products_with_activate_action(): void
+    {
+        $user = User::factory()->create();
+        Product::create([
+            'user_id' => $user->id,
+            'name' => 'ACTIVE LISTING PRODUCT',
+            'is_active' => true,
+        ]);
+        $deactive = Product::create([
+            'user_id' => $user->id,
+            'name' => 'DEACTIVE LISTING PRODUCT',
+            'is_active' => false,
+        ]);
+
+        $response = $this->actingAs($user)->get(route('products.deactive'));
+
+        $response->assertOk();
+        $response->assertSee('Deactive Products');
+        $response->assertSee('DEACTIVE LISTING PRODUCT');
+        $response->assertDontSee('ACTIVE LISTING PRODUCT');
+        $response->assertSee(route('products.activate', $deactive), false);
+        $response->assertSee('Activate Product');
+    }
+
+    public function test_activating_deactivated_product_restores_it_without_duplicates(): void
+    {
+        $user = User::factory()->create();
+        $product = Product::create([
+            'user_id' => $user->id,
+            'name' => 'RESTORED PRODUCT',
+            'is_active' => false,
+        ]);
+
+        $response = $this->actingAs($user)->patch(route('products.activate', $product));
+
+        $response->assertRedirect(route('products.deactive'));
+        $response->assertSessionHas('success');
+
+        $product->refresh();
+        $this->assertTrue($product->is_active);
+        $this->assertDatabaseCount('products', 1);
+
+        $this->actingAs($user)->get(route('products.index'))
+            ->assertOk()
+            ->assertSee('RESTORED PRODUCT');
+
+        $this->actingAs($user)->get(route('products.deactive'))
+            ->assertOk()
+            ->assertDontSee('RESTORED PRODUCT');
+    }
 }

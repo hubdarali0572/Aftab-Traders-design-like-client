@@ -22,10 +22,11 @@ class PurchaseProductRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'quantity' => ['nullable', 'numeric', 'min:0'],
             'product' => ['required', 'string', 'max:255'],
             'ctns' => ['nullable', 'integer', 'min:0'],
             'pcs' => ['nullable', 'integer', 'min:0'],
+            'price' => ['nullable', 'numeric', 'min:0'],
+            'total' => ['nullable', 'numeric', 'min:0'],
             'colour' => ['nullable', 'string', 'max:100'],
             'is_active' => ['nullable', 'boolean'],
         ];
@@ -51,12 +52,14 @@ class PurchaseProductRequest extends FormRequest
     {
         return [
             'product.required' => 'Product is required.',
-            'quantity.numeric' => 'Quantity must be a valid number.',
-            'quantity.min' => 'Quantity cannot be less than zero.',
             'ctns.integer' => 'CTNs must be a whole number.',
             'ctns.min' => 'CTNs cannot be less than zero.',
-            'pcs.integer' => 'PCS must be a whole number.',
-            'pcs.min' => 'PCS cannot be less than zero.',
+            'pcs.integer' => 'Pieces must be a whole number.',
+            'pcs.min' => 'Pieces cannot be less than zero.',
+            'price.numeric' => 'Price must be a valid number.',
+            'price.min' => 'Price cannot be less than zero.',
+            'total.numeric' => 'Total must be a valid number.',
+            'total.min' => 'Total cannot be less than zero.',
         ];
     }
 }

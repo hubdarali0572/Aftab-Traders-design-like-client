@@ -17,10 +17,11 @@ class PurchaseProduct extends Model
      */
     protected $fillable = [
         'user_id',
-        'quantity',
         'product',
         'ctns',
         'pcs',
+        'price',
+        'total',
         'colour',
         'is_active',
     ];
@@ -33,9 +34,10 @@ class PurchaseProduct extends Model
     protected function casts(): array
     {
         return [
-            'quantity' => 'decimal:2',
             'ctns' => 'integer',
             'pcs' => 'integer',
+            'price' => 'decimal:2',
+            'total' => 'decimal:2',
             'is_active' => 'boolean',
         ];
     }

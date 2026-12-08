@@ -42,7 +42,7 @@
                             <div class="prd-add-form-main">
                                 <div>
                                     <div class="prd-form-row prd-form-row-name">
-                                        <label for="pp_product" class="prd-label">Product:</label>
+                                        <label for="pp_product" class="prd-label">Items Name:</label>
                                         <div class="prd-control-wrap prd-name-wrap">
                                             <input id="pp_product"
                                                    type="text"

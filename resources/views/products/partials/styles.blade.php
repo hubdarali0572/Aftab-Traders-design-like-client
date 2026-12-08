@@ -641,6 +641,31 @@
   pointer-events: none;
 }
 
+/* Activation controls on deactivated products */
+.prd-activate-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.prd-activate-form {
+  display: inline-block;
+  margin: 0;
+}
+
+.prd-icon-btn.prd-icon-activate {
+  color: #16a34a;
+  background: #f0fdf4;
+  border-color: #86efac;
+}
+
+.prd-icon-btn.prd-icon-activate:hover {
+  background: #16a34a;
+  border-color: #15803d;
+  color: #ffffff;
+}
+
 /* Editable colour grid cells */
 .prd-colour-table {
   min-width: 820px;

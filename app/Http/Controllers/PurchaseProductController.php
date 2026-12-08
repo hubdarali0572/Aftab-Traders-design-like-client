@@ -33,12 +33,18 @@ class PurchaseProductController extends Controller
 
         DB::transaction(function () use ($items) {
             foreach ($items as $item) {
+                $ctns = (int) ($item['ctns'] ?? 0);
+                $pcs = (int) ($item['pcs'] ?? 0);
+                $price = round((float) ($item['price'] ?? 0), 2);
+                $total = round($ctns * $pcs * $price, 2);
+
                 PurchaseProduct::create([
                     'user_id' => auth()->id(),
-                    'quantity' => $item['quantity'] ?? 0,
                     'product' => $item['product'],
-                    'ctns' => $item['ctns'] ?? 0,
-                    'pcs' => $item['pcs'] ?? 0,
+                    'ctns' => $ctns,
+                    'pcs' => $pcs,
+                    'price' => $price,
+                    'total' => $total,
                     'colour' => $item['colour'] ?? null,
                     'is_active' => true,
                 ]);
@@ -77,9 +83,10 @@ class PurchaseProductController extends Controller
     public function update(PurchaseProductRequest $request, PurchaseProduct $purchaseProduct): RedirectResponse
     {
         $data = $request->validated();
-        $data['quantity'] = $data['quantity'] ?? 0;
-        $data['ctns'] = $data['ctns'] ?? 0;
-        $data['pcs'] = $data['pcs'] ?? 0;
+        $data['ctns'] = (int) ($data['ctns'] ?? 0);
+        $data['pcs'] = (int) ($data['pcs'] ?? 0);
+        $data['price'] = round((float) ($data['price'] ?? 0), 2);
+        $data['total'] = round($data['ctns'] * $data['pcs'] * $data['price'], 2);
 
         if ($request->has('is_active')) {
             $data['is_active'] = $request->boolean('is_active');

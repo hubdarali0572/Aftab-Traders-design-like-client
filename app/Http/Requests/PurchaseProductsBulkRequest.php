@@ -23,10 +23,11 @@ class PurchaseProductsBulkRequest extends FormRequest
     {
         return [
             'items' => ['required', 'array', 'min:1'],
-            'items.*.quantity' => ['nullable', 'numeric', 'min:0'],
             'items.*.product' => ['required', 'string', 'max:255'],
             'items.*.ctns' => ['nullable', 'integer', 'min:0'],
             'items.*.pcs' => ['nullable', 'integer', 'min:0'],
+            'items.*.price' => ['nullable', 'numeric', 'min:0'],
+            'items.*.total' => ['nullable', 'numeric', 'min:0'],
             'items.*.colour' => ['nullable', 'string', 'max:100'],
         ];
     }
@@ -67,12 +68,14 @@ class PurchaseProductsBulkRequest extends FormRequest
             'items.required' => 'Please add at least one product row.',
             'items.min' => 'Please add at least one product row.',
             'items.*.product.required' => 'Product is required for every row.',
-            'items.*.quantity.numeric' => 'Quantity must be a valid number.',
-            'items.*.quantity.min' => 'Quantity cannot be less than zero.',
             'items.*.ctns.integer' => 'Cartons must be a whole number.',
             'items.*.ctns.min' => 'Cartons cannot be less than zero.',
-            'items.*.pcs.integer' => 'Pics must be a whole number.',
-            'items.*.pcs.min' => 'Pics cannot be less than zero.',
+            'items.*.pcs.integer' => 'Pieces must be a whole number.',
+            'items.*.pcs.min' => 'Pieces cannot be less than zero.',
+            'items.*.price.numeric' => 'Price must be a valid number.',
+            'items.*.price.min' => 'Price cannot be less than zero.',
+            'items.*.total.numeric' => 'Total must be a valid number.',
+            'items.*.total.min' => 'Total cannot be less than zero.',
         ];
     }
 }

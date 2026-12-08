@@ -20,7 +20,7 @@
                     <th class="prd-right">Qty (Shop, Pieces)</th>
                     <th class="prd-center">Edit</th>
                     <th class="prd-center">Detail</th>
-                    <th class="prd-center">Status</th>
+                    <th class="prd-center">IsActive</th>
                 </tr>
             </thead>
             <tbody>
@@ -49,10 +49,19 @@
                                 <i class="fa-solid fa-eye"></i>
                             </a>
                         </td>
-                        <td class="prd-center">
-                            <span title="Deactive" aria-label="Deactive" style="display:inline-flex; align-items:center; gap:4px; color:#dc2626; font-size:11px; font-weight:700;">
-                                <i class="fa-solid fa-circle-xmark"></i>
-                                <span>Deactive</span>
+                        <td class="prd-center" @click.stop>
+                            <span class="prd-activate-cell">
+                                <input type="checkbox" :checked="Boolean(product.is_active)" disabled class="prd-checkbox" aria-label="Product active status">
+                                <form :action="activateUrl(product)" method="POST" class="prd-activate-form" onsubmit="return confirm('Activate this product?');">
+                                    @csrf
+                                    @method('PATCH')
+                                    <button type="submit"
+                                            class="prd-icon-btn prd-icon-activate"
+                                            title="Activate Product"
+                                            aria-label="Activate Product">
+                                        <i class="fa-solid fa-circle-check"></i>
+                                    </button>
+                                </form>
                             </span>
                         </td>
                     </tr>

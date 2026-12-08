@@ -15,12 +15,12 @@
             <thead>
                 <tr>
                     <th>Code</th>
-                    <th>Product</th>
-                    <th class="prd-right">Quantity</th>
-                    <th class="prd-right">Cartons</th>
-                    <th class="prd-right">Pics</th>
+                    <th>Product Name</th>
                     <th>Colour</th>
-                    <th class="prd-center">Status</th>
+                    <th class="prd-right">CTNs</th>
+                    <th class="prd-right">Pieces</th>
+                    <th class="prd-right">Price</th>
+                    <th class="prd-right">Total</th>
                     <th class="prd-center">Edit</th>
                     <th class="prd-center">View</th>
                     <th class="prd-center">Delete</th>
@@ -31,20 +31,11 @@
                     <tr :class="idx % 2 === 1 ? 'prd-row-alt' : ''" class="prd-table-row">
                         <td><span class="prd-code" x-text="record.id"></span></td>
                         <td x-text="record.product"></td>
-                        <td class="prd-right prd-qty-cell" x-text="formatQty(record.quantity)"></td>
+                        <td x-text="record.colour || '-'"></td>
                         <td class="prd-right prd-qty-cell" x-text="formatQty(record.ctns)"></td>
                         <td class="prd-right prd-qty-cell" x-text="formatQty(record.pcs)"></td>
-                        <td x-text="record.colour || '-'"></td>
-                        <td class="prd-center">
-                            <span x-show="record.is_active" class="pp-status-active">
-                                <i class="fa-solid fa-circle-check"></i>
-                                <span>Active</span>
-                            </span>
-                            <span x-show="!record.is_active" class="pp-status-deactive">
-                                <i class="fa-solid fa-circle-xmark"></i>
-                                <span>Deactive</span>
-                            </span>
-                        </td>
+                        <td class="prd-right prd-qty-cell" x-text="formatMoney(record.price)"></td>
+                        <td class="prd-right prd-qty-cell" x-text="formatMoney(record.total ?? calculatedTotal(record))"></td>
                         <td class="prd-center" @click.stop>
                             <button type="button"
                                     @click="startEdit(record)"
@@ -75,7 +66,7 @@
                     </tr>
                 </template>
                 <tr x-show="filteredRecords.length === 0">
-                    <td colspan="10"
+                    <td colspan="11"
                         class="prd-empty-row"
                         x-text="searchTerm ? 'No purchase products match your search.' : 'No purchase products found.'"></td>
                 </tr>
