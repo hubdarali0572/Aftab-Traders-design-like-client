@@ -304,33 +304,78 @@ class ReportController extends Controller
     public function searchCbm(Request $request): JsonResponse
     {
         $search = trim((string) $request->input('search', ''));
-        $cbmRate = (float) $request->input('cbm_rate', 0);
-        $currencyRate = (float) $request->input('currency_rate', 1) ?: 1;
 
         $products = Schema::hasTable('products')
-            ? \App\Models\Product::where('is_active', true)
+            ? \App\Models\Product::with(['colours:id,product_id,qty_godown,rate'])
+                ->where('is_active', true)
                 ->when($search !== '', fn ($q) => $q->where('name', 'like', "%{$search}%"))
                 ->orderBy('name', 'asc')
-                ->get(['id', 'name', 'pcs', 'c', 'b', 'm', 'kg', 'rate'])
+                ->get(['id', 'name', 'pcs', 'kg', 'rate', 'c'])
             : collect();
 
-        $rows = $products->map(function ($p) use ($cbmRate, $currencyRate) {
-            $cVal = (float) ($p->c ?? 0);
+        $rows = $products->map(function ($p) {
+            $pcs = (float) ($p->pcs ?? 0);
+            $kg = (float) ($p->kg ?? 0);
+            $rateKg = (float) ($p->rate ?? 0); // Rate per KG (from product details)
+            $cbmPerCtn = (float) ($p->c ?? 0); // Existing CBM per carton value
+
+            // CTN must come from existing godown stock calculation.
+            $totalCartons = (float) $p->colours->sum('qty_godown');
+
+            // Product Rate comes from Product Details (colour rate). Use per-colour rates for accuracy.
+            $total = (float) $p->colours->sum(function ($colour) use ($pcs) {
+                $ctn = (float) ($colour->qty_godown ?? 0);
+                $productRate = (float) ($colour->rate ?? 0);
+
+                // Total = CTN × PCS × Product Rate
+                return $ctn * $pcs * $productRate;
+            });
+
+            // KG (CTN) = KG × Rate per KG
+            $kgPerCtn = $kg * $rateKg;
+
+            // Total KG = CTN × KG × Rate per KG
+            $totalKg = $totalCartons * $kg * $rateKg;
+
+            // Rate = (KG × Rate per KG) ÷ PCS
+            $ratePerPiece = $pcs > 0 ? ($kg * $rateKg) / $pcs : 0.0;
+
+            // Total CBM = CTN × CBM (CTN) (existing CBM data/logic)
+            $totalCbm = $totalCartons * $cbmPerCtn;
+
             return [
                 'id' => $p->id,
                 'name' => $p->name,
-                'pcs' => $p->pcs ?? 0,
-                'c' => $cVal,
-                'b' => $p->b ?? 0,
-                'm' => $p->m ?? 0,
-                'kg' => $p->kg ?? 0,
-                'rate' => (float) ($p->rate ?? 0),
-                'cbm_cost' => round($cVal * $cbmRate * $currencyRate, 2),
+                'total_cartons' => $totalCartons, // CTN (godown)
+                'pcs' => $pcs,
+                'kg' => $kg,
+                'rate_kg' => $rateKg,
+                'total' => round($total, 2),
+                'kg_per_ctn' => round($kgPerCtn, 2),
+                'total_kg_amount' => round($totalKg, 2),
+                'rate_per_piece' => round($ratePerPiece, 2),
+                'cbm_per_ctn' => round($cbmPerCtn, 2),
+                'total_cbm' => round($totalCbm, 2),
             ];
         });
 
+        $shopQty = 0.0;
+        $shopAmount = 0.0;
+        if (Schema::hasTable('product_colours')) {
+            $shopQty = (float) \App\Models\ProductColour::sum('qty_shop');
+            $shopAmount = (float) \App\Models\ProductColour::selectRaw('COALESCE(SUM(qty_shop * rate), 0) as total')->value('total');
+        }
+
         return response()->json([
             'rows' => $rows,
+            'summary' => [
+                'total_ctn' => round((float) $rows->sum('total_cartons'), 2),
+                'total_amount' => round((float) $rows->sum('total'), 2),
+                'total_kg_ctn' => round((float) $rows->sum('total_kg_amount'), 2),
+                'grand_total_cbm' => round((float) $rows->sum('total_cbm'), 2),
+                'total_qty_shop' => round($shopQty, 2),
+                'total_amount_shop' => round($shopAmount, 2),
+            ],
         ]);
     }
 

@@ -76,6 +76,8 @@
         padding: 5px 8px;
         border: 1px solid #0b3d75;
         text-align: left;
+        white-space: nowrap;
+        vertical-align: middle;
     }
 
     .cbm-table tbody td {
@@ -83,6 +85,8 @@
         border: 1px solid #475569;
         color: #0f172a;
         font-weight: 500;
+        white-space: nowrap;
+        vertical-align: middle;
     }
 
     .cbm-row-green {
@@ -158,17 +162,7 @@
 
                 <div class="flex items-center gap-1.5">
                     <label class="font-bold">Search:</label>
-                    <input type="text" x-model="search" @keydown.enter.prevent="getReport()" class="cbm-input w-52">
-                </div>
-
-                <div class="flex items-center gap-1.5">
-                    <label class="font-bold">CBM Rate:</label>
-                    <input type="number" step="0.01" x-model="cbmRate" @keydown.enter.prevent="getReport()" class="cbm-input w-24">
-                </div>
-
-                <div class="flex items-center gap-1.5">
-                    <label class="font-bold">Currency Rate:</label>
-                    <input type="number" step="0.01" x-model="currencyRate" @keydown.enter.prevent="getReport()" class="cbm-input w-24">
+                    <input type="text" x-model="search" @keydown.enter.prevent="getReport()" class="cbm-input w-52" placeholder="Product name">
                 </div>
             </div>
 
@@ -214,14 +208,6 @@
                             <td class="font-bold py-0.5">User Name:</td>
                             <td class="uppercase" x-text="currentUserName"></td>
                         </tr>
-                        <tr>
-                            <td class="font-bold py-0.5">CBM Rate:</td>
-                            <td x-text="cbmRate || 0"></td>
-                        </tr>
-                        <tr>
-                            <td class="font-bold py-0.5">Currency Rate:</td>
-                            <td x-text="currencyRate || 1"></td>
-                        </tr>
                     </table>
                 </div>
             </div>
@@ -232,36 +218,82 @@
                     <tr>
                         <th class="w-12 text-center">Sr#</th>
                         <th>Product Name</th>
-                        <th class="w-20 text-right">PCS</th>
-                        <th class="w-20 text-right">C</th>
-                        <th class="w-20 text-right">B</th>
-                        <th class="w-20 text-right">M</th>
-                        <th class="w-20 text-right">KG</th>
+                        <th class="w-24 text-right">CTN</th>
+                        <th class="w-16 text-right">PCS</th>
+                        <th class="w-16 text-right">KG</th>
+                        <th class="w-20 text-right">Rate</th>
+                        <th class="w-24 text-right">Total(CTN)</th>
+                        <th class="w-28 text-right">KG (CTN)</th>
+                        <th class="w-28 text-right">Total KG</th>
                         <th class="w-24 text-right">Rate</th>
-                        <th class="w-28 text-right">CBM Cost</th>
                     </tr>
                 </thead>
                 <tbody>
                     <template x-if="rows.length === 0">
                         <tr>
-                            <td colspan="9" class="text-center py-4 text-slate-500">No products found.</td>
+                            <td colspan="10" class="text-center py-4 text-slate-500">No products found.</td>
                         </tr>
                     </template>
                     <template x-for="(row, idx) in rows" :key="row.id">
                         <tr :class="idx % 2 === 0 ? 'cbm-row-green' : 'cbm-row-white'">
                             <td class="text-center font-bold" x-text="idx + 1"></td>
                             <td class="font-semibold" x-text="row.name"></td>
-                            <td class="text-right" x-text="row.pcs"></td>
-                            <td class="text-right" x-text="row.c"></td>
-                            <td class="text-right" x-text="row.b"></td>
-                            <td class="text-right" x-text="row.m"></td>
-                            <td class="text-right" x-text="row.kg"></td>
-                            <td class="text-right" x-text="formatMoney(row.rate)"></td>
-                            <td class="text-right font-bold" x-text="formatMoney(row.cbm_cost)"></td>
+                            <td class="text-right font-bold" x-text="formatQty(row.total_cartons)"></td>
+                            <td class="text-right" x-text="formatQty(row.pcs)"></td>
+                            <td class="text-right" x-text="formatQty(row.kg)"></td>
+                            <td class="text-right" x-text="formatMoney(row.rate_kg)"></td>
+                            <td class="text-right" x-text="formatMoney(row.total)"></td>
+                            <td class="text-right font-bold" x-text="formatMoney(row.kg_per_ctn)"></td>
+                            <td class="text-right font-bold" x-text="formatMoney(row.total_kg_amount)"></td>
+                            <td class="text-right" x-text="formatMoney(row.rate_per_piece)"></td>
                         </tr>
                     </template>
                 </tbody>
             </table>
+
+            <!-- Footer Totals (same row) -->
+            <div class="mt-4 grid grid-cols-1 md:grid-cols-3 gap-8 text-[12px] items-start">
+                <div class="space-y-0.5 text-slate-700 self-start">
+                    <div><span class="font-bold">Phone:</span> 042-37376005, 37635891</div>
+                    <div><span class="font-bold">Mobile:</span> 0300-9454729</div>
+                    <div><span class="font-bold">Email:</span> danishaftab2930@gmail.com</div>
+                    <div class="pt-6">
+                        <div class="w-40 border-t border-slate-800 text-center text-[11px] font-bold pt-1">
+                            Signature
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-slate-800 min-w-[120px]">Total KG (CTN)</span>
+                        <span class="font-semibold text-slate-900" x-text="formatMoney(summary.total_kg_ctn)"></span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-slate-800 min-w-[120px]">Total Qty in Shop</span>
+                        <span class="font-semibold text-slate-900" x-text="formatQty(summary.total_qty_shop)"></span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-slate-800 min-w-[120px]">Total Amount (Shop)</span>
+                        <span class="font-semibold text-slate-900" x-text="formatMoney(summary.total_amount_shop)"></span>
+                    </div>
+                </div>
+
+                <div class="space-y-1.5 md:justify-self-end md:min-w-[220px]">
+                    <div class="flex items-center justify-between gap-4">
+                        <span class="font-bold text-slate-800">Total CTN</span>
+                        <span class="font-semibold text-slate-900" x-text="formatQty(summary.total_ctn)"></span>
+                    </div>
+                    <div class="flex items-center justify-between gap-4">
+                        <span class="font-bold text-slate-800">Total Amount</span>
+                        <span class="font-semibold text-slate-900" x-text="formatMoney(summary.total_amount)"></span>
+                    </div>
+                    <div class="flex items-center justify-between gap-4">
+                        <span class="font-bold text-slate-800">Grand Total</span>
+                        <span class="font-semibold text-slate-900" x-text="formatMoney(summary.grand_total_cbm)"></span>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 </div>
@@ -277,16 +309,29 @@ function cbmReport(config) {
         csrfToken: config.csrfToken,
 
         search: '',
-        cbmRate: '',
-        currencyRate: '',
 
         loading: false,
         searched: false,
         rows: [],
+        summary: {
+            total_ctn: 0,
+            total_amount: 0,
+            total_kg_ctn: 0,
+            grand_total_cbm: 0,
+            total_qty_shop: 0,
+            total_amount_shop: 0,
+        },
 
         formatMoney(val) {
             return Number(val || 0).toLocaleString('en-US', {
                 minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        },
+
+        formatQty(val) {
+            return Number(val || 0).toLocaleString('en-US', {
+                minimumFractionDigits: 0,
                 maximumFractionDigits: 2
             });
         },
@@ -302,13 +347,19 @@ function cbmReport(config) {
                         'X-CSRF-TOKEN': this.csrfToken
                     },
                     body: JSON.stringify({
-                        search: this.search,
-                        cbm_rate: this.cbmRate || 0,
-                        currency_rate: this.currencyRate || 1
+                        search: this.search
                     })
                 });
                 const data = await res.json();
                 this.rows = data.rows || [];
+                this.summary = Object.assign({
+                    total_ctn: 0,
+                    total_amount: 0,
+                    total_kg_ctn: 0,
+                    grand_total_cbm: 0,
+                    total_qty_shop: 0,
+                    total_amount_shop: 0,
+                }, data.summary || {});
                 this.searched = true;
             } finally {
                 this.loading = false;
