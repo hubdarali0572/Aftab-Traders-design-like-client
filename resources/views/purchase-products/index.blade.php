@@ -239,7 +239,7 @@
                 <div class="prd-titlebar">
                     <div class="prd-title-left">
                         <span class="prd-title-icon"><i class="fa-solid fa-triangle-exclamation"></i></span>
-                        <span class="prd-title-text">Confirm Delete</span>
+                        <span class="prd-title-text">Confirm Deletion</span>
                     </div>
                     <div class="prd-title-controls">
                         <button type="button" class="prd-ctrl-btn prd-ctrl-close" @click="closeDeleteModal()" title="Close" aria-label="Close">
@@ -253,10 +253,14 @@
                         <i class="fa-solid fa-trash-can"></i>
                     </div>
                     <div class="pp-delete-copy">
-                        <p class="pp-delete-title">Delete this purchase product?</p>
+                        <p class="pp-delete-title">Delete Purchase Product?</p>
                         <p class="pp-delete-message">
-                            <span x-show="deleteRecordTarget">You are about to delete <strong x-text="deleteRecordTarget ? deleteRecordTarget.product : ''"></strong>. This action cannot be undone.</span>
-                            <span x-show="!deleteRecordTarget">This action cannot be undone.</span>
+                            <span x-show="deleteRecordTarget">
+                                Are you sure you want to delete
+                                <strong x-text="deleteRecordTarget ? (deleteRecordTarget.product || 'this purchase product') : 'this purchase product'"></strong>?
+                                This action cannot be undone.
+                            </span>
+                            <span x-show="!deleteRecordTarget">Are you sure you want to delete this purchase product? This action cannot be undone.</span>
                         </p>
                     </div>
                 </div>

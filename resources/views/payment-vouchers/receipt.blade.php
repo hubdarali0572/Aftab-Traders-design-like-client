@@ -156,8 +156,8 @@
                        class="rv-input rv-filter-input"
                        x-model="voucherSearch"
                        placeholder="Search by customer name or receipt no...">
-                <span class="rv-voucher-count"
-                      x-text="'Showing ' + (filteredVouchers.length ? ((voucherPage - 1) * voucherPerPage + 1) : 0) + 'â€“' + Math.min(voucherPage * voucherPerPage, filteredVouchers.length) + ' of ' + filteredVouchers.length"></span>
+                                <span class="rv-voucher-count"
+                      x-text="'Showing ' + (filteredVouchers.length ? ((voucherPage - 1) * voucherPerPage + 1) : 0) + '-' + Math.min(voucherPage * voucherPerPage, filteredVouchers.length) + ' of ' + filteredVouchers.length"></span>
             </div>
 
             <div class="max-h-64 overflow-auto">
@@ -185,18 +185,10 @@
                 </table>
             </div>
 
-            <div class="rv-pagination" x-show="filteredVouchers.length > voucherPerPage">
-                <button type="button" class="rv-page-btn" @click="voucherPage = 1" :disabled="voucherPage === 1">Â«</button>
-                <button type="button" class="rv-page-btn" @click="voucherPage = Math.max(1, voucherPage - 1)" :disabled="voucherPage === 1">â€¹ Prev</button>
-                <template x-for="page in voucherPageNumbers" :key="page">
-                    <button type="button"
-                            class="rv-page-btn"
-                            :class="{ 'is-active': voucherPage === page }"
-                            @click="voucherPage = page"
-                            x-text="page"></button>
-                </template>
-                <button type="button" class="rv-page-btn" @click="voucherPage = Math.min(voucherTotalPages, voucherPage + 1)" :disabled="voucherPage === voucherTotalPages">Next â€º</button>
-                <button type="button" class="rv-page-btn" @click="voucherPage = voucherTotalPages" :disabled="voucherPage === voucherTotalPages">Â»</button>
+                        <div class="rv-pagination" x-show="filteredVouchers.length > voucherPerPage">
+                <button type="button" class="rv-page-btn" @click="voucherPage = Math.max(1, voucherPage - 1)" :disabled="voucherPage === 1">Prev</button>
+                <span class="rv-page-info" x-text="'Page ' + voucherPage + ' of ' + voucherTotalPages"></span>
+                <button type="button" class="rv-page-btn" @click="voucherPage = Math.min(voucherTotalPages, voucherPage + 1)" :disabled="voucherPage === voucherTotalPages">Next</button>
             </div>
         </div>
     </div>

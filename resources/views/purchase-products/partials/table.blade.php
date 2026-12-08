@@ -14,7 +14,6 @@
         <table class="prd-table">
             <thead>
                 <tr>
-                    <th>Code</th>
                     <th>Product Name</th>
                     <th>Colour</th>
                     <th class="prd-right">CTNs</th>
@@ -29,7 +28,6 @@
             <tbody>
                 <template x-for="(record, idx) in paginatedRecords" :key="record.id">
                     <tr :class="idx % 2 === 1 ? 'prd-row-alt' : ''" class="prd-table-row">
-                        <td><span class="prd-code" x-text="record.id"></span></td>
                         <td x-text="record.product"></td>
                         <td x-text="record.colour || '-'"></td>
                         <td class="prd-right prd-qty-cell" x-text="formatQty(record.ctns)"></td>
