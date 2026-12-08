@@ -229,6 +229,49 @@
             </div>
         </div>
 
+    {{-- Delete Confirmation Modal (centered) --}}
+    <template x-teleport="body">
+        <div x-show="showDeleteModal" x-cloak
+             class="pp-modal-overlay"
+             @click.self="closeDeleteModal()"
+             @keydown.escape.window="if (showDeleteModal) closeDeleteModal()">
+            <div class="aftab-products-dialog pp-modal-dialog pp-delete-modal" @click.stop>
+                <div class="prd-titlebar">
+                    <div class="prd-title-left">
+                        <span class="prd-title-icon"><i class="fa-solid fa-triangle-exclamation"></i></span>
+                        <span class="prd-title-text">Confirm Delete</span>
+                    </div>
+                    <div class="prd-title-controls">
+                        <button type="button" class="prd-ctrl-btn prd-ctrl-close" @click="closeDeleteModal()" title="Close" aria-label="Close">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="prd-dialog-body pp-delete-body">
+                    <div class="pp-delete-icon-wrap">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </div>
+                    <div class="pp-delete-copy">
+                        <p class="pp-delete-title">Delete this purchase product?</p>
+                        <p class="pp-delete-message">
+                            <span x-show="deleteRecordTarget">You are about to delete <strong x-text="deleteRecordTarget ? deleteRecordTarget.product : ''"></strong>. This action cannot be undone.</span>
+                            <span x-show="!deleteRecordTarget">This action cannot be undone.</span>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="pp-delete-actions">
+                    <button type="button" class="prd-bevel-btn" @click="closeDeleteModal()">Cancel</button>
+                    <button type="button" class="prd-bevel-btn pp-delete-confirm-btn" @click="confirmDeleteRecord()">
+                        <i class="fa-solid fa-trash-can"></i>
+                        <span>Delete</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </template>
+
     {{-- Purchase Product Detail Modal (centered, no page navigation) --}}
     <template x-teleport="body">
         <div x-show="showDetail" x-cloak
@@ -329,6 +372,8 @@
                 editIsActive: true,
                 showDetail: false,
                 detailRecord: null,
+                showDeleteModal: false,
+                deleteRecordTarget: null,
                 entry: {
                     product: '',
                     colour: '',
@@ -604,13 +649,23 @@
                 },
 
                 deleteRecord(record) {
-                    if (!window.confirm('Delete this Purchase Product?')) {
+                    this.deleteRecordTarget = record;
+                    this.showDeleteModal = true;
+                },
+
+                closeDeleteModal() {
+                    this.showDeleteModal = false;
+                    this.deleteRecordTarget = null;
+                },
+
+                confirmDeleteRecord() {
+                    if (!this.deleteRecordTarget) {
                         return;
                     }
 
                     const form = document.createElement('form');
                     form.method = 'POST';
-                    form.action = this.deleteUrl(record);
+                    form.action = this.deleteUrl(this.deleteRecordTarget);
 
                     const token = document.createElement('input');
                     token.type = 'hidden';

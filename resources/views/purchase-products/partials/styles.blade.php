@@ -104,6 +104,69 @@
   max-width: none;
 }
 
+/* Delete confirmation modal */
+.pp-delete-modal {
+  max-width: 470px;
+}
+
+.pp-delete-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px 18px 10px;
+}
+
+.pp-delete-icon-wrap {
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #fee2e2;
+  color: #dc2626;
+  font-size: 20px;
+  border: 1px solid #fecaca;
+}
+
+.pp-delete-copy {
+  min-width: 0;
+}
+
+.pp-delete-title {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #1f2937;
+}
+
+.pp-delete-message {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #4b5563;
+}
+
+.pp-delete-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 0 18px 18px;
+}
+
+.pp-delete-confirm-btn {
+  background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%);
+  border-color: #b91c1c;
+  color: #ffffff;
+}
+
+.pp-delete-confirm-btn:hover {
+  background: linear-gradient(180deg, #f87171 0%, #dc2626 100%);
+  border-color: #991b1b;
+  color: #ffffff;
+}
+
 /* Purchase entry strip: Product, Colour, CTNs, Pieces, Price, Total(Auto) + Add. */
 .pp-stockout-entry-strip {
   grid-template-columns: minmax(220px, 2.2fr) minmax(120px, 1fr) minmax(80px, 0.6fr) minmax(80px, 0.6fr) minmax(100px, 0.8fr) minmax(120px, 0.9fr) auto;
