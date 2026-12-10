@@ -134,7 +134,7 @@
                                 </template>
                             </div>
                             <div class="prd-stockout-entry-field">
-                                <label for="pp_entry_ctns">CTNs</label>
+                                <label for="pp_entry_ctns">Cartons</label>
                                 <input id="pp_entry_ctns"
                                        type="number"
                                        x-model="entry.ctns"
@@ -145,7 +145,7 @@
                                        @keydown.enter.prevent="isEditMode ? submitForm() : addItem()">
                             </div>
                             <div class="prd-stockout-entry-field">
-                                <label for="pp_entry_pcs">Pieces</label>
+                                <label for="pp_entry_pcs">PCS</label>
                                 <input id="pp_entry_pcs"
                                        type="number"
                                        x-model="entry.pcs"
@@ -179,8 +179,8 @@
                                             <th class="prd-center" style="width:56px;">Sr#</th>
                                             <th>Product Name</th>
                                             <th>Colour</th>
-                                            <th class="prd-right">CTNs</th>
-                                            <th class="prd-right">Pieces</th>
+                                            <th class="prd-right">Cartons</th>
+                                            <th class="prd-right">PCS</th>
                                             <th class="prd-center">Action</th>
                                             <th class="prd-center">Edit</th>
                                         </tr>
@@ -375,15 +375,15 @@
                                         <td class="border-x border-slate-300 px-2 py-1" x-text="line.product || '-'"></td>
                                         <td class="border-x border-slate-300 px-2 py-1" x-text="line.colour || '-'"></td>
                                         <td class="border-x border-slate-300 px-2 py-1 text-center font-semibold"
-                                            x-text="line.location === 'Godown' ? 'Godown (Carton)' : (line.location === 'Shop' ? 'Shop (Pieces)' : (line.location || '-'))"></td>
+                                            x-text="line.location === 'Godown' ? 'Godown (Cartons)' : (line.location === 'Shop' ? 'Shop (PCS)' : (line.location || '-'))"></td>
                                         <td class="border-x border-slate-300 px-2 py-1 text-center font-semibold"
-                                            x-text="line.location === 'Godown' ? 'CTN' : (line.location === 'Shop' ? 'PCS' : '-')"></td>
+                                            x-text="line.location === 'Godown' ? 'Cartons' : (line.location === 'Shop' ? 'PCS' : '-')"></td>
                                         <td class="border-x border-slate-300 px-2 py-1 text-right"
-                                            x-text="formatQty(line.previous_qty) + ' ' + (line.location === 'Godown' ? 'CTN' : (line.location === 'Shop' ? 'PCS' : ''))"></td>
+                                            x-text="formatQty(line.previous_qty) + ' ' + (line.location === 'Godown' ? 'Cartons' : (line.location === 'Shop' ? 'PCS' : ''))"></td>
                                         <td class="border-x border-slate-300 px-2 py-1 text-right font-semibold"
-                                            x-text="formatQty(line.add_qty) + ' ' + (line.location === 'Godown' ? 'CTN' : (line.location === 'Shop' ? 'PCS' : ''))"></td>
+                                            x-text="formatQty(line.add_qty) + ' ' + (line.location === 'Godown' ? 'Cartons' : (line.location === 'Shop' ? 'PCS' : ''))"></td>
                                         <td class="border-x border-slate-300 px-2 py-1 text-right font-bold"
-                                            x-text="formatQty(line.total_qty) + ' ' + (line.location === 'Godown' ? 'CTN' : (line.location === 'Shop' ? 'PCS' : ''))"></td>
+                                            x-text="formatQty(line.total_qty) + ' ' + (line.location === 'Godown' ? 'Cartons' : (line.location === 'Shop' ? 'PCS' : ''))"></td>
                                     </tr>
                                 </template>
                                 <tr x-show="!(printData?.items || []).length">
@@ -396,11 +396,11 @@
                             <div class="space-y-0.5 text-slate-700">
                                 <div class="font-bold text-slate-900">AFTAB TRADERS</div>
                                 <div>Purchase stock entry record</div>
-                                <div class="text-[11px]">Godown stock shown in <strong>Cartons (CTN)</strong>, Shop stock shown in <strong>Pieces (PCS)</strong>.</div>
+                                <div class="text-[11px]">Godown stock shown in <strong>Cartons</strong>, Shop stock shown in <strong>PCS</strong>.</div>
                             </div>
                             <div class="text-right">
                                 <div class="mb-1 text-[11px] text-slate-700">
-                                    Total Added (Godown / CTN):
+                                    Total Added (Godown / Cartons):
                                     <span class="font-bold text-slate-900" x-text="formatQty((printData?.items || []).filter(l => l.location === 'Godown').reduce((sum, l) => sum + Number(l.add_qty || 0), 0))"></span>
                                 </div>
                                 <div class="mb-8 text-[11px] text-slate-700">
@@ -509,11 +509,11 @@
                             <span class="pp-detail-value" x-text="detailRecord && detailRecord.colour ? detailRecord.colour : '-'"></span>
                         </div>
                         <div class="pp-detail-item">
-                            <span class="pp-detail-label">CTNs:</span>
+                            <span class="pp-detail-label">Cartons:</span>
                             <span class="pp-detail-value" x-text="detailRecord ? formatQty(detailRecord.ctns) : '-'"></span>
                         </div>
                         <div class="pp-detail-item">
-                            <span class="pp-detail-label">Pieces:</span>
+                            <span class="pp-detail-label">PCS:</span>
                             <span class="pp-detail-value" x-text="detailRecord ? formatQty(detailRecord.pcs) : '-'"></span>
                         </div>
                         <div class="pp-detail-item">
@@ -767,8 +767,8 @@
                     }
 
                     const numericFields = [
-                        ['ctns', 'CTNs'],
-                        ['pcs', 'Pieces'],
+                        ['ctns', 'Cartons'],
+                        ['pcs', 'PCS'],
                     ];
 
                     for (const [field, label] of numericFields) {

@@ -50,7 +50,8 @@
         || $hasModule('Debitors Report')
         || $hasModule('E Day Book Report')
         || $hasModule('CBM Report')
-        || $hasModule('Retail Sale Report');
+        || $hasModule('Retail Sale Report')
+        || $hasModule('Purchase History');
     $showMainMenuTab = $showSalesGroup || $hasModule('Stock Management') || $showReportsGroup;
     $definitionsTargetRoute = $hasModule('Add New Customers')
         ? 'accounts.index'
@@ -493,6 +494,13 @@
                                    class="w-full text-left px-3 py-1.5 hover:bg-amber-100 flex items-center gap-2 text-decoration-none text-slate-800 {{ request()->routeIs('reports.retail-sale') ? 'bg-amber-50 font-semibold' : '' }}">
                                     <i class="fas fa-check text-[10px] text-slate-700 w-3 {{ request()->routeIs('reports.retail-sale') ? '' : 'opacity-0' }}"></i>
                                     <span>Retail Sale Report</span>
+                                </a>
+                            @endif
+                            @if ($hasModule('Purchase History'))
+                                <a href="{{ route('reports.purchase-history') }}"
+                                   class="w-full text-left px-3 py-1.5 hover:bg-amber-100 flex items-center gap-2 text-decoration-none text-slate-800 {{ request()->routeIs('reports.purchase-history*') ? 'bg-amber-50 font-semibold' : '' }}">
+                                    <i class="fas fa-check text-[10px] text-slate-700 w-3 {{ request()->routeIs('reports.purchase-history*') ? '' : 'opacity-0' }}"></i>
+                                    <span>Purchase History</span>
                                 </a>
                             @endif
                         </div>

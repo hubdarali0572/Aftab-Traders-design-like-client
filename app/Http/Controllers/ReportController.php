@@ -128,7 +128,7 @@ class ReportController extends Controller
                     default => null,
                 };
                 $parts = array_filter([$voucherLabel, $v->description, $v->cheque_details, "(V#{$v->id})"]);
-                $desc = implode(' — ', $parts);
+                $desc = implode(' ÃŽâ€œÃƒâ€¡ÃƒÂ¶ ', $parts);
                 $entries->push([
                     'date' => $v->created_at,
                     'description' => $desc,
@@ -327,20 +327,20 @@ class ReportController extends Controller
                 $ctn = (float) ($colour->qty_godown ?? 0);
                 $productRate = (float) ($colour->rate ?? 0);
 
-                // Total = CTN × PCS × Product Rate
+                // Total = CTN Ã¢â€Å“ÃƒÂ¹ PCS Ã¢â€Å“ÃƒÂ¹ Product Rate
                 return $ctn * $pcs * $productRate;
             });
 
-            // KG (CTN) = KG × Rate per KG
+            // KG (CTN) = KG Ã¢â€Å“ÃƒÂ¹ Rate per KG
             $kgPerCtn = $kg * $rateKg;
 
-            // Total KG = CTN × KG × Rate per KG
+            // Total KG = CTN Ã¢â€Å“ÃƒÂ¹ KG Ã¢â€Å“ÃƒÂ¹ Rate per KG
             $totalKg = $totalCartons * $kg * $rateKg;
 
-            // Rate = (KG × Rate per KG) ÷ PCS
+            // Rate = (KG Ã¢â€Å“ÃƒÂ¹ Rate per KG) Ã¢â€Å“Ã¢â€¢â€“ PCS
             $ratePerPiece = $pcs > 0 ? ($kg * $rateKg) / $pcs : 0.0;
 
-            // Total CBM = CTN × CBM (CTN) (existing CBM data/logic)
+            // Total CBM = CTN Ã¢â€Å“ÃƒÂ¹ CBM (CTN) (existing CBM data/logic)
             $totalCbm = $totalCartons * $cbmPerCtn;
 
             // Representative Product Rate from Product Details (for rate-column adjustment).
@@ -444,4 +444,186 @@ class ReportController extends Controller
             'rows' => $rows,
         ]);
     }
+
+    /**
+     * Show the Purchase History report form.
+     */
+    public function purchaseHistory(): View
+    {
+        return view('reports.purchase-history');
+    }
+
+    /**
+     * Search and return Purchase History rows.
+     */
+    public function searchPurchaseHistory(Request $request): JsonResponse
+    {
+        $applyDate = (bool) $request->input('apply_date', false);
+        $fromDate = $request->input('from_date');
+        $toDate = $request->input('to_date');
+        $search = trim((string) $request->input('search', ''));
+        $invoiceNo = trim((string) $request->input('invoice_no', ''));
+        $invoiceId = $invoiceNo !== '' ? (int) $invoiceNo : null;
+
+        $timezone = config('app.business_timezone', 'Asia/Karachi');
+        $fromUtc = $fromDate ? Carbon::parse($fromDate, $timezone)->startOfDay()->utc() : null;
+        $toUtc = $toDate ? Carbon::parse($toDate, $timezone)->endOfDay()->utc() : null;
+
+        $rows = collect();
+
+        if (Schema::hasTable('purchase_products')) {
+            $purchases = \App\Models\PurchaseProduct::with('user:id,name')
+                ->when($invoiceId !== null, fn ($q) => $q->where('id', $invoiceId))
+                ->when($invoiceId === null && $applyDate && $fromUtc, fn ($q) => $q->where('created_at', '>=', $fromUtc))
+                ->when($invoiceId === null && $applyDate && $toUtc, fn ($q) => $q->where('created_at', '<=', $toUtc))
+                ->when($invoiceId === null && $search !== '', function ($q) use ($search) {
+                    $q->where(function ($sub) use ($search) {
+                        $sub->where('product', 'like', "%{$search}%")
+                            ->orWhere('colour', 'like', "%{$search}%")
+                            ->orWhere('id', $search);
+                    });
+                })
+                ->orderBy('created_at')
+                ->orderBy('id')
+                ->get();
+
+            $rows = $purchases->map(function ($purchase) {
+                $name = trim((string) $purchase->product);
+                $colourName = trim((string) ($purchase->colour ?? ''));
+                $normalizedName = mb_strtolower($name);
+                $normalizedColour = mb_strtolower($colourName);
+
+                $product = \App\Models\Product::whereRaw('LOWER(TRIM(name)) = ?', [$normalizedName])->first();
+                $colour = null;
+                if ($product) {
+                    $colour = \App\Models\ProductColour::where('product_id', $product->id)
+                        ->get()
+                        ->first(fn ($candidate) => mb_strtolower(trim((string) $candidate->colour)) === $normalizedColour);
+                }
+
+                $lines = [];
+                foreach ([['Godown', 'Cartons', (float) $purchase->ctns, 'qty_godown'], ['Shop', 'PCS', (float) $purchase->pcs, 'qty_shop']] as [$location, $unit, $addedQty, $currentColumn]) {
+                    if ($addedQty <= 0) {
+                        continue;
+                    }
+
+                    $tx = null;
+                    if ($product && $colour) {
+                        $tx = \App\Models\StockTransaction::where('product_id', $product->id)
+                            ->where('product_colour_id', $colour->id)
+                            ->where('type', 'in')
+                            ->where('reason', 'Purchase')
+                            ->where('location', $location)
+                            ->where('qty', $addedQty)
+                            ->when($purchase->user_id, fn ($q) => $q->where('user_id', $purchase->user_id))
+                            ->whereBetween('created_at', [
+                                Carbon::parse($purchase->created_at)->subSeconds(5),
+                                Carbon::parse($purchase->created_at)->addSeconds(5),
+                            ])
+                            ->orderByRaw('ABS(TIMESTAMPDIFF(SECOND, created_at, ?))', [$purchase->created_at])
+                            ->first();
+                    }
+
+                    $previousQty = $tx ? (float) $tx->previous_balance : null;
+                    $totalQty = $tx ? (float) $tx->balance_after : ($previousQty !== null ? $previousQty + $addedQty : null);
+                    $currentQty = $colour ? (float) $colour->{$currentColumn} : null;
+
+                    $lines[] = [
+                        'location' => $location,
+                        'unit' => $unit,
+                        'previous_qty' => $previousQty,
+                        'added_qty' => $addedQty,
+                        'total_qty' => $totalQty,
+                        'current_qty' => $currentQty,
+                    ];
+                }
+
+                if (empty($lines)) {
+                    $lines[] = [
+                        'location' => '-',
+                        'unit' => '-',
+                        'previous_qty' => null,
+                        'added_qty' => (float) $purchase->ctns + (float) $purchase->pcs,
+                        'total_qty' => null,
+                        'current_qty' => null,
+                    ];
+                }
+
+                return [
+                    'id' => $purchase->id,
+                    'created_at' => $purchase->created_at,
+                    'product' => $purchase->product,
+                    'colour' => $purchase->colour,
+                    'ctns' => (float) $purchase->ctns,
+                    'pcs' => (float) $purchase->pcs,
+                    'entered_by' => $purchase->user?->name ?? '',
+                    'lines' => $lines,
+                ];
+            })->values();
+        }
+
+        return response()->json([
+            'rows' => $rows,
+        ]);
+    }
+
+    public function purchaseHistoryInvoice(\App\Models\PurchaseProduct $purchaseProduct): View
+    {
+        $purchaseProduct->load('user:id,name');
+        $name = trim((string) $purchaseProduct->product);
+        $colourName = trim((string) ($purchaseProduct->colour ?? ''));
+        $normalizedName = mb_strtolower($name);
+        $normalizedColour = mb_strtolower($colourName);
+
+        $product = \App\Models\Product::whereRaw('LOWER(TRIM(name)) = ?', [$normalizedName])->first();
+        $colour = null;
+        if ($product) {
+            $colour = \App\Models\ProductColour::where('product_id', $product->id)
+                ->get()
+                ->first(fn ($candidate) => mb_strtolower(trim((string) $candidate->colour)) === $normalizedColour);
+        }
+
+        $lines = [];
+        foreach ([['Godown', 'Cartons', (float) $purchaseProduct->ctns, 'qty_godown'], ['Shop', 'PCS', (float) $purchaseProduct->pcs, 'qty_shop']] as [$location, $unit, $addedQty, $currentColumn]) {
+            if ($addedQty <= 0) {
+                continue;
+            }
+            $tx = null;
+            if ($product && $colour) {
+                $tx = \App\Models\StockTransaction::where('product_id', $product->id)
+                    ->where('product_colour_id', $colour->id)
+                    ->where('type', 'in')
+                    ->where('reason', 'Purchase')
+                    ->where('location', $location)
+                    ->where('qty', $addedQty)
+                    ->when($purchaseProduct->user_id, fn ($q) => $q->where('user_id', $purchaseProduct->user_id))
+                    ->whereBetween('created_at', [
+                        Carbon::parse($purchaseProduct->created_at)->subSeconds(5),
+                        Carbon::parse($purchaseProduct->created_at)->addSeconds(5),
+                    ])
+                    ->orderByRaw('ABS(TIMESTAMPDIFF(SECOND, created_at, ?))', [$purchaseProduct->created_at])
+                    ->first();
+            }
+            $previousQty = $tx ? (float) $tx->previous_balance : null;
+            $totalQty = $tx ? (float) $tx->balance_after : ($previousQty !== null ? $previousQty + $addedQty : null);
+            $currentQty = $colour ? (float) $colour->{$currentColumn} : null;
+            $lines[] = [
+                'location' => $location,
+                'unit' => $unit,
+                'previous_qty' => $previousQty,
+                'added_qty' => $addedQty,
+                'total_qty' => $totalQty,
+                'current_qty' => $currentQty,
+            ];
+        }
+
+        return view('reports.purchase-history-invoice', [
+            'purchase' => $purchaseProduct,
+            'lines' => $lines,
+            'product' => $product,
+            'colour' => $colour,
+        ]);
+    }
 }
+
+

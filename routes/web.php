@@ -100,6 +100,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('reports/cbm/search', [ReportController::class, 'searchCbm'])->name('reports.cbm.search');
     Route::get('reports/retail-sale', [ReportController::class, 'retailSale'])->name('reports.retail-sale');
     Route::post('reports/retail-sale/search', [ReportController::class, 'searchRetailSale'])->name('reports.retail-sale.search');
+    Route::get('reports/purchase-history', [ReportController::class, 'purchaseHistory'])->name('reports.purchase-history');
+    Route::post('reports/purchase-history/search', [ReportController::class, 'searchPurchaseHistory'])->name('reports.purchase-history.search');
+    Route::get('reports/purchase-history/{purchaseProduct}/invoice', [ReportController::class, 'purchaseHistoryInvoice'])->name('reports.purchase-history.invoice');
 
 
         //  Role Route
