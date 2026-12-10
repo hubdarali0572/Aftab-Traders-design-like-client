@@ -14,12 +14,11 @@
         <table class="prd-table">
             <thead>
                 <tr>
+                    <th>Date &amp; Time</th>
                     <th>Product Name</th>
                     <th>Colour</th>
                     <th class="prd-right">CTNs</th>
                     <th class="prd-right">Pieces</th>
-                    <th class="prd-right">Price</th>
-                    <th class="prd-right">Total</th>
                     <th class="prd-center">Edit</th>
                     <th class="prd-center">View</th>
                     <th class="prd-center">Delete</th>
@@ -28,12 +27,11 @@
             <tbody>
                 <template x-for="(record, idx) in paginatedRecords" :key="record.id">
                     <tr :class="idx % 2 === 1 ? 'prd-row-alt' : ''" class="prd-table-row">
+                        <td x-text="formatDateTime(record.created_at)"></td>
                         <td x-text="record.product"></td>
                         <td x-text="record.colour || '-'"></td>
                         <td class="prd-right prd-qty-cell" x-text="formatQty(record.ctns)"></td>
                         <td class="prd-right prd-qty-cell" x-text="formatQty(record.pcs)"></td>
-                        <td class="prd-right prd-qty-cell" x-text="formatMoney(record.price)"></td>
-                        <td class="prd-right prd-qty-cell" x-text="formatMoney(record.total ?? calculatedTotal(record))"></td>
                         <td class="prd-center" @click.stop>
                             <button type="button"
                                     @click="startEdit(record)"
@@ -64,7 +62,7 @@
                     </tr>
                 </template>
                 <tr x-show="filteredRecords.length === 0">
-                    <td colspan="11"
+                    <td colspan="7"
                         class="prd-empty-row"
                         x-text="searchTerm ? 'No purchase products match your search.' : 'No purchase products found.'"></td>
                 </tr>

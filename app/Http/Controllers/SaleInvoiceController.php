@@ -150,7 +150,7 @@ class SaleInvoiceController extends Controller
             'adj_amount' => ['nullable', 'numeric', 'min:0'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_id' => ['required', 'exists:products,id'],
-            'items.*.product_colour_id' => [$isRetail ? 'required' : 'nullable', 'exists:product_colours,id'],
+            'items.*.product_colour_id' => ['required', 'exists:product_colours,id'],
             'items.*.qty' => $isRetail ? ['required', 'integer', 'gt:0'] : ['required', 'numeric', 'gt:0'],
             'items.*.type' => $isRetail ? ['required', 'in:PCS'] : ['required', 'string', 'max:50'],
             'items.*.colour' => ['nullable', 'string', 'max:100'],
@@ -196,57 +196,45 @@ class SaleInvoiceController extends Controller
                 $colourId = ! empty($itemData['product_colour_id']) ? (int) $itemData['product_colour_id'] : null;
 
                 if ($type === 'PCS') {
-                    if ($isRetail) {
-                        if ($colourId === null) {
-                            throw ValidationException::withMessages([
-                                'items' => ['Select a product colour with Shop stock for a retail invoice.'],
-                            ]);
-                        }
-                        if (! isset($lockedColours[$colourId])) {
-                            $lockedColours[$colourId] = ProductColour::whereKey($colourId)
-                                ->lockForUpdate()
-                                ->firstOrFail();
-                        }
-                        $freshColour = $lockedColours[$colourId];
-                        if ((int) $freshColour->product_id !== (int) $product->id) {
-                            throw ValidationException::withMessages([
-                                'items' => ['Selected colour does not belong to the selected product.'],
-                            ]);
-                        }
-
-                        $shopQty = (float) $freshColour->qty_shop;
-                        $shopPieces = (int) floor($shopQty + 0.000001);
-                        if ($qty > $shopPieces) {
-                            throw ValidationException::withMessages([
-                                'items' => ['Insufficient Shop PCS stock. Available quantity is '.$shopPieces.'.'],
-                            ]);
-                        }
-
-                        $freshColour->qty_shop = round($shopQty - $qty, 2);
-                        $freshColour->save();
-
-                        StockTransaction::create([
-                            'product_id' => $product->id,
-                            'product_colour_id' => $freshColour->id,
-                            'user_id' => auth()->id(),
-                            'type' => 'out',
-                            'location' => 'Shop',
-                            'qty' => $qty,
-                            'previous_balance' => round($shopQty, 2),
-                            'balance_after' => (float) $freshColour->qty_shop,
-                            'reason' => 'Retail Sale (PCS)',
+                    if ($colourId === null) {
+                        throw ValidationException::withMessages([
+                            'items' => ['Select a product colour with Shop stock for a PCS sale.'],
                         ]);
-                    } else {
-                        $availablePcs = (float) ($product->pcs ?? 0);
-                        if ($availablePcs < $qty) {
-                            throw ValidationException::withMessages([
-                                'items' => ['Insufficient PCS stock. The selected product quantity is less than the invoice quantity.'],
-                            ]);
-                        }
-
-                        $product->pcs = (int) round($availablePcs - $qty);
-                        $product->save();
                     }
+                    if (! isset($lockedColours[$colourId])) {
+                        $lockedColours[$colourId] = ProductColour::whereKey($colourId)
+                            ->lockForUpdate()
+                            ->firstOrFail();
+                    }
+                    $freshColour = $lockedColours[$colourId];
+                    if ((int) $freshColour->product_id !== (int) $product->id) {
+                        throw ValidationException::withMessages([
+                            'items' => ['Selected colour does not belong to the selected product.'],
+                        ]);
+                    }
+
+                    $shopQty = (float) $freshColour->qty_shop;
+                    $shopPieces = (int) floor($shopQty + 0.000001);
+                    if ($qty > $shopPieces) {
+                        throw ValidationException::withMessages([
+                            'items' => ['Insufficient Shop PCS stock. Available quantity is '.$shopPieces.'.'],
+                        ]);
+                    }
+
+                    $freshColour->qty_shop = round($shopQty - $qty, 2);
+                    $freshColour->save();
+
+                    StockTransaction::create([
+                        'product_id' => $product->id,
+                        'product_colour_id' => $freshColour->id,
+                        'user_id' => auth()->id(),
+                        'type' => 'out',
+                        'location' => 'Shop',
+                        'qty' => $qty,
+                        'previous_balance' => round($shopQty, 2),
+                        'balance_after' => (float) $freshColour->qty_shop,
+                        'reason' => $isRetail ? 'Retail Sale (PCS)' : 'Sale (PCS)',
+                    ]);
                 } else {
                     if ($colourId === null) {
                         throw ValidationException::withMessages([

@@ -346,8 +346,8 @@
                 <div class="flex-1 min-w-[280px]">
                     <div class="flex items-center justify-between text-[11px] font-bold text-slate-800 mb-0.5">
                         <span>Product:</span>
-                        <span class="text-slate-600" x-text="invoiceType === 'retail' ? 'Qty (Shop, PCS): ' + selectedShopPcs : 'Qty (Godown): ' + selectedGodownCtns">Qty (Godown): 0</span>
-                        <span x-show="invoiceType !== 'retail'" class="text-slate-600">PCS: <span x-text="remainingProductPcs">0</span></span>
+                        <span class="text-slate-600" x-text="invoiceType === 'retail' || entry.type === 'PCS' ? 'Qty (Shop, PCS): ' + selectedShopPcs : 'Qty (Godown): ' + selectedGodownCtns">Qty (Godown): 0</span>
+                        <span x-show="invoiceType !== 'retail' && entry.type === 'CARTON'" class="text-slate-600">Shop PCS: <span x-text="selectedShopPcs">0</span></span>
                     </div>
                     <div class="relative" @click.outside="entry.productDropdownOpen=false">
                         <input type="text"
@@ -1003,24 +1003,15 @@ function creditSaleInvoice(config) {
             const col = this.availableColours.find(c => String(c.id) === String(this.entry.colourId));
             return col ? Math.floor(Number(col.qty_shop || 0) + 0.000001) : 0;
         },
-        get selectedProductPcs() {
-            return this.selectedProduct ? (this.selectedProduct.pcs || 0) : 0;
-        },
-
-        get remainingProductPcs() {
-            if (!this.selectedProduct) return 0;
-            return Math.max(0, Number(this.selectedProductPcs || 0) - this.pcsUsed(this.selectedProduct.id));
-        },
-
         cartonsUsed(colourId) {
             return this.items
                 .filter(i => i.type === 'CARTON' && String(i.product_colour_id) === String(colourId))
                 .reduce((sum, i) => sum + Number(i.qty || 0), 0);
         },
 
-        pcsUsed(productId) {
+        pcsUsed(colourId) {
             return this.items
-                .filter(i => i.type !== 'CARTON' && String(i.product_id) === String(productId))
+                .filter(i => i.type !== 'CARTON' && String(i.product_colour_id) === String(colourId))
                 .reduce((sum, i) => sum + Number(i.qty || 0), 0);
         },
 
@@ -1147,13 +1138,9 @@ function creditSaleInvoice(config) {
                     this.showStatus('Select a colour with Shop stock for a retail invoice.', true);
                     return;
                 }
-                const availablePcs = this.invoiceType === 'retail'
-                    ? Math.max(0, this.selectedShopPcs - this.pcsUsed(this.selectedProduct.id))
-                    : Math.max(0, Number(this.selectedProduct.pcs || 0) - this.pcsUsed(this.selectedProduct.id));
+                const availablePcs = Math.max(0, this.selectedShopPcs - this.pcsUsed(col.id));
                 if (qty > availablePcs) {
-                    this.showStatus(this.invoiceType === 'retail'
-                        ? `Insufficient Shop PCS stock. Available quantity is ${availablePcs}.`
-                        : 'Insufficient PCS stock. The selected product quantity is less than the invoice quantity.', true);
+                    this.showStatus(`Insufficient Shop PCS stock. Available quantity is ${availablePcs}.`, true);
                     return;
                 }
             }

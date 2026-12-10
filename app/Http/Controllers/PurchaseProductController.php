@@ -5,8 +5,14 @@ namespace App\Http\Controllers;
 use App\Http\Requests\PurchaseProductRequest;
 use App\Http\Requests\PurchaseProductsBulkRequest;
 use App\Models\PurchaseProduct;
+use App\Models\Product;
+use App\Models\ProductColour;
+use App\Models\StockTransaction;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
@@ -20,8 +26,14 @@ class PurchaseProductController extends Controller
         $purchaseProducts = Schema::hasTable('purchase_products')
             ? PurchaseProduct::orderBy('id', 'desc')->get()
             : collect();
+        $productOptions = Product::query()
+            ->with(['colours' => fn ($query) => $query->where('is_active', true)->orderBy('colour')->select(['id', 'product_id', 'colour'])])
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->unique(fn (Product $product) => mb_strtolower(trim($product->name)))
+            ->values();
 
-        return view('purchase-products.index', compact('purchaseProducts'));
+        return view('purchase-products.index', compact('purchaseProducts', 'productOptions'));
     }
 
     /**
@@ -30,22 +42,83 @@ class PurchaseProductController extends Controller
     public function store(PurchaseProductsBulkRequest $request): RedirectResponse
     {
         $items = $request->validated()['items'];
+        $printLines = [];
 
-        DB::transaction(function () use ($items) {
+        DB::transaction(function () use ($items, &$printLines) {
             foreach ($items as $item) {
                 $ctns = (int) ($item['ctns'] ?? 0);
                 $pcs = (int) ($item['pcs'] ?? 0);
-                $price = round((float) ($item['price'] ?? 0), 2);
-                $total = round($ctns * $pcs * $price, 2);
+                $name = trim((string) $item['product']);
+                $colourName = trim((string) ($item['colour'] ?? ''));
+                $normalizedName = mb_strtolower($name);
+                $normalizedColour = mb_strtolower($colourName);
+
+                $product = Product::query()->lockForUpdate()->orderBy('id')->get()
+                    ->first(fn (Product $candidate) => mb_strtolower(trim($candidate->name)) === $normalizedName);
+
+                if (! $product) {
+                    $product = Product::create([
+                        'user_id' => auth()->id(),
+                        'name' => mb_convert_case($name, MB_CASE_TITLE, 'UTF-8'),
+                        'pcs' => 0,
+                        'is_active' => true,
+                    ]);
+                }
+
+                $productColour = $product->colours()->lockForUpdate()->get()
+                    ->first(fn (ProductColour $candidate) => mb_strtolower(trim($candidate->colour)) === $normalizedColour);
+
+                if (! $productColour) {
+                    $productColour = $product->colours()->create([
+                        'colour' => $colourName,
+                        'qty_godown' => 0,
+                        'qty_shop' => 0,
+                        'is_active' => true,
+                    ]);
+                }
+
+                // Receiving stock reactivates the matched colour in Product Details.
+                $productColour->is_active = true;
+
+                foreach ([['Godown', 'qty_godown', $ctns], ['Shop', 'qty_shop', $pcs]] as [$location, $column, $qty]) {
+                    if ($qty < 1) {
+                        continue;
+                    }
+
+                    $previous = (float) $productColour->{$column};
+                    $productColour->{$column} = $previous + $qty;
+
+                    StockTransaction::create([
+                        'product_id' => $product->id,
+                        'product_colour_id' => $productColour->id,
+                        'user_id' => auth()->id(),
+                        'type' => 'in',
+                        'location' => $location,
+                        'qty' => $qty,
+                        'previous_balance' => $previous,
+                        'balance_after' => $previous + $qty,
+                        'reason' => 'Purchase',
+                    ]);
+
+                    $printLines[] = [
+                        'product' => $product->name,
+                        'colour' => $productColour->colour,
+                        'location' => $location,
+                        'previous_qty' => $previous,
+                        'add_qty' => $qty,
+                        'total_qty' => $previous + $qty,
+                    ];
+                }
+                $productColour->save();
 
                 PurchaseProduct::create([
                     'user_id' => auth()->id(),
-                    'product' => $item['product'],
+                    'product' => $product->name,
                     'ctns' => $ctns,
                     'pcs' => $pcs,
-                    'price' => $price,
-                    'total' => $total,
-                    'colour' => $item['colour'] ?? null,
+                    'price' => 0,
+                    'total' => 0,
+                    'colour' => $productColour->colour,
                     'is_active' => true,
                 ]);
             }
@@ -58,7 +131,12 @@ class PurchaseProductController extends Controller
 
         return redirect()
             ->route('purchase-products.index')
-            ->with('success', $message);
+            ->with('success', $message)
+            ->with('purchase_print', [
+                'saved_at' => now()->format('d/m/Y h:i A'),
+                'saved_by' => auth()->user()->name ?? '',
+                'items' => $printLines,
+            ]);
     }
 
     /**
@@ -85,9 +163,6 @@ class PurchaseProductController extends Controller
         $data = $request->validated();
         $data['ctns'] = (int) ($data['ctns'] ?? 0);
         $data['pcs'] = (int) ($data['pcs'] ?? 0);
-        $data['price'] = round((float) ($data['price'] ?? 0), 2);
-        $data['total'] = round($data['ctns'] * $data['pcs'] * $data['price'], 2);
-
         if ($request->has('is_active')) {
             $data['is_active'] = $request->boolean('is_active');
         }
@@ -109,5 +184,25 @@ class PurchaseProductController extends Controller
         return redirect()
             ->route('purchase-products.index')
             ->with('success', 'Purchase Product Deleted Successfully.');
+    }
+
+    /**
+     * Verify the logged-in user's password before showing purchase print preview.
+     */
+    public function verifyPassword(Request $request): JsonResponse
+    {
+        $request->validate([
+            'password' => ['required', 'string'],
+        ]);
+
+        if (! Hash::check($request->password, auth()->user()->password)) {
+            return response()->json([
+                'message' => 'Invalid password. Please try again.',
+            ], 422);
+        }
+
+        return response()->json([
+            'verified' => true,
+        ]);
     }
 }

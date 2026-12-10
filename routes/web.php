@@ -54,11 +54,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('products/{product}/colours/{colour}/stock-out', [ProductStockController::class, 'storeOut'])->name('products.stock-out.store');
     Route::get('stock-out', [ProductStockController::class, 'index'])->name('stock-out.index');
     Route::post('stock-out', [ProductStockController::class, 'storeMultiple'])->name('stock-out.store');
+    Route::get('stock-in-history', [ProductStockController::class, 'stockInHistory'])->name('stock-in-history.index');
     Route::get('products/history', [ProductHistoryController::class, 'index'])->name('products.history');
     Route::get('products/history/customer/{account}', [ProductHistoryController::class, 'customer'])->name('products.history.customer');
 
     // Purchase Products Routes
     Route::middleware('module:Add New Purchase Product')->group(function () {
+        Route::post('purchase-products/verify-password', [PurchaseProductController::class, 'verifyPassword'])->name('purchase-products.verify-password');
         Route::get('purchase-products/{purchaseProduct}/edit', [PurchaseProductController::class, 'edit'])->name('purchase-products.edit');
         Route::get('purchase-products/{purchaseProduct}', [PurchaseProductController::class, 'show'])->name('purchase-products.show');
         Route::resource('purchase-products', PurchaseProductController::class)

@@ -26,9 +26,7 @@ class PurchaseProductsBulkRequest extends FormRequest
             'items.*.product' => ['required', 'string', 'max:255'],
             'items.*.ctns' => ['nullable', 'integer', 'min:0'],
             'items.*.pcs' => ['nullable', 'integer', 'min:0'],
-            'items.*.price' => ['nullable', 'numeric', 'min:0'],
-            'items.*.total' => ['nullable', 'numeric', 'min:0'],
-            'items.*.colour' => ['nullable', 'string', 'max:100'],
+            'items.*.colour' => ['required', 'string', 'max:100'],
         ];
     }
 
@@ -46,9 +44,7 @@ class PurchaseProductsBulkRequest extends FormRequest
                 }
 
                 $item['product'] = trim((string) ($item['product'] ?? ''));
-                $item['colour'] = isset($item['colour']) && trim((string) $item['colour']) !== ''
-                    ? trim((string) $item['colour'])
-                    : null;
+                $item['colour'] = trim((string) ($item['colour'] ?? ''));
 
                 return $item;
             }, $items);
@@ -72,10 +68,7 @@ class PurchaseProductsBulkRequest extends FormRequest
             'items.*.ctns.min' => 'Cartons cannot be less than zero.',
             'items.*.pcs.integer' => 'Pieces must be a whole number.',
             'items.*.pcs.min' => 'Pieces cannot be less than zero.',
-            'items.*.price.numeric' => 'Price must be a valid number.',
-            'items.*.price.min' => 'Price cannot be less than zero.',
-            'items.*.total.numeric' => 'Total must be a valid number.',
-            'items.*.total.min' => 'Total cannot be less than zero.',
+            'items.*.colour.required' => 'Colour is required for every purchase row.',
         ];
     }
 }

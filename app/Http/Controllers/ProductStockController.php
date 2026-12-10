@@ -209,6 +209,45 @@ class ProductStockController extends Controller
     }
 
     /**
+     * Show the standalone Stock In History workspace.
+     */
+    public function stockInHistory(Request $request): View
+    {
+        $filters = $request->validate([
+            'product_id' => ['nullable', 'integer', 'exists:products,id'],
+            'colour' => ['nullable', 'string', 'max:100'],
+            'from_date' => ['nullable', 'date'],
+            'to_date' => ['nullable', 'date', 'after_or_equal:from_date'],
+        ]);
+
+        $history = StockTransaction::with([
+            'product:id,name',
+            'colour:id,product_id,colour',
+            'user:id,name',
+        ])
+            ->where('type', 'in')
+            ->whereIn('location', self::LOCATIONS)
+            ->when($filters['product_id'] ?? null, fn ($query, $id) => $query->where('product_id', $id))
+            ->when($filters['colour'] ?? null, fn ($query, $colour) => $query->whereHas('colour', fn ($colours) => $colours->where('colour', $colour)))
+            ->when($filters['from_date'] ?? null, fn ($query, $date) => $query->whereDate('created_at', '>=', $date))
+            ->when($filters['to_date'] ?? null, fn ($query, $date) => $query->whereDate('created_at', '<=', $date))
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate(25)
+            ->withQueryString();
+
+        $products = Product::orderBy('name')->get(['id', 'name']);
+        $colours = ProductColour::query()
+            ->when($filters['product_id'] ?? null, fn ($query, $id) => $query->where('product_id', $id))
+            ->whereHas('stockTransactions', fn ($query) => $query->where('type', 'in')->whereIn('location', self::LOCATIONS))
+            ->orderBy('colour')
+            ->distinct()
+            ->pluck('colour');
+
+        return view('products.stock-in-history', compact('history', 'products', 'colours', 'filters'));
+    }
+
+    /**
      * Record Stock-OUT quantities selected in the header workspace.
      */
     public function storeMultiple(Request $request): RedirectResponse

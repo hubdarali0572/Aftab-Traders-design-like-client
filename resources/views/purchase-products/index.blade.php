@@ -6,6 +6,14 @@
     @include('products.partials.styles')
     @include('purchase-products.partials.styles')
 
+    @php
+        $purchaseProductOptions = $productOptions->map(fn ($product) => [
+            'id' => $product->id,
+            'name' => $product->name,
+            'colours' => $product->colours->map(fn ($colour) => ['id' => $colour->id, 'name' => $colour->colour])->values(),
+        ])->values();
+    @endphp
+
     <div x-data="purchaseProductsManager()"
          x-show="headerTab === 'definitions'"
          @header-tab-changed.window="headerTab = $event.detail; showDetail = false"
@@ -48,8 +56,6 @@
                                 <input type="hidden" name="product" :value="entry.product">
                                 <input type="hidden" name="ctns" :value="entry.ctns">
                                 <input type="hidden" name="pcs" :value="entry.pcs">
-                                <input type="hidden" name="price" :value="entry.price">
-                                <input type="hidden" name="total" :value="calculatedTotal(entry)">
                                 <input type="hidden" name="colour" :value="entry.colour">
                                 <input type="hidden" name="is_active" :value="editIsActive ? 1 : 0">
                             </div>
@@ -60,7 +66,7 @@
                         </div>
 
                         <div class="prd-stockout-entry-strip pp-stockout-entry-strip">
-                            <div class="prd-stockout-entry-field product">
+                            <div class="prd-stockout-entry-field product" style="position:relative;" @click.outside="productDropdownOpen = false">
                                 <label for="pp_entry_product">Items Name</label>
                                 <input id="pp_entry_product"
                                        type="text"
@@ -68,17 +74,64 @@
                                        maxlength="255"
                                        class="prd-input"
                                        placeholder="Enter Items Name"
+                                       @focus="productDropdownOpen = true"
+                                       @input="onPurchaseProductInput()"
+                                       @keydown.escape="productDropdownOpen = false"
                                        @keydown.enter.prevent="isEditMode ? submitForm() : addItem()">
+                                <button type="button"
+                                        class="absolute text-slate-500"
+                                        style="border:0;background:transparent;right:7px;top:27px;padding:0 4px;line-height:1;"
+                                        @click="productDropdownOpen = !productDropdownOpen; $nextTick(() => document.getElementById('pp_entry_product').focus())"
+                                        aria-label="Show product options">
+                                    <i class="fas fa-chevron-down" style="font-size:10px;"></i>
+                                </button>
+                                <div x-show="productDropdownOpen" x-transition
+                                     class="absolute z-30 w-full bg-white border border-slate-400 max-h-56 overflow-auto shadow"
+                                     style="display:none;left:0;top:100%;">
+                                    <template x-if="filteredPurchaseProducts.length === 0 && !entry.product.trim()">
+                                        <div class="px-2 py-2 text-[12px] text-slate-500">No products have been added yet.</div>
+                                    </template>
+                                    <template x-for="product in filteredPurchaseProducts" :key="product.id">
+                                        <button type="button"
+                                                class="block w-full px-2 py-2 text-left text-[12px] cursor-pointer hover:bg-amber-100"
+                                                @mousedown.prevent="selectPurchaseProduct(product)"
+                                                x-text="product.name"></button>
+                                    </template>
+                                    <template x-if="canAddPurchaseProduct">
+                                        <button type="button"
+                                                class="block w-full px-2 py-2 text-left text-[12px] cursor-pointer text-blue-700 hover:bg-amber-100"
+                                                @mousedown.prevent="useNewPurchaseProduct()">
+                                            <i class="fa-solid fa-plus"></i>
+                                            <span x-text="'Add new product: ' + entry.product.trim()"></span>
+                                        </button>
+                                    </template>
+                                </div>
                             </div>
                             <div class="prd-stockout-entry-field">
                                 <label for="pp_entry_colour">Colour</label>
-                                <input id="pp_entry_colour"
-                                       type="text"
-                                       x-model="entry.colour"
-                                       maxlength="100"
-                                       class="prd-input"
-                                       placeholder="Enter colour"
-                                       @keydown.enter.prevent="isEditMode ? submitForm() : addItem()">
+                                <template x-if="purchaseColourOptions.length > 0">
+                                    <select id="pp_entry_colour"
+                                            x-model="entry.colour"
+                                            class="prd-input"
+                                            @keydown.enter.prevent="isEditMode ? submitForm() : addItem()">
+                                        <option value="">Select colour</option>
+                                        <template x-if="isEditMode && entry.colour && !isCurrentColourAvailable">
+                                            <option :value="entry.colour" x-text="entry.colour"></option>
+                                        </template>
+                                        <template x-for="colour in purchaseColourOptions" :key="colour.id">
+                                            <option :value="colour.name" x-text="colour.name"></option>
+                                        </template>
+                                    </select>
+                                </template>
+                                <template x-if="purchaseColourOptions.length === 0">
+                                    <input id="pp_entry_colour"
+                                           type="text"
+                                           x-model="entry.colour"
+                                           maxlength="100"
+                                           class="prd-input"
+                                           placeholder="Enter colour"
+                                           @keydown.enter.prevent="isEditMode ? submitForm() : addItem()">
+                                </template>
                             </div>
                             <div class="prd-stockout-entry-field">
                                 <label for="pp_entry_ctns">CTNs</label>
@@ -89,7 +142,6 @@
                                        step="1"
                                        class="prd-input prd-input-number"
                                        placeholder="0"
-                                       @input="updateEntryTotal()"
                                        @keydown.enter.prevent="isEditMode ? submitForm() : addItem()">
                             </div>
                             <div class="prd-stockout-entry-field">
@@ -101,30 +153,7 @@
                                        step="1"
                                        class="prd-input prd-input-number"
                                        placeholder="0"
-                                       @input="updateEntryTotal()"
                                        @keydown.enter.prevent="isEditMode ? submitForm() : addItem()">
-                            </div>
-                            <div class="prd-stockout-entry-field">
-                                <label for="pp_entry_price">Price</label>
-                                <input id="pp_entry_price"
-                                       type="number"
-                                       x-model="entry.price"
-                                       min="0"
-                                       step="0.01"
-                                       class="prd-input prd-input-number"
-                                       placeholder="0.00"
-                                       @input="updateEntryTotal()"
-                                       @keydown.enter.prevent="isEditMode ? submitForm() : addItem()">
-                            </div>
-                            <div class="prd-stockout-entry-field">
-                                <label for="pp_entry_total">Total (Auto)</label>
-                                <input id="pp_entry_total"
-                                       type="text"
-                                       :value="formatMoney(calculatedTotal(entry))"
-                                       class="prd-input prd-input-number prd-readonly"
-                                       placeholder="0.00"
-                                       readonly
-                                       tabindex="-1">
                             </div>
                             <button type="button" class="prd-bevel-btn prd-stockout-add" @click="addItem()" title="Add product" x-show="!isEditMode">
                                 <i class="fa-solid fa-plus prd-icon-add"></i>
@@ -152,8 +181,6 @@
                                             <th>Colour</th>
                                             <th class="prd-right">CTNs</th>
                                             <th class="prd-right">Pieces</th>
-                                            <th class="prd-right">Price</th>
-                                            <th class="prd-right">Total</th>
                                             <th class="prd-center">Action</th>
                                             <th class="prd-center">Edit</th>
                                         </tr>
@@ -166,16 +193,12 @@
                                                     <input type="hidden" :name="'items[' + index + '][colour]'" :value="item.colour">
                                                     <input type="hidden" :name="'items[' + index + '][ctns]'" :value="item.ctns">
                                                     <input type="hidden" :name="'items[' + index + '][pcs]'" :value="item.pcs">
-                                                    <input type="hidden" :name="'items[' + index + '][price]'" :value="item.price">
-                                                    <input type="hidden" :name="'items[' + index + '][total]'" :value="calculatedTotal(item)">
                                                     <span x-text="index + 1"></span>
                                                 </td>
                                                 <td x-text="item.product"></td>
                                                 <td x-text="item.colour || '-'"></td>
                                                 <td class="prd-right" x-text="formatQty(item.ctns)"></td>
                                                 <td class="prd-right" x-text="formatQty(item.pcs)"></td>
-                                                <td class="prd-right" x-text="formatMoney(item.price)"></td>
-                                                <td class="prd-right" x-text="formatMoney(calculatedTotal(item))"></td>
                                                 <td class="prd-center">
                                                     <button type="button" class="prd-stockout-row-action remove" @click="removeItem(index)" title="Remove" aria-label="Remove item">
                                                         <i class="fa-solid fa-trash"></i>
@@ -201,14 +224,11 @@
                             </div>
 
                             <aside class="prd-stockout-summary">
-                                <p class="prd-stockout-total" x-show="!isEditMode">Total Products: <span x-text="items.length">0</span></p>
-                                <p class="prd-stockout-total" x-show="!isEditMode">Total Amount: <span x-text="formatMoney(totalAmount())">0.00</span></p>
                                 <p class="prd-stockout-total" x-show="isEditMode">Record #<span x-text="editingId"></span></p>
-                                <p class="prd-stockout-total" x-show="isEditMode">Total: <span x-text="formatMoney(calculatedTotal(entry))">0.00</span></p>
                                 <div class="prd-stockout-summary-actions">
-                                    <button type="button" @click="submitForm()" class="prd-bevel-btn" :title="isEditMode ? 'Update product' : 'Save all products'" :disabled="!isEditMode && items.length === 0">
+                                    <button type="button" @click="submitForm()" class="prd-bevel-btn" :title="isEditMode ? 'Update product' : 'Save all products'" :disabled="saving || (!isEditMode && items.length === 0)">
                                         <i class="fa-solid fa-floppy-disk prd-icon-save"></i>
-                                        <span x-text="isEditMode ? 'Update' : 'Save'">Save</span>
+                                        <span x-text="saving ? 'Saving...' : (isEditMode ? 'Update' : 'Save')">Save</span>
                                     </button>
                                     <button type="button" @click="resetForm()" class="prd-bevel-btn" :title="isEditMode ? 'Cancel edit' : 'Refresh'">
                                         <i class="fa-solid fa-rotate prd-icon-refresh"></i>
@@ -228,6 +248,183 @@
                 @include('purchase-products.partials.table')
             </div>
         </div>
+
+    {{-- Save Confirmation Modal --}}
+    <template x-teleport="body">
+        <div x-show="showConfirmSave" x-cloak
+             class="pp-modal-overlay"
+             @keydown.escape.window="showConfirmSave = false">
+            <div class="pp-save-modal" @click.stop>
+                <div class="pp-save-modal-head">
+                    <span>Save Confirmation</span>
+                    <button type="button" @click="showConfirmSave = false" class="pp-save-modal-close"><i class="fas fa-times"></i></button>
+                </div>
+                <div class="pp-save-modal-body">
+                    <div class="pp-save-modal-msg">
+                        <div class="pp-save-modal-icon"><i class="fas fa-check"></i></div>
+                        <div class="pp-save-modal-text">Are you sure to Add Purchase Product ?</div>
+                    </div>
+                    <div class="pp-save-modal-actions">
+                        <button type="button" @click="proceedAfterConfirm()" class="pp-save-btn">Yes</button>
+                        <button type="button" @click="showConfirmSave = false" class="pp-save-btn pp-save-btn-no">No</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    {{-- Password Confirmation Modal --}}
+    <template x-teleport="body">
+        <div x-show="showPasswordModal" x-cloak
+             class="pp-modal-overlay"
+             @keydown.escape.window="showPasswordModal = false">
+            <div class="pp-pw-modal" @click.stop>
+                <div class="pp-save-modal-head">
+                    <div class="flex items-center gap-1.5">
+                        <i class="fas fa-lock text-amber-400"></i>
+                        <span>PurchasePreviewForm</span>
+                    </div>
+                    <button type="button" @click="showPasswordModal = false" class="pp-save-modal-close"><i class="fas fa-times"></i></button>
+                </div>
+                <div class="pp-pw-modal-body">
+                    <div class="pp-pw-title">Password Confirmation</div>
+                    <template x-if="passwordError">
+                        <div class="pp-pw-error" x-text="passwordError"></div>
+                    </template>
+                    <div class="pp-pw-row">
+                        <label class="pp-pw-label">Enter Password:</label>
+                        <input type="password"
+                               x-model="confirmPassword"
+                               @keydown.enter.prevent="submitPasswordConfirmation()"
+                               class="pp-pw-input"
+                               autofocus>
+                        <span class="text-red-600 font-bold text-sm">*</span>
+                    </div>
+                    <div class="pp-pw-actions">
+                        <button type="button" @click="submitPasswordConfirmation()" :disabled="verifyingPassword" class="pp-save-btn pp-save-btn-wide">
+                            <i class="fas fa-check text-emerald-600"></i>
+                            <span x-text="verifyingPassword ? 'Checking...' : 'OK'"></span>
+                        </button>
+                        <button type="button" @click="showPasswordModal = false" class="pp-save-btn pp-save-btn-wide">
+                            <i class="fas fa-times-circle text-red-600"></i>
+                            <span>Exit</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    {{-- Purchase Print Preview Modal --}}
+    <template x-teleport="body">
+        <div x-show="showPrintPreview && printData" x-cloak
+             class="pp-modal-overlay pp-print-overlay"
+             @keydown.escape.window="showPrintPreview = false">
+            <div class="pp-print-modal" @click.stop>
+                <div class="no-print pp-print-head">
+                    <span>Purchase Products Print Preview</span>
+                    <button type="button" @click="showPrintPreview = false" class="pp-save-modal-close"><i class="fas fa-times"></i></button>
+                </div>
+                <div id="purchase-print-sheet" class="p-4 bg-white text-slate-900 font-sans">
+                    <div class="border border-slate-500 p-4">
+                        <div class="flex items-start justify-between gap-6 mb-3">
+                            <div class="w-1/2">
+                                <div class="bg-[#0b3d75] text-white text-center py-2 px-4 text-2xl font-extrabold tracking-wide">AFTAB TRADERS</div>
+                                <div class="text-center mt-0.5 text-[24px] leading-none font-black tracking-[0.24em] text-white select-none" style="-webkit-text-stroke: 1.5px #1e293b; transform: scaleX(1.08);">
+                                    POWER<sup class="text-[10px] font-bold tracking-normal" style="-webkit-text-stroke: 0px #1e293b;">Ar</sup>
+                                </div>
+                                <div class="mt-1 text-center text-[11px] font-bold text-slate-700 uppercase">Stock Receiving Voucher</div>
+                            </div>
+
+                            <div class="w-1/2">
+                                <div class="bg-[#0b3d75] text-white text-center py-1 px-3 text-sm font-bold mb-1.5">Purchase Products Entry</div>
+                                <table class="w-full text-[12px]">
+                                    <tr>
+                                        <td class="font-bold w-28 py-0.5">Date:</td>
+                                        <td x-text="printData ? (printData.saved_at || '-') : '-'"></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="font-bold py-0.5">Entered By:</td>
+                                        <td class="uppercase" x-text="printData ? (printData.saved_by || '-') : '-'"></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="font-bold py-0.5">Total Items:</td>
+                                        <td x-text="(printData?.items || []).length"></td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+
+                        <table class="w-full border-collapse text-[12px] mb-3">
+                            <thead>
+                                <tr class="bg-[#0b3d75] text-white">
+                                    <th class="border border-[#0b3d75] px-2 py-1 text-center" style="width:42px">Sr#</th>
+                                    <th class="border border-[#0b3d75] px-2 py-1 text-left">Product Name</th>
+                                    <th class="border border-[#0b3d75] px-2 py-1 text-left" style="width:130px">Colour</th>
+                                    <th class="border border-[#0b3d75] px-2 py-1 text-center" style="width:110px">Location</th>
+                                    <th class="border border-[#0b3d75] px-2 py-1 text-center" style="width:60px">Unit</th>
+                                    <th class="border border-[#0b3d75] px-2 py-1 text-right" style="width:100px">Previous Qty</th>
+                                    <th class="border border-[#0b3d75] px-2 py-1 text-right" style="width:85px">Add Qty</th>
+                                    <th class="border border-[#0b3d75] px-2 py-1 text-right" style="width:95px">Total Qty</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template x-for="(line, index) in (printData?.items || [])" :key="index">
+                                    <tr class="border-b border-slate-300">
+                                        <td class="border-x border-slate-300 px-2 py-1 text-center font-bold" x-text="index + 1"></td>
+                                        <td class="border-x border-slate-300 px-2 py-1" x-text="line.product || '-'"></td>
+                                        <td class="border-x border-slate-300 px-2 py-1" x-text="line.colour || '-'"></td>
+                                        <td class="border-x border-slate-300 px-2 py-1 text-center font-semibold"
+                                            x-text="line.location === 'Godown' ? 'Godown (Carton)' : (line.location === 'Shop' ? 'Shop (Pieces)' : (line.location || '-'))"></td>
+                                        <td class="border-x border-slate-300 px-2 py-1 text-center font-semibold"
+                                            x-text="line.location === 'Godown' ? 'CTN' : (line.location === 'Shop' ? 'PCS' : '-')"></td>
+                                        <td class="border-x border-slate-300 px-2 py-1 text-right"
+                                            x-text="formatQty(line.previous_qty) + ' ' + (line.location === 'Godown' ? 'CTN' : (line.location === 'Shop' ? 'PCS' : ''))"></td>
+                                        <td class="border-x border-slate-300 px-2 py-1 text-right font-semibold"
+                                            x-text="formatQty(line.add_qty) + ' ' + (line.location === 'Godown' ? 'CTN' : (line.location === 'Shop' ? 'PCS' : ''))"></td>
+                                        <td class="border-x border-slate-300 px-2 py-1 text-right font-bold"
+                                            x-text="formatQty(line.total_qty) + ' ' + (line.location === 'Godown' ? 'CTN' : (line.location === 'Shop' ? 'PCS' : ''))"></td>
+                                    </tr>
+                                </template>
+                                <tr x-show="!(printData?.items || []).length">
+                                    <td colspan="8" class="border border-slate-300 px-2 py-3 text-center text-slate-500">No items.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <div class="flex items-end justify-between gap-6 text-[12px] mt-4">
+                            <div class="space-y-0.5 text-slate-700">
+                                <div class="font-bold text-slate-900">AFTAB TRADERS</div>
+                                <div>Purchase stock entry record</div>
+                                <div class="text-[11px]">Godown stock shown in <strong>Cartons (CTN)</strong>, Shop stock shown in <strong>Pieces (PCS)</strong>.</div>
+                            </div>
+                            <div class="text-right">
+                                <div class="mb-1 text-[11px] text-slate-700">
+                                    Total Added (Godown / CTN):
+                                    <span class="font-bold text-slate-900" x-text="formatQty((printData?.items || []).filter(l => l.location === 'Godown').reduce((sum, l) => sum + Number(l.add_qty || 0), 0))"></span>
+                                </div>
+                                <div class="mb-8 text-[11px] text-slate-700">
+                                    Total Added (Shop / PCS):
+                                    <span class="font-bold text-slate-900" x-text="formatQty((printData?.items || []).filter(l => l.location === 'Shop').reduce((sum, l) => sum + Number(l.add_qty || 0), 0))"></span>
+                                </div>
+                                <div class="w-44 border-t border-slate-800 text-center text-[11px] font-bold pt-1">Authorized Signature</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="no-print pp-print-actions">
+                    <button type="button" @click="window.print()" class="pp-save-btn pp-save-btn-wide">
+                        <i class="fas fa-print"></i>
+                        <span>Print</span>
+                    </button>
+                    <button type="button" @click="showPrintPreview = false; printData = null;" class="pp-save-btn pp-save-btn-wide">
+                        <i class="fas fa-times-circle text-red-600"></i>
+                        <span>Close</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </template>
 
     {{-- Delete Confirmation Modal (centered) --}}
     <template x-teleport="body">
@@ -320,14 +517,6 @@
                             <span class="pp-detail-value" x-text="detailRecord ? formatQty(detailRecord.pcs) : '-'"></span>
                         </div>
                         <div class="pp-detail-item">
-                            <span class="pp-detail-label">Price:</span>
-                            <span class="pp-detail-value" x-text="detailRecord ? formatMoney(detailRecord.price) : '-'"></span>
-                        </div>
-                        <div class="pp-detail-item">
-                            <span class="pp-detail-label">Total:</span>
-                            <span class="pp-detail-value" x-text="detailRecord ? formatMoney(detailRecord.total ?? calculatedTotal(detailRecord)) : '-'"></span>
-                        </div>
-                        <div class="pp-detail-item">
                             <span class="pp-detail-label">Created:</span>
                             <span class="pp-detail-value" x-text="detailRecord ? formatDateTime(detailRecord.created_at) : '-'"></span>
                         </div>
@@ -363,6 +552,8 @@
                 headerTab: 'definitions',
                 isMinimized: false,
                 records: rawRecords,
+                productOptions: @json($purchaseProductOptions),
+                productDropdownOpen: false,
                 searchTerm: '',
                 currentPage: 1,
                 pageSize: 10,
@@ -371,6 +562,8 @@
                 formError: '',
                 storeAction: '{{ route('purchase-products.store') }}',
                 formAction: '{{ route('purchase-products.store') }}',
+                verifyPasswordUrl: '{{ route('purchase-products.verify-password') }}',
+                csrfToken: '{{ csrf_token() }}',
                 isEditMode: false,
                 editingId: null,
                 editIsActive: true,
@@ -378,13 +571,19 @@
                 detailRecord: null,
                 showDeleteModal: false,
                 deleteRecordTarget: null,
+                showConfirmSave: false,
+                showPasswordModal: false,
+                confirmPassword: '',
+                passwordError: '',
+                verifyingPassword: false,
+                saving: false,
+                showPrintPreview: {{ session()->has('purchase_print') ? 'true' : 'false' }},
+                printData: @json(session('purchase_print')),
                 entry: {
                     product: '',
                     colour: '',
                     ctns: '',
                     pcs: '',
-                    price: '',
-                    total: '',
                 },
 
                 init() {
@@ -395,8 +594,6 @@
                             colour: item.colour ?? '',
                             ctns: item.ctns ?? '',
                             pcs: item.pcs ?? '',
-                            price: item.price ?? '',
-                            total: item.total ?? '',
                         }));
                     }
                 },
@@ -408,6 +605,61 @@
                         String(record.product || '').toLowerCase().includes(query)
                         || String(record.colour || '').toLowerCase().includes(query)
                     );
+                },
+
+                get filteredPurchaseProducts() {
+                    const query = String(this.entry.product || '').trim().toLocaleLowerCase();
+                    return query
+                        ? this.productOptions.filter(product => String(product.name || '').toLocaleLowerCase().includes(query))
+                        : this.productOptions;
+                },
+
+                get selectedPurchaseProduct() {
+                    const name = String(this.entry.product || '').trim().toLocaleLowerCase();
+                    return name ? this.productOptions.find(product =>
+                        String(product.name || '').trim().toLocaleLowerCase() === name
+                    ) || null : null;
+                },
+
+                get purchaseColourOptions() {
+                    return this.selectedPurchaseProduct ? this.selectedPurchaseProduct.colours : [];
+                },
+
+                get isCurrentColourAvailable() {
+                    const colour = String(this.entry.colour || '').trim().toLocaleLowerCase();
+                    return this.purchaseColourOptions.some(option =>
+                        String(option.name || '').trim().toLocaleLowerCase() === colour
+                    );
+                },
+
+                get canAddPurchaseProduct() {
+                    const name = String(this.entry.product || '').trim();
+                    return name !== '' && !this.productOptions.some(product =>
+                        String(product.name || '').trim().toLocaleLowerCase() === name.toLocaleLowerCase()
+                    );
+                },
+
+                selectPurchaseProduct(product) {
+                    const currentColour = String(this.entry.colour || '').trim().toLocaleLowerCase();
+                    const colourBelongsToProduct = product.colours.some(colour =>
+                        String(colour.name || '').trim().toLocaleLowerCase() === currentColour
+                    );
+                    if (!colourBelongsToProduct) {
+                        this.entry.colour = '';
+                    }
+                    this.entry.product = product.name;
+                    this.productDropdownOpen = false;
+                },
+
+                useNewPurchaseProduct() {
+                    this.entry.product = String(this.entry.product || '').trim();
+                    this.entry.colour = '';
+                    this.productDropdownOpen = false;
+                },
+
+                onPurchaseProductInput() {
+                    this.entry.colour = '';
+                    this.productDropdownOpen = true;
                 },
 
                 get totalPages() {
@@ -450,8 +702,6 @@
                         colour: record.colour ?? '',
                         ctns: record.ctns ?? '',
                         pcs: record.pcs ?? '',
-                        price: record.price ?? '',
-                        total: record.total ?? '',
                     };
                     this.formError = '';
                     this.showDetail = false;
@@ -488,50 +738,37 @@
 
                     return date.toLocaleString('en-GB', {
                         day: '2-digit',
-                        month: '2-digit',
+                        month: 'long',
                         year: 'numeric',
                         hour: '2-digit',
                         minute: '2-digit',
                     });
                 },
 
-                normalizeNumber(value) {
-                    const number = Number(value);
-                    return Number.isFinite(number) ? Number(number.toFixed(2)) : 0;
-                },
-
                 normalizeInteger(value) {
                     const number = Number(value);
                     return Number.isFinite(number) ? Math.max(0, Math.round(number)) : 0;
                 },
-
-                calculatedTotal(item) {
-                    const ctns = this.normalizeInteger(item?.ctns ?? 0);
-                    const pcs = this.normalizeInteger(item?.pcs ?? 0);
-                    const price = this.normalizeNumber(item?.price ?? 0);
-                    return Number((ctns * pcs * price).toFixed(2));
-                },
-
-                updateEntryTotal() {
-                    this.entry.total = this.calculatedTotal(this.entry);
-                },
-
-                totalAmount() {
-                    return Number(this.items.reduce((sum, item) => sum + this.calculatedTotal(item), 0).toFixed(2));
-                },
-
                 addItem() {
-                    const product = String(this.entry.product || '').trim();
+                    const enteredProduct = String(this.entry.product || '').trim();
+                    const existingProduct = this.productOptions.find(product =>
+                        String(product.name || '').trim().toLocaleLowerCase() === enteredProduct.toLocaleLowerCase()
+                    );
+                    const product = existingProduct ? existingProduct.name : enteredProduct;
 
                     if (!product) {
                         this.formError = 'Product name is required.';
                         return;
                     }
 
+                    if (!String(this.entry.colour || '').trim()) {
+                        this.formError = 'Colour is required.';
+                        return;
+                    }
+
                     const numericFields = [
                         ['ctns', 'CTNs'],
                         ['pcs', 'Pieces'],
-                        ['price', 'Price'],
                     ];
 
                     for (const [field, label] of numericFields) {
@@ -549,7 +786,6 @@
 
                     const ctns = this.entry.ctns === '' ? 0 : this.normalizeInteger(this.entry.ctns);
                     const pcs = this.entry.pcs === '' ? 0 : this.normalizeInteger(this.entry.pcs);
-                    const price = this.entry.price === '' ? 0 : this.normalizeNumber(this.entry.price);
 
                     this.items.push({
                         key: this.nextKey++,
@@ -557,8 +793,6 @@
                         colour: String(this.entry.colour || '').trim(),
                         ctns,
                         pcs,
-                        price,
-                        total: Number((ctns * pcs * price).toFixed(2)),
                     });
 
                     this.entry = {
@@ -566,8 +800,6 @@
                         colour: '',
                         ctns: '',
                         pcs: '',
-                        price: '',
-                        total: '',
                     };
                     this.formError = '';
                 },
@@ -584,8 +816,6 @@
                         colour: item.colour,
                         ctns: item.ctns,
                         pcs: item.pcs,
-                        price: item.price,
-                        total: this.calculatedTotal(item),
                     };
                     this.items.splice(index, 1);
                     this.formError = '';
@@ -606,26 +836,73 @@
                         colour: '',
                         ctns: '',
                         pcs: '',
-                        price: '',
-                        total: '',
                     };
                     this.formError = '';
                 },
 
-                submitForm() {
+                confirmSave() {
+                    if (this.isEditMode) {
+                        this.submitFormDirect();
+                        return;
+                    }
+                    if (this.items.length === 0) {
+                        this.formError = 'Add at least one product before saving.';
+                        return;
+                    }
+                    this.formError = '';
+                    this.showConfirmSave = true;
+                },
+
+                proceedAfterConfirm() {
+                    this.showConfirmSave = false;
+                    this.confirmPassword = '';
+                    this.passwordError = '';
+                    this.showPasswordModal = true;
+                },
+
+                async submitPasswordConfirmation() {
+                    if (!this.confirmPassword) {
+                        this.passwordError = 'Please enter your password.';
+                        return;
+                    }
+                    this.verifyingPassword = true;
+                    this.passwordError = '';
+                    try {
+                        const res = await fetch(this.verifyPasswordUrl, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': this.csrfToken
+                            },
+                            body: JSON.stringify({ password: this.confirmPassword })
+                        });
+                        const data = await res.json();
+                        if (!res.ok) {
+                            this.passwordError = data.message || 'Invalid password.';
+                            return;
+                        }
+                        this.showPasswordModal = false;
+                        this.submitFormDirect();
+                    } catch (e) {
+                        this.passwordError = 'Network error while verifying password.';
+                    } finally {
+                        this.verifyingPassword = false;
+                    }
+                },
+
+                submitFormDirect() {
                     if (this.isEditMode) {
                         if (!String(this.entry.product || '').trim()) {
                             this.formError = 'Product is required.';
                             return;
                         }
-
                         this.formError = '';
-
                         const editForm = document.getElementById('purchase-products-form');
                         if (editForm) {
+                            this.saving = true;
                             editForm.requestSubmit ? editForm.requestSubmit() : editForm.submit();
                         }
-
                         return;
                     }
 
@@ -633,11 +910,16 @@
                         this.formError = 'Add at least one product before saving.';
                         return;
                     }
-
+                    this.formError = '';
                     const form = document.getElementById('purchase-products-form');
                     if (form) {
+                        this.saving = true;
                         form.requestSubmit ? form.requestSubmit() : form.submit();
                     }
+                },
+
+                submitForm() {
+                    this.confirmSave();
                 },
 
                 editUrl(record) {
@@ -694,12 +976,6 @@
                         : '0';
                 },
 
-                formatMoney(value) {
-                    const number = Number(value || 0);
-                    return Number.isFinite(number)
-                        ? number.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-                        : '0.00';
-                },
             };
         }
     </script>

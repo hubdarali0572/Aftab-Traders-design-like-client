@@ -79,7 +79,7 @@
         @keyframes glow { 0%,100% { opacity: 1; } 50% { opacity: .55; } }
 
         .logo {
-            width: 58px; height: 58px;
+            width: 100px; height: 100px;
             margin: 0 auto 12px;
             border-radius: 16px;
             background: rgba(255,255,255,.14);

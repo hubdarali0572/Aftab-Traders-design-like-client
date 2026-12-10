@@ -216,6 +216,54 @@
   }
 }
 
+/* Save / password / print modals (match sale invoice look) */
+.pp-save-modal,.pp-pw-modal{width:340px;background:#eceef1;border:2px solid #334155;box-shadow:0 20px 45px rgba(15,23,42,.35)}
+.pp-pw-modal{width:360px}
+.pp-save-modal-head{background:linear-gradient(90deg,#1f2937,#374151);color:#fff;padding:6px 10px;display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:700}
+.pp-save-modal-close{background:none;border:none;color:rgba(255,255,255,.8);cursor:pointer;padding:0 2px}
+.pp-save-modal-close:hover{color:#fff}
+.pp-save-modal-body{padding:20px}
+.pp-save-modal-msg{display:flex;align-items:flex-start;gap:14px;margin-bottom:18px}
+.pp-save-modal-icon{width:40px;height:40px;border:2px solid #15803d;border-radius:999px;display:flex;align-items:center;justify-content:center;color:#15803d;font-size:20px;flex-shrink:0;background:#f0fdf4}
+.pp-save-modal-text{font-size:13px;font-weight:600;color:#0f172a;line-height:1.45;padding-top:2px}
+.pp-save-modal-actions{display:flex;align-items:center;justify-content:center;gap:12px}
+.pp-save-btn{min-width:80px;height:28px;padding:0 14px;border:1px solid #9ca3af;background:linear-gradient(180deg,#ffffff 0%,#e5e7eb 100%);font-size:12px;font-weight:600;color:#1f2937;border-radius:2px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.pp-save-btn:hover{background:linear-gradient(180deg,#f8fafc 0%,#dbe4ee 100%)}
+.pp-save-btn-no{border-color:#38bdf8;background:linear-gradient(180deg,#e0f2fe 0%,#bae6fd 100%)}
+.pp-save-btn-wide{min-width:96px}
+.pp-pw-modal-body{padding:16px}
+.pp-pw-title{text-align:center;font-size:20px;font-weight:800;color:#334155;margin-bottom:12px;letter-spacing:-0.01em}
+.pp-pw-error{margin-bottom:8px;padding:4px 8px;font-size:11px;font-weight:600;background:#fee2e2;border:1px solid #f87171;color:#b91c1c}
+.pp-pw-row{display:flex;align-items:center;gap:8px;margin-bottom:16px}
+.pp-pw-label{font-size:12px;font-weight:700;color:#1e293b;white-space:nowrap}
+.pp-pw-input{flex:1;min-width:0;height:28px;border:1px solid #7a8ea5;background:#fff;padding:0 8px;font-size:12px;color:#111827}
+.pp-pw-input:focus{outline:none;border-color:#4b7bec;box-shadow:0 0 0 2px rgba(75,123,236,.15)}
+.pp-pw-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px}
+
+/* Purchase print preview (same professional style as sale invoice) */
+.pp-print-overlay{align-items:flex-start;overflow-y:auto;padding:16px}
+.pp-print-modal{width:100%;max-width:1100px;background:#fff;border:2px solid #1e3a5f;box-shadow:0 20px 50px rgba(15,23,42,.4);margin:auto}
+.pp-print-head{background:#1e3a5f;color:#fff;padding:6px 12px;display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700}
+.pp-print-sheet{background:#fff;color:#0f172a}
+.pp-print-actions{display:flex;justify-content:flex-end;gap:8px;padding:10px 16px;border-top:1px solid #cbd5e1;background:#f8fafc}
+
+@media print {
+  @page { size: A4 portrait; margin: 8mm; }
+  html, body {
+    height: auto !important; min-height: 0 !important; overflow: visible !important;
+    margin: 0 !important; padding: 0 !important; background: #fff !important;
+  }
+  .main-wrapper, .aftab-fixed-header, .no-print { display: none !important; }
+  .pp-modal-overlay { display: none !important; }
+  .pp-print-overlay {
+    display: block !important; position: static !important; inset: auto !important;
+    background: transparent !important; padding: 0 !important; margin: 0 !important;
+    overflow: visible !important; height: auto !important; width: 100% !important;
+  }
+  .pp-print-modal { max-width: 100% !important; width: 100% !important; border: none !important; box-shadow: none !important; margin: 0 !important; }
+  #purchase-print-sheet { padding: 0 !important; }
+}
+
 @media (max-width: 640px) {
   .pp-stockout-entry-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));

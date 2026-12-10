@@ -14,7 +14,7 @@
     } elseif (request()->routeIs('dashboard.*')) {
         $currentRouteTab = 'users';
         $initialActiveAction = 'users';
-    } elseif (request()->routeIs('stock-out.*') || request()->routeIs('products.stock-out.*')) {
+    } elseif (request()->routeIs('stock-out.*') || request()->routeIs('stock-in-history.*') || request()->routeIs('products.stock-out.*')) {
         $currentRouteTab = 'main-menu';
         $initialActiveAction = request()->query('tab') === 'history' ? 'stock-out-history' : 'stock-out';
     } elseif (request()->routeIs('products.history*')) {
@@ -420,13 +420,13 @@
 
                     <div class="relative" x-data="{ stockHistoryOpen: false }" @click.outside="stockHistoryOpen = false">
                         <button type="button" @click="stockHistoryOpen = !stockHistoryOpen"
-                                class="ribbon-action-btn group border-0 cursor-pointer {{ request()->routeIs('products.history') || ((request()->routeIs('stock-out.index') || request()->routeIs('products.stock-out.*')) && request()->query('tab') === 'history') ? 'ribbon-action-active' : '' }}"
+                                class="ribbon-action-btn group border-0 cursor-pointer {{ request()->routeIs('products.history') || request()->routeIs('stock-in-history.*') || ((request()->routeIs('stock-out.index') || request()->routeIs('products.stock-out.*')) && request()->query('tab') === 'history') ? 'ribbon-action-active' : '' }}"
                                 title="Stock History">
                             <span class="ribbon-icon-box border-orange-400 text-orange-600 dark:text-orange-400"><i class="fas fa-box-open text-xs"></i></span>
                             <span class="ribbon-btn-label">Stock History <i class="fas fa-caret-down text-[9px] ml-0.5"></i></span>
                         </button>
                         <div x-show="stockHistoryOpen" x-cloak class="absolute left-0 top-full mt-0.5 w-48 bg-white border border-slate-400 shadow-lg z-50 py-0.5 text-[11px] text-slate-800">
-                            {{-- <a href="{{ route('stock-out.index', ['tab' => 'history', 'type' => 'in']) }}" class="block px-3 py-1.5 hover:bg-amber-100 text-slate-800 no-underline">Stock In</a> --}}
+                            <a href="{{ route('stock-in-history.index') }}" class="block px-3 py-1.5 hover:bg-amber-100 text-slate-800 no-underline {{ request()->routeIs('stock-in-history.*') ? 'bg-amber-50 font-semibold' : '' }}">Stock In</a>
                             <a href="{{ route('stock-out.index', ['tab' => 'history', 'type' => 'out']) }}" class="block px-3 py-1.5 hover:bg-amber-100 text-slate-800 no-underline">Stock Out</a>
                             <a href="{{ route('products.history') }}" class="block px-3 py-1.5 hover:bg-amber-100 text-slate-800 no-underline {{ request()->routeIs('products.history') ? 'bg-amber-50 font-semibold' : '' }}">Product History</a>
                         </div>
