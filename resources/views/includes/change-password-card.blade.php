@@ -2,8 +2,8 @@
      x-show="isOpen"
      x-cloak
      @open-change-password-modal.window="openModal()"
-     @open-users-modal.window="closeModal()"
-     @open-profile-modal.window="closeModal()"
+     @open-users-modal.window="closeModal(false)"
+     @open-profile-modal.window="closeModal(false)"
      @header-tab-changed.window="handleHeaderTab($event.detail)"
      @keydown.escape.window="closeModal()"
      class="users-window-wrapper">
@@ -331,10 +331,12 @@
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             },
 
-            closeModal() {
+            closeModal(notifyHeader = true) {
                 this.suspendedByHeaderTab = false;
                 this.isOpen = false;
-                window.dispatchEvent(new CustomEvent('close-inline-modals'));
+                if (notifyHeader) {
+                    window.dispatchEvent(new CustomEvent('close-inline-modals'));
+                }
             }
         };
     }

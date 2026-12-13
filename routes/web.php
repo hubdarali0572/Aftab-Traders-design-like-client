@@ -22,11 +22,11 @@ Route::get('/', function () {
     return redirect()->route('login');
 });
 
-Route::get('/home', [FrontendController::class, 'home'])->name('home');
-Route::get('/about-us', [FrontendController::class, 'about'])->name('about');
-Route::get('/contact-us', [FrontendController::class, 'contact'])->name('contact');
-Route::post('/contact-submit', [FrontendController::class, 'send'])->name('contact.send');
-Route::post('/apply', [FrontendController::class, 'sendRegistration'])->name('student.register');
+// Route::get('/home', [FrontendController::class, 'home'])->name('home');
+// Route::get('/about-us', [FrontendController::class, 'about'])->name('about');
+// Route::get('/contact-us', [FrontendController::class, 'contact'])->name('contact');
+// Route::post('/contact-submit', [FrontendController::class, 'send'])->name('contact.send');
+// Route::post('/apply', [FrontendController::class, 'sendRegistration'])->name('student.register');
 
 // Admin Dashboard Routes
 

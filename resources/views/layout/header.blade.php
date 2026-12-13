@@ -1,6 +1,5 @@
 @php
-    $currentRouteTab = 'users';
-
+    $currentRouteTab = '';
     $initialActiveAction = '';
     if (session('active_form') === 'users_management' || old('active_form') === 'users_management' || request('open') === 'users') {
         $currentRouteTab = 'users';
@@ -11,9 +10,6 @@
     } elseif (session('status') === 'profile-updated' || session('active_form') === 'profile_card' || old('active_form') === 'profile_card' || request('open') === 'profile') {
         $currentRouteTab = 'users';
         $initialActiveAction = 'profile';
-    } elseif (request()->routeIs('dashboard.*')) {
-        $currentRouteTab = 'users';
-        $initialActiveAction = 'users';
     } elseif (request()->routeIs('stock-out.*') || request()->routeIs('stock-in-history.*') || request()->routeIs('products.stock-out.*')) {
         $currentRouteTab = 'main-menu';
         $initialActiveAction = request()->query('tab') === 'history' ? 'stock-out-history' : 'stock-out';
@@ -26,9 +22,9 @@
     } elseif (request()->routeIs('products.*')) {
         $currentRouteTab = 'definitions';
         $initialActiveAction = 'product';
-    } elseif (request()->routeIs('accounts.*')) {
+    } elseif (request()->routeIs('accounts.*') || request()->routeIs('roles.*') || request()->routeIs('show.assign.role.form')) {
         $currentRouteTab = 'definitions';
-        $initialActiveAction = 'accounts';
+        $initialActiveAction = request()->routeIs('accounts.*') ? 'accounts' : '';
     } elseif (request()->routeIs('sale-invoices.*') || request()->routeIs('retail-invoices.*') || request()->routeIs('payment-vouchers.*') || request()->routeIs('receipt-vouchers.*') || request()->routeIs('reports.*')) {
         $currentRouteTab = 'main-menu';
         $initialActiveAction = request()->routeIs('retail-invoices.*')
@@ -37,6 +33,11 @@
                 ? 'payment-voucher'
                 : (request()->routeIs('reports.*') ? 'reports' : 'sale-invoice'));
     }
+
+    $requestedParentTab = request()->routeIs('dashboard.*') ? request('parent') : null;
+    $initialActiveTab = in_array($requestedParentTab, ['users', 'definitions', 'main-menu'], true)
+        ? $requestedParentTab
+        : $currentRouteTab;
 
     $hasInlineModals = request()->routeIs('dashboard.*') || request()->routeIs('accounts.*');
     $loggedInUser = auth()->user();
@@ -53,27 +54,6 @@
         || $hasModule('Retail Sale Report')
         || $hasModule('Purchase History');
     $showMainMenuTab = $showSalesGroup || $hasModule('Stock Management') || $showReportsGroup;
-    $definitionsTargetRoute = $hasModule('Add New Customers')
-        ? 'accounts.index'
-        : ($hasModule('Add New Product') ? 'products.index' : 'purchase-products.index');
-    $mainMenuTargets = [
-        'Sale Invoice' => 'sale-invoices.create',
-        'Retail Invoice' => 'retail-invoices.create',
-        'Payment Voucher' => 'payment-vouchers.create',
-        'Invoice / Voucher Preview' => 'reports.invoice-preview',
-        'Ledger Report' => 'reports.ledger',
-        'Debitors Report' => 'reports.debtor',
-        'E Day Book Report' => 'reports.day-book',
-        'CBM Report' => 'reports.cbm',
-        'Retail Sale Report' => 'reports.retail-sale',
-    ];
-    $mainMenuTargetRoute = null;
-    foreach ($mainMenuTargets as $module => $targetRoute) {
-        if ($hasModule($module)) {
-            $mainMenuTargetRoute = $targetRoute;
-            break;
-        }
-    }
 @endphp
 
 <style>
@@ -92,7 +72,18 @@
 </style>
 
 <header class="aftab-fixed-header fixed top-0 left-0 right-0 z-50"
-        x-data="{ activeTab: '{{ $currentRouteTab }}', activeAction: '{{ $initialActiveAction }}', profileOpen: false }"
+        x-data="{
+            activeTab: '{{ $initialActiveTab }}',
+            activeAction: '{{ $initialActiveAction }}',
+            profileOpen: false,
+            init() {
+                const url = new URL(window.location.href);
+                if (url.searchParams.has('parent')) {
+                    url.searchParams.delete('parent');
+                    window.history.replaceState({}, document.title, url.toString());
+                }
+            }
+        }"
         @open-users-modal.window="activeAction = 'users'"
         @open-change-password-modal.window="activeAction = 'password'"
         @open-profile-modal.window="activeAction = 'profile'"
@@ -161,7 +152,7 @@
             <!-- Users Tab -->
             @if ($showUsersTab)
                 <button type="button"
-                        @click="@if ($hasInlineModals) activeTab = 'users'; window.dispatchEvent(new CustomEvent('header-tab-changed', { detail: 'users' })); window.dispatchEvent(new CustomEvent('open-users-modal')) @else window.location.href = '{{ route('dashboard.index', ['open' => 'users']) }}' @endif"
+                        @click="window.location.href = '{{ route('dashboard.index', ['parent' => 'users']) }}'"
                         :class="activeTab === 'users' ? 'active' : ''"
                         class="aftab-tab-btn">
                     Users
@@ -171,7 +162,7 @@
             <!-- Definitions Tab -->
             @if ($showDefinitionsTab)
                 <button type="button"
-                        @click="@if ($definitionsTargetRoute === 'accounts.index' && request()->routeIs('accounts.*')) activeTab = 'definitions'; window.dispatchEvent(new CustomEvent('header-tab-changed', { detail: 'definitions' })); window.dispatchEvent(new CustomEvent('open-accounts-window')) @elseif ($definitionsTargetRoute === 'products.index' && request()->routeIs('products.*')) activeTab = 'definitions'; window.dispatchEvent(new CustomEvent('header-tab-changed', { detail: 'definitions' })) @elseif ($definitionsTargetRoute === 'purchase-products.index' && request()->routeIs('purchase-products.*')) activeTab = 'definitions'; window.dispatchEvent(new CustomEvent('header-tab-changed', { detail: 'definitions' })) @else window.location.href = '{{ route($definitionsTargetRoute) }}' @endif"
+                        @click="window.location.href = '{{ route('dashboard.index', ['parent' => 'definitions']) }}'"
                         :class="activeTab === 'definitions' ? 'active' : ''"
                         class="aftab-tab-btn">
                     Definitions
@@ -181,7 +172,7 @@
             <!-- Main Menu Tab -->
             @if ($showMainMenuTab)
                 <button type="button"
-                        @click="@if ($mainMenuTargetRoute && request()->routeIs($mainMenuTargetRoute)) activeTab = 'main-menu'; window.dispatchEvent(new CustomEvent('header-tab-changed', { detail: 'main-menu' })) @elseif ($mainMenuTargetRoute) window.location.href = '{{ route($mainMenuTargetRoute) }}' @else activeTab = 'main-menu'; window.dispatchEvent(new CustomEvent('header-tab-changed', { detail: 'main-menu' })) @endif"
+                        @click="window.location.href = '{{ route('dashboard.index', ['parent' => 'main-menu']) }}'"
                         :class="activeTab === 'main-menu' ? 'active' : ''"
                         class="aftab-tab-btn">
                     Main Menu
@@ -198,7 +189,7 @@
     <div class="aftab-ribbon-bar border-b px-3 py-1 flex items-stretch gap-2 select-none">
         <!-- USERS TAB ACTIONS -->
         @if ($showUsersTab)
-            <div x-show="activeTab === 'users'" class="flex items-stretch gap-2">
+            <div x-show="activeTab === 'users'" x-cloak class="flex items-stretch gap-2">
                 <div class="ribbon-group">
                     <div class="ribbon-group-items">
                         @if ($hasInlineModals)
@@ -230,7 +221,7 @@
 
         <!-- DEFINITIONS TAB ACTIONS (Matches Reference Images 1 & 2) -->
         @if ($showDefinitionsTab)
-            <div x-show="activeTab === 'definitions'" class="flex items-stretch gap-1" style="display: none;">
+            <div x-show="activeTab === 'definitions'" x-cloak class="flex items-stretch gap-1">
                 @if ($hasModule('Add New Customers'))
                     <div class="ribbon-group">
                         <div class="ribbon-group-items">
@@ -341,7 +332,7 @@
 
         <!-- MAIN MENU TAB ACTIONS -->
         @if ($showMainMenuTab)
-        <div x-show="activeTab === 'main-menu'" class="flex items-stretch gap-1" style="display: none;">
+        <div x-show="activeTab === 'main-menu'" x-cloak class="flex items-stretch gap-1">
             <!-- Group 1: Sale Invoices -->
             @if ($showSalesGroup)
             <div class="ribbon-group">
