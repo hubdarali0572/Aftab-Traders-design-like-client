@@ -353,6 +353,7 @@
                         <input type="text"
                                x-model="entry.productSearch"
                                @focus="entry.productDropdownOpen=true"
+                               @click="entry.productDropdownOpen=true"
                                @input="onProductSearchInput()"
                                @keydown.escape="entry.productDropdownOpen=false"
                                class="csi-select w-full"
@@ -954,10 +955,22 @@ function creditSaleInvoice(config) {
             return this.products.find(p => String(p.id) === String(this.entry.productId)) || null;
         },
 
+        isProductInInvoice(productId) {
+            return this.items.some(item => String(item.product_id) === String(productId));
+        },
+
         get filteredProducts() {
-            const term = String(this.entry.productSearch || '').trim().toLowerCase();
-            if (!term) return this.products;
+            const selected = this.selectedProduct;
+            const selectedLabel = selected ? (selected.name + (selected.pcs ? ' [' + selected.pcs + ']' : '')).trim().toLowerCase() : '';
+            const rawTerm = String(this.entry.productSearch || '').trim().toLowerCase();
+            // The input keeps the selected product name visible. While it is showing
+            // that name, list every remaining product instead of filtering by it.
+            const term = (selected && rawTerm === selectedLabel) ? '' : rawTerm;
+
             return this.products.filter(prod => {
+                // Products already added to this invoice must not be offered again.
+                if (this.isProductInInvoice(prod.id)) return false;
+                if (!term) return true;
                 const name = String(prod.name || '').toLowerCase();
                 const pcs = String(prod.pcs ?? '').toLowerCase();
                 return name.includes(term) || pcs.includes(term);
@@ -1079,24 +1092,15 @@ function creditSaleInvoice(config) {
 
         onProductChange() {
             this.entry.colourId = '';
-            if (this.selectedProduct) {
-                this.entry.rate = this.selectedProduct.rate || '';
-                if (this.availableColours.length > 0) {
-                    this.entry.colourId = String(this.availableColours[0].id);
-                    this.onColourChange();
-                }
-            } else {
-                this.entry.rate = '';
+            // Rate is always entered manually by the user for each invoice item.
+            this.entry.rate = '';
+            if (this.selectedProduct && this.availableColours.length > 0) {
+                this.entry.colourId = String(this.availableColours[0].id);
             }
         },
 
         onColourChange() {
-            const col = this.availableColours.find(c => String(c.id) === String(this.entry.colourId));
-            if (col && col.rate !== null && col.rate !== undefined && Number(col.rate) > 0) {
-                this.entry.rate = col.rate;
-            } else if (this.selectedProduct) {
-                this.entry.rate = this.selectedProduct.rate || '';
-            }
+            // Selecting a colour never auto-fills the rate.
         },
 
         addItem() {
