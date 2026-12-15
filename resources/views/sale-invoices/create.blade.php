@@ -210,6 +210,8 @@
             background: transparent !important;
             padding: 0 !important;
             display: block !important;
+            max-height: none !important;
+            overflow: visible !important;
         }
         #invoice-print-sheet,
         .print-modal-box {
@@ -222,6 +224,15 @@
         }
         #invoice-print-sheet {
             padding: 0 !important;
+        }
+        .print-modal-box {
+            display: block !important;
+            max-height: none !important;
+            overflow: visible !important;
+        }
+        #invoice-print-sheet {
+            max-height: none !important;
+            overflow: visible !important;
         }
         .invoice-copy-sheet { margin: 0 !important; }
         .invoice-copy-sheet.copy-customer { page-break-after: always; break-after: page; }
@@ -499,77 +510,6 @@
                 </div>
             </div>
         </div>
-
-        <!-- Customer Generated Invoices Table -->
-        <template x-if="invoiceType === 'retail' ? retailCustomerName.trim() : selectedAccountId">
-            <div class="mt-3 border border-[#8fa3ba] bg-white">
-                <div class="bg-[#cfdbe8] border-b border-[#8fa3ba] px-3 py-1.5 text-xs font-bold text-slate-800 flex flex-wrap items-center justify-between gap-2">
-                    <span>Generated Invoices</span>
-                    <div class="flex items-center gap-2">
-                        <input type="text"
-                               x-model="invoiceSearch"
-                               placeholder="Search by Inv #, Product Name, Colour..."
-                               class="csi-input w-64 !h-[24px] !text-[11px] font-normal">
-                        <span class="text-[11px] font-semibold text-slate-600" x-text="filteredCustomerInvoices.length + ' invoice(s)'"></span>
-                    </div>
-                </div>
-                <div class="max-h-48 overflow-y-auto">
-                    <table class="csi-table">
-                        <thead>
-                            <tr>
-                                <th class="w-16 text-center">Inv #</th>
-                                <th class="w-32">Date</th>
-                                <th>Customer Name</th>
-                                <th>Teller Name</th>
-                                <th class="w-16 text-right">CTNs</th>
-                                <th class="w-16 text-right">PCs</th>
-                                <th class="w-24 text-right">Total Amount</th>
-                                <th class="w-24 text-right">Discount</th>
-                                <th class="w-24 text-right">Other Exp.</th>
-                                <th class="w-24 text-right">Grand Total</th>
-                                <th class="w-24 text-right">Adj. Amount</th>
-                                <th class="w-24 text-right">Net Amount</th>
-                                <th class="w-20 text-center">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <template x-if="loadingInvoices">
-                                <tr>
-                                    <td colspan="13" class="text-center py-3 text-slate-500">Loading invoices...</td>
-                                </tr>
-                            </template>
-                            <template x-if="!loadingInvoices && filteredCustomerInvoices.length === 0">
-                                <tr>
-                                    <td colspan="13" class="text-center py-3 text-slate-500">No generated invoices found for this customer.</td>
-                                </tr>
-                            </template>
-                            <template x-for="inv in filteredCustomerInvoices" :key="inv.id">
-                                <tr>
-                                    <td class="text-center font-bold" x-text="inv.id"></td>
-                                    <td x-text="formatDate(inv.created_at)"></td>
-                                    <td class="font-semibold" x-text="inv.customer_name || '-'"></td>
-                                    <td x-text="inv.teller_name || '-'"></td>
-                                    <td class="text-right" x-text="Number(inv.total_ctns || 0)"></td>
-                                    <td class="text-right" x-text="Number(inv.total_pcs || 0)"></td>
-                                    <td class="text-right" x-text="formatMoney(inv.total_amount)"></td>
-                                    <td class="text-right" x-text="formatMoney(inv.discount)"></td>
-                                    <td class="text-right" x-text="formatMoney(inv.other_expenses)"></td>
-                                    <td class="text-right" x-text="formatMoney(inv.grand_total)"></td>
-                                    <td class="text-right" x-text="formatMoney(inv.adj_amount)"></td>
-                                    <td class="text-right font-bold" x-text="formatMoney(inv.net_amount)"></td>
-                                    <td class="text-center">
-                                        <button type="button" @click="printInvoice = inv; printMeta = { customer_id: (invoiceType === 'retail' ? (selectedRetailCustomerId || inv.retail_customer_id || '') : (accounts.find(a => String(a.id) === String(inv.account_id))?.id || inv.account_id || '')), customer_city: (accounts.find(a => String(a.id) === String(inv.account_id))?.city || ''), previous_balance: 0, current_balance: 0, whatsapp_number: (accounts.find(a => String(a.id) === String(inv.account_id))?.mobile_1 || '') }; showPrintPreview = true" class="csi-win-btn !h-[22px] !px-2 !text-[11px]">
-                                            <i class="fas fa-eye text-blue-600"></i>
-                                            <span>View</span>
-                                        </button>
-                                    </td>
-                                </tr>
-                            </template>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </template>
     </div>
 
     <!-- Invoice Detail Modal (Same Sale Invoice Design) -->
@@ -766,14 +706,14 @@
 
     <!-- Invoice Print Preview Modal -->
     <template x-if="showPrintPreview && printInvoice">
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 overflow-y-auto" @keydown.escape.window="showPrintPreview = false">
-            <div class="print-modal-box w-full max-w-5xl bg-white border-2 border-[#1e3a5f] shadow-2xl">
-                <div class="no-print bg-[#1e3a5f] text-white px-3 py-1.5 flex items-center justify-between text-xs font-bold">
+        <div class="fixed inset-0 z-[1100] flex items-center justify-center bg-slate-900/60 p-4 overflow-y-auto" @keydown.escape.window="showPrintPreview = false">
+            <div class="print-modal-box w-full max-w-4xl bg-white border-2 border-[#1e3a5f] shadow-2xl flex flex-col max-h-[calc(100vh-2rem)] overflow-hidden">
+                <div class="no-print shrink-0 bg-[#1e3a5f] text-white px-3 py-1.5 flex items-center justify-between text-xs font-bold">
                     <span>Invoice Print Preview — #<span x-text="printInvoice.id"></span> (2 Copies)</span>
                     <button type="button" @click="showPrintPreview = false" class="text-white/80 hover:text-white"><i class="fas fa-times"></i></button>
                 </div>
 
-                <div id="invoice-print-sheet" class="p-4 bg-white text-slate-900 font-sans">
+                <div id="invoice-print-sheet" class="flex-1 min-h-0 overflow-y-auto p-4 bg-white text-slate-900 font-sans">
                     <template x-for="copyType in ['customer','shop']" :key="copyType">
                         <div class="invoice-copy-sheet" :class="copyType === 'customer' ? 'copy-customer' : 'copy-shop'">
                             <div class="invoice-copy-inner border border-slate-500 p-4">
@@ -868,7 +808,7 @@
                     </template>
                 </div>
 
-                <div class="no-print bg-[#e2e8f0] border-t border-[#94a3b8] px-4 py-2 flex items-center justify-end gap-2">
+                <div class="no-print shrink-0 bg-[#e2e8f0] border-t border-[#94a3b8] px-4 py-2 flex items-center justify-end gap-2">
                     <button type="button" x-show="invoiceType === 'credit'" @click="sendSaleInvoiceToWhatsApp()" :disabled="sendingWhatsApp" class="csi-win-btn !h-[28px] !px-4 disabled:opacity-60"><i class="fab fa-whatsapp text-green-700"></i><span x-text="sendingWhatsApp ? 'Sending…' : 'Send Sale Invoice to WhatsApp'"></span></button>
                     <button type="button" @click="window.print()" class="csi-win-btn !h-[28px] !px-4"><i class="fas fa-print text-blue-700"></i><span>Print</span></button>
                     <button type="button" @click="showPrintPreview = false" class="csi-win-btn !h-[28px] !px-4"><i class="fas fa-times text-red-600"></i><span>Close</span></button>
@@ -1149,7 +1089,9 @@ function creditSaleInvoice(config) {
                 }
             }
 
-            const total = qty * rate;
+            // Total = Qty x Product PCS x Rate (PCS is saved on the product record).
+            const productPcs = Number(this.selectedProduct.pcs || 0);
+            const total = qty * productPcs * rate;
 
             this.items.push({
                 product_id: this.selectedProduct.id,

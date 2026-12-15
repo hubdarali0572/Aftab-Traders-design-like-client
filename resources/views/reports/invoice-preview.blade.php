@@ -97,6 +97,8 @@
             background: transparent !important;
             padding: 0 !important;
             display: block !important;
+            max-height: none !important;
+            overflow: visible !important;
         }
         #ipf-print-sheet,
         .print-modal-box {
@@ -110,6 +112,13 @@
         #ipf-print-sheet {
             padding: 8px 12px !important;
             page-break-inside: avoid !important;
+            max-height: none !important;
+            overflow: visible !important;
+        }
+        .print-modal-box {
+            max-height: none !important;
+            overflow: visible !important;
+            display: block !important;
         }
     }
 </style>
@@ -197,13 +206,13 @@
 
     <!-- Print Preview Modal -->
     <template x-if="showPreview && record">
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 overflow-y-auto" @keydown.escape.window="showPreview = false">
-            <div class="print-modal-box w-full max-w-4xl bg-white border-2 border-[#1e3a5f] shadow-2xl">
-                <div class="no-print bg-[#1e3a5f] text-white px-3 py-1.5 flex items-center justify-between text-xs font-bold">
+        <div class="fixed inset-0 z-[1100] flex items-center justify-center bg-slate-900/60 p-4 overflow-y-auto" @keydown.escape.window="showPreview = false">
+            <div class="print-modal-box w-full max-w-4xl bg-white border-2 border-[#1e3a5f] shadow-2xl flex flex-col max-h-[calc(100vh-2rem)] overflow-hidden">
+                <div class="no-print shrink-0 bg-[#1e3a5f] text-white px-3 py-1.5 flex items-center justify-between text-xs font-bold">
                     <span x-text="recordKind === 'voucher' ? 'Voucher Report — #' + record.id : 'Invoice Report — #' + record.id"></span>
                 </div>
 
-                <div id="ipf-print-sheet" class="p-6 bg-white text-slate-900 font-sans">
+                <div id="ipf-print-sheet" class="flex-1 min-h-0 overflow-y-auto p-6 bg-white text-slate-900 font-sans">
                     <!-- Top Header -->
                     <div class="flex items-start justify-between gap-6 mb-2">
                         <div class="w-1/2">
@@ -376,7 +385,7 @@
                 </div>
 
                 <!-- Preview Footer -->
-                <div class="no-print bg-[#e2e8f0] border-t border-[#94a3b8] px-4 py-2 flex items-center justify-end gap-2">
+                <div class="no-print shrink-0 bg-[#e2e8f0] border-t border-[#94a3b8] px-4 py-2 flex items-center justify-end gap-2">
                     <button type="button" @click="window.print()" class="ipf-win-btn !px-4">
                         <i class="fas fa-print text-blue-700"></i>
                         <span>Print</span>

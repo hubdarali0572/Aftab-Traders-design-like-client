@@ -29,13 +29,20 @@
     .rv-page-btn.is-active{background:#0078d7;border-color:#0060ac;color:#ffffff}
     .rv-page-btn:disabled{opacity:.5;cursor:not-allowed}
     @media(max-width:700px){.rv-grid{grid-template-columns:1fr}.rv-label{text-align:left}.rv-body{padding:14px}.rv-voucher-count{margin-left:0;width:100%}}
-    .rv-print-modal-box{max-width:980px}
+    .rv-print-modal-box{max-width:896px}
     .rv-receipt-copy-sheet{background:#fff}
-    .rv-receipt-copy-inner{min-height:250mm; margin:0 auto;}
+    .rv-receipt-copy-inner{min-height:120mm; margin:0 auto;}
     @page { size: A4 portrait; margin: 0; }
     @media print {
         html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; width: 100% !important; }
         body * { visibility: hidden !important; }
+        .fixed {
+            position: static !important;
+            display: block !important;
+            max-height: none !important;
+            overflow: visible !important;
+            padding: 0 !important;
+        }
         #receipt-print-sheet, #receipt-print-sheet * { visibility: visible !important; }
         #receipt-print-sheet {
             position: absolute !important;
@@ -56,11 +63,18 @@
             position: static !important;
             width: 100% !important;
             max-width: 100% !important;
+            max-height: none !important;
+            overflow: visible !important;
+            display: block !important;
             border: 0 !important;
             box-shadow: none !important;
             background: #fff !important;
             padding: 0 !important;
             margin: 0 !important;
+        }
+        #receipt-print-sheet {
+            max-height: none !important;
+            overflow: visible !important;
         }
         .rv-receipt-copy-sheet { page-break-after: auto; break-after: auto; padding: 0 !important; margin: 0 !important; width: 100% !important; min-height: auto !important; }
         .rv-receipt-copy-inner { min-height: auto !important; height: auto !important; box-sizing: border-box !important; border: 0 !important; padding: 4mm !important; margin: 0 !important; width: 100% !important; }
@@ -146,7 +160,7 @@
             <a class="rv-btn no-underline" href="{{ route('dashboard.index') }}">Exit</a>
         </div>
 
-        <div class="mt-6 border border-slate-400 bg-white">
+        {{-- <div class="mt-6 border border-slate-400 bg-white">
             <div class="bg-slate-200 px-3 py-2 text-sm font-bold">Receipt Vouchers</div>
 
             <div class="rv-filterbar">
@@ -190,7 +204,7 @@
                 <span class="rv-page-info" x-text="'Page ' + voucherPage + ' of ' + voucherTotalPages"></span>
                 <button type="button" class="rv-page-btn" @click="voucherPage = Math.min(voucherTotalPages, voucherPage + 1)" :disabled="voucherPage === voucherTotalPages">Next</button>
             </div>
-        </div>
+        </div> --}}
     </div>
 
     <!-- Confirm Save Modal -->
@@ -289,14 +303,14 @@
 
     <!-- Receipt Print Preview Modal -->
     <template x-if="showPrintPreview && printReceipt">
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 overflow-y-auto" @keydown.escape.window="showPrintPreview = false">
-            <div class="rv-print-modal-box w-full max-w-5xl bg-white border-2 border-[#1e3a5f] shadow-2xl">
-                <div class="no-print bg-[#1e3a5f] text-white px-3 py-1.5 flex items-center justify-between text-xs font-bold">
+        <div class="fixed inset-0 z-[1100] flex items-center justify-center bg-slate-900/60 p-4 overflow-y-auto" @keydown.escape.window="showPrintPreview = false">
+            <div class="rv-print-modal-box w-full max-w-4xl bg-white border-2 border-[#1e3a5f] shadow-2xl flex flex-col max-h-[calc(100vh-2rem)] overflow-hidden">
+                <div class="no-print shrink-0 bg-[#1e3a5f] text-white px-3 py-1.5 flex items-center justify-between text-xs font-bold">
                     <span>Receipt Print Preview - #<span x-text="printReceipt.id"></span></span>
                     <button type="button" @click="showPrintPreview = false" class="text-white/80 hover:text-white"><i class="fas fa-times"></i></button>
                 </div>
 
-                <div id="receipt-print-sheet" class="bg-white text-slate-900 font-sans" style="padding:12mm;">
+                <div id="receipt-print-sheet" class="flex-1 min-h-0 overflow-y-auto bg-white text-slate-900 font-sans" style="padding:12mm;">
                     <div class="rv-receipt-copy-sheet">
                         <div class="rv-receipt-copy-inner" style="padding:4mm;">
                             <div class="flex items-start justify-between gap-6 mb-2">
@@ -390,7 +404,7 @@
                     </div>
                 </div>
 
-                <div class="no-print bg-[#e2e8f0] border-t border-[#94a3b8] px-4 py-2 flex items-center justify-end gap-2">
+                <div class="no-print shrink-0 bg-[#e2e8f0] border-t border-[#94a3b8] px-4 py-2 flex items-center justify-end gap-2">
                     <button type="button" @click="window.print()" class="rv-btn" style="min-width:96px; height:28px;">
                         <i class="fas fa-print text-blue-700"></i>
                         <span>Print</span>

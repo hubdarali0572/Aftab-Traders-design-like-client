@@ -182,7 +182,8 @@ class SaleInvoiceController extends Controller
 
                 $qty = round((float) $itemData['qty'], 2);
                 $rate = round((float) $itemData['rate'], 2);
-                $lineTotal = round($qty * $rate, 2);
+                // Total = Qty x Product PCS x Rate, using the PCS saved on the product.
+                $lineTotal = round($qty * $initialProductPcs[$productId] * $rate, 2);
                 $type = strtoupper(trim($itemData['type']));
 
                 $totalAmount += $lineTotal;
