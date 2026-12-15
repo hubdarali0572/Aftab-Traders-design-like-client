@@ -1104,7 +1104,14 @@ function creditSaleInvoice(config) {
                 total: total
             });
 
+            // Reset all entry fields after a successful add.
             this.entry.qty = '';
+            this.entry.type = this.invoiceType === 'retail' ? 'PCS' : 'CARTON';
+            this.entry.productId = '';
+            this.entry.productSearch = '';
+            this.entry.productDropdownOpen = false;
+            this.entry.colourId = '';
+            this.entry.rate = '';
         },
 
         removeItem(index) {
