@@ -382,7 +382,7 @@
                                 <div class="px-2 py-2 text-[12px] cursor-pointer hover:bg-amber-100"
                                      :class="String(entry.productId) === String(prod.id) ? 'bg-amber-50 font-semibold' : ''"
                                      @mousedown.prevent="selectProduct(prod)"
-                                     x-text="prod.name + (prod.pcs ? ' [' + prod.pcs + ']' : '')"></div>
+                                     x-text="prod.name + (prod.pcs ? ' -[' + prod.pcs + ']' : '')"></div>
                             </template>
                         </div>
                     </div>
@@ -895,21 +895,15 @@ function creditSaleInvoice(config) {
             return this.products.find(p => String(p.id) === String(this.entry.productId)) || null;
         },
 
-        isProductInInvoice(productId) {
-            return this.items.some(item => String(item.product_id) === String(productId));
-        },
-
         get filteredProducts() {
             const selected = this.selectedProduct;
-            const selectedLabel = selected ? (selected.name + (selected.pcs ? ' [' + selected.pcs + ']' : '')).trim().toLowerCase() : '';
+            const selectedLabel = selected ? String(selected.name + (selected.pcs ? ' -[' + selected.pcs + ']' : '')).trim().toLowerCase() : '';
             const rawTerm = String(this.entry.productSearch || '').trim().toLowerCase();
-            // The input keeps the selected product name visible. While it is showing
-            // that name, list every remaining product instead of filtering by it.
+            // The input keeps the selected product visible. While it is showing
+            // that label, list every product instead of filtering by it.
             const term = (selected && rawTerm === selectedLabel) ? '' : rawTerm;
 
             return this.products.filter(prod => {
-                // Products already added to this invoice must not be offered again.
-                if (this.isProductInInvoice(prod.id)) return false;
                 if (!term) return true;
                 const name = String(prod.name || '').toLowerCase();
                 const pcs = String(prod.pcs ?? '').toLowerCase();
@@ -919,7 +913,7 @@ function creditSaleInvoice(config) {
 
         selectProduct(prod) {
             this.entry.productId = prod ? String(prod.id) : '';
-            this.entry.productSearch = prod ? (prod.name + (prod.pcs ? ' [' + prod.pcs + ']' : '')) : '';
+            this.entry.productSearch = prod ? (prod.name + (prod.pcs ? ' -[' + prod.pcs + ']' : '')) : '';
             this.entry.productDropdownOpen = false;
             this.onProductChange();
         },
@@ -928,7 +922,7 @@ function creditSaleInvoice(config) {
             this.entry.productDropdownOpen = true;
             const term = String(this.entry.productSearch || '').trim().toLowerCase();
             const selected = this.selectedProduct;
-            const selectedLabel = selected ? (selected.name + (selected.pcs ? ' [' + selected.pcs + ']' : '')) : '';
+            const selectedLabel = selected ? String(selected.name + (selected.pcs ? ' -[' + selected.pcs + ']' : '')) : '';
             if (!term) {
                 this.entry.productId = '';
                 this.entry.colourId = '';
@@ -1098,7 +1092,7 @@ function creditSaleInvoice(config) {
                 product_colour_id: col ? col.id : null,
                 qty: qty,
                 type: this.entry.type,
-                productName: this.selectedProduct.name + (this.selectedProduct.pcs ? ` [${this.selectedProduct.pcs}]` : ''),
+                productName: this.selectedProduct.name,
                 colour: col ? col.colour : '',
                 rate: rate,
                 total: total

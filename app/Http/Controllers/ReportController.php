@@ -121,14 +121,7 @@ class ReportController extends Controller
 
             foreach ($vouchers as $v) {
                 $isDebit = (int) $v->debit_account_id === (int) $account->id;
-                $voucherLabel = match ($v->voucher_type) {
-                    'receipt' => 'Receipt Voucher',
-                    'adjustment_plus' => 'Customer Balance Increase',
-                    'adjustment_minus' => 'Customer Balance Decrease',
-                    default => null,
-                };
-                $parts = array_filter([$voucherLabel, $v->description, $v->cheque_details, "(V#{$v->id})"]);
-                $desc = implode(' ÃŽâ€œÃƒâ€¡ÃƒÂ¶ ', $parts);
+                $desc = $v->description ?: '-';
                 $entries->push([
                     'date' => $v->created_at,
                     'description' => $desc,

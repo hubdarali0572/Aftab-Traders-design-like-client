@@ -84,6 +84,9 @@
         border: 1px solid #94a3b8;
         color: #0f172a;
         font-weight: 500;
+        vertical-align: top;
+        white-space: pre-wrap;
+        word-break: break-word;
     }
 
     .lr-row-green {
