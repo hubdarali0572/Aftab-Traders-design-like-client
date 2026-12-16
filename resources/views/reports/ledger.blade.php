@@ -1,4 +1,4 @@
-@extends('layout.master')
+﻿@extends('layout.master')
 
 @section('title', 'Ledger Report')
 
@@ -108,7 +108,7 @@
     @media print {
         @page {
             size: A4 portrait;
-            margin: 8mm;
+            margin: 0;
         }
         html, body,
         .main-wrapper,
@@ -122,6 +122,7 @@
             margin: 0 !important;
             padding: 0 !important;
             background: #ffffff !important;
+            background-color: #ffffff !important;
             border: none !important;
             box-shadow: none !important;
         }
@@ -131,6 +132,29 @@
         .no-print {
             display: none !important;
         }
+        .fixed:not(.aftab-fixed-header) {
+            position: static !important;
+            background: transparent !important;
+            padding: 0 !important;
+            display: block !important;
+            max-height: none !important;
+            overflow: visible !important;
+        }
+        #ledger-print-sheet,
+        .print-modal-box {
+            width: 100% !important;
+            max-width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            box-shadow: none !important;
+            border: none !important;
+            max-height: none !important;
+            overflow: visible !important;
+            display: block !important;
+        }
+        #ledger-print-sheet {
+            padding: 5mm !important;
+        }
         .lr-sheet {
             margin: 0 !important;
             padding: 8px 12px !important;
@@ -138,21 +162,26 @@
             box-shadow: none !important;
             max-width: 100% !important;
         }
+        .printing-receipt .lr-sheet { display: none !important; }
+        .printing-receipt .lr-window > .flex-1 { display: none !important; }
+        .printing-receipt .print-modal-box,
+        .printing-receipt #ledger-print-sheet { display: block !important; }
     }
 </style>
 @endpush
 
 @section('content')
-<div class="lr-window"
+<div class="lr-window" :class="showReceiptPreview ? 'printing-receipt' : ''"
      x-data="ledgerReport({
         accounts: @js($accounts),
         searchUrl: '{{ route('reports.ledger.search') }}',
+        invoicePreviewSearchUrl: '{{ route('reports.invoice-preview.search') }}',
         exitUrl: '{{ route('dashboard.index') }}',
         currentUserName: '{{ strtoupper(auth()->user()->name ?? 'USER') }}',
         csrfToken: '{{ csrf_token() }}'
      })">
 
-    <div class="flex-1">
+    <div class="flex-1 no-print">
         <!-- Top Filter Bar -->
         <div class="lr-filter-bar">
             <div class="flex flex-wrap items-center justify-between gap-3">
@@ -264,6 +293,70 @@
             <div class="max-w-5xl mx-auto mt-2 px-3 py-1.5 text-xs font-semibold bg-red-100 border border-red-400 text-red-700" x-text="errorMessage"></div>
         </template>
 
+    </div>
+
+    <!-- Direct Receipt Print Preview (from Invoice/Voucher No.) -->
+    <template x-if="showReceiptPreview && receiptRecord">
+            <div class="fixed inset-0 z-[1100] flex items-center justify-center bg-slate-900/60 p-4 overflow-y-auto" @keydown.escape.window="showReceiptPreview = false">
+                <div class="print-modal-box w-full max-w-4xl bg-white border-2 border-[#1e3a5f] shadow-2xl flex flex-col max-h-[calc(100vh-2rem)] overflow-hidden">
+                    <div class="no-print shrink-0 bg-[#1e3a5f] text-white px-3 py-1.5 flex items-center justify-between text-xs font-bold">
+                        <span x-text="receiptKind === 'voucher' ? 'Voucher Report — #' + receiptRecord.id : 'Invoice Report — #' + receiptRecord.id"></span>
+                        <button type="button" @click="showReceiptPreview = false" class="text-white/80 hover:text-white"><i class="fas fa-times"></i></button>
+                    </div>
+                    <div id="ledger-print-sheet" class="flex-1 min-h-0 overflow-y-auto p-6 bg-white text-slate-900 font-sans">
+                        <div class="flex items-start justify-between gap-6 mb-2">
+                            <div class="w-1/2">
+                                <div class="bg-[#0b3d75] text-white text-center py-2 px-4 text-2xl font-extrabold tracking-wide">AFTAB TRADERS</div>
+                                <div class="text-center mt-0.5 text-[28px] leading-none font-black tracking-[0.28em] text-white select-none" style="-webkit-text-stroke: 1.5px #1e293b; transform: scaleX(1.12);">POWER<sup class="text-[11px] font-bold tracking-normal" style="-webkit-text-stroke: 0px #1e293b;">®</sup></div>
+                            </div>
+                            <div class="w-1/2">
+                                <div class="bg-[#0b3d75] text-white text-center py-1 px-3 text-sm font-bold mb-1.5" x-text="receiptKind === 'voucher' ? 'Payment Voucher' : (receiptReportType === 'retail' ? 'Retail Sale Invoice' : 'Sale Invoice')"></div>
+                                <table class="w-full text-[12px]">
+                                    <tr><td class="font-bold w-28 py-0.5" x-text="receiptKind === 'voucher' ? 'Voucher No:' : 'Invoice No:'"></td><td class="font-semibold" x-text="receiptRecord.id"></td></tr>
+                                    <tr><td class="font-bold py-0.5" x-text="receiptKind === 'voucher' ? 'Voucher Date:' : 'Invoice Date:'"></td><td x-text="formatDate(receiptRecord.created_at)"></td></tr>
+                                    <tr><td class="font-bold py-0.5">User Name:</td><td class="uppercase" x-text="currentUserName"></td></tr>
+                                    <tr x-show="receiptKind === 'invoice'"><td class="font-bold py-0.5">Teller Name:</td><td x-text="receiptRecord.teller_name || ''"></td></tr>
+                                    <tr x-show="receiptKind === 'voucher'"><td class="font-bold py-0.5">Payment Mode:</td><td x-text="receiptRecord.payment_mode || '-'"></td></tr>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-3 bg-[#6b7280] text-white px-2 py-0.5 text-[12px] font-bold"><div>Customer ID</div><div class="text-center">Customer Name</div><div class="text-right">City</div></div>
+                        <div class="grid grid-cols-3 px-2 py-1.5 text-[14px] font-extrabold uppercase tracking-wide mb-3 border-b border-slate-300 text-slate-900">
+                            <div x-text="receiptKind === 'voucher' ? (receiptRecord.debit_account?.id || '-') : (receiptRecord.account_id || receiptRecord.account?.id || '-')"></div>
+                            <div class="text-center" x-text="receiptKind === 'voucher' ? (receiptRecord.debit_account?.name || receiptRecord.debit_account?.account_title || '-') : (receiptRecord.customer_name || '-')"></div>
+                            <div class="text-right" x-text="receiptKind === 'voucher' ? (receiptRecord.debit_account?.city || '-') : (receiptRecord.account?.city || '-')"></div>
+                        </div>
+                        <template x-if="receiptKind === 'invoice'">
+                            <div>
+                                <table class="w-full border-collapse text-[12px] mb-3">
+                                    <thead><tr class="bg-[#0b3d75] text-white"><th class="border border-[#0b3d75] px-2 py-1 text-center w-12">Sr#</th><th class="border border-[#0b3d75] px-2 py-1 text-center w-16">Qty</th><th class="border border-[#0b3d75] px-2 py-1 text-center w-24">Type</th><th class="border border-[#0b3d75] px-2 py-1 text-left">Product Name</th><th class="border border-[#0b3d75] px-2 py-1 text-right w-24">Rate</th><th class="border border-[#0b3d75] px-2 py-1 text-right w-28">Total Amount</th></tr></thead>
+                                    <tbody>
+                                        <template x-for="(item, idx) in (receiptRecord.items || [])" :key="item.id || idx">
+                                            <tr class="border-b border-slate-300"><td class="border-x border-slate-300 px-2 py-1 text-center font-bold" x-text="idx + 1"></td><td class="border-x border-slate-300 px-2 py-1 text-center" x-text="Number(item.qty)"></td><td class="border-x border-slate-300 px-2 py-1 text-center" x-text="item.type"></td><td class="border-x border-slate-300 px-2 py-1" x-text="item.product_name + (item.colour ? ' - ' + item.colour : '')"></td><td class="border-x border-slate-300 px-2 py-1 text-right" x-text="formatMoney(item.rate)"></td><td class="border-x border-slate-300 px-2 py-1 text-right font-semibold" x-text="formatMoney(item.total)"></td></tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                                <div class="flex items-start justify-between gap-6 text-[12px]">
+                                    <div class="space-y-0.5"><div>Phone: 042-37376005, 37635891</div><div>Mobile: 0300-9454729</div><div>Email: danishaftab2930@gmail.com</div><div>Web: www.powerlights.com.pk</div><div class="pt-2 font-bold text-[13px]">Total Packing: CTN:<span x-text="Number(receiptRecord.total_ctns || 0)">0</span> , PCS:<span x-text="Number(receiptRecord.total_pcs || 0)">0</span></div></div>
+                                    <div class="w-72 space-y-1"><div class="flex justify-between"><span class="font-bold">Total Amount:</span><span x-text="formatMoney(receiptRecord.total_amount)"></span></div><div class="flex justify-between"><span class="font-bold">Discount:</span><span x-text="formatMoney(receiptRecord.discount)"></span></div><div class="flex justify-between"><span class="font-bold">Other Amount:</span><span x-text="formatMoney(receiptRecord.other_expenses)"></span></div><div class="flex justify-between"><span class="font-bold">Grand Total:</span><span x-text="formatMoney(receiptRecord.grand_total)"></span></div><div class="flex justify-between"><span class="font-bold">Adj. Amount:</span><span x-text="formatMoney(receiptRecord.adj_amount)"></span></div><div class="flex justify-between font-bold text-[13px] pt-0.5 border-t border-slate-300"><span>Net Amount:</span><span x-text="formatMoney(receiptRecord.net_amount, 0)"></span></div></div>
+                                </div>
+                            </div>
+                        </template>
+                        <template x-if="receiptKind === 'voucher'">
+                            <div>
+                                <table class="w-full border-collapse text-[12px] mb-4"><thead><tr class="bg-[#0b3d75] text-white"><th class="border border-[#0b3d75] px-2 py-1 text-left">Debit Account</th><th class="border border-[#0b3d75] px-2 py-1 text-left">Credit Account</th><th class="border border-[#0b3d75] px-2 py-1 text-left">Description</th><th class="border border-[#0b3d75] px-2 py-1 text-right w-28">Amount (Rs)</th></tr></thead><tbody><tr class="border-b border-slate-300"><td class="border-x border-slate-300 px-2 py-1.5 font-semibold" x-text="receiptRecord.debit_account?.name || receiptRecord.debit_account?.account_title || '-'"></td><td class="border-x border-slate-300 px-2 py-1.5 font-semibold" x-text="receiptRecord.credit_account?.name || receiptRecord.credit_account?.account_title || '-'"></td><td class="border-x border-slate-300 px-2 py-1.5" x-text="receiptRecord.description || '-'"></td><td class="border-x border-slate-300 px-2 py-1.5 text-right font-bold" x-text="formatMoney(receiptRecord.amount)"></td></tr></tbody></table>
+                                <div class="flex items-start justify-between gap-6 text-[12px]"><div class="space-y-0.5"><div>Phone: 042-37376005, 37635891</div><div>Mobile: 0300-9454729</div><div>Email: danishaftab2930@gmail.com</div><div>Web: www.powerlights.com.pk</div></div><div class="w-64"><div class="flex justify-between font-bold text-[14px] border-t border-b border-slate-400 py-1"><span>Net Amount:</span><span x-text="formatMoney(receiptRecord.amount)"></span></div></div></div>
+                            </div>
+                        </template>
+                    </div>
+                    <div class="no-print shrink-0 bg-[#e2e8f0] border-t border-[#94a3b8] px-4 py-2 flex items-center justify-end gap-2">
+                        <button type="button" @click="window.print()" class="lr-win-btn !h-[28px] !px-4"><i class="fas fa-print text-blue-700"></i><span>Print</span></button>
+                        <button type="button" @click="showReceiptPreview = false" class="lr-win-btn !h-[28px] !px-4"><i class="fas fa-times text-red-600"></i><span>Close</span></button>
+                    </div>
+                </div>
+            </div>
+        </template>
+
         <!-- Ledger Report Sheet -->
         <div class="lr-sheet" x-show="account">
             <!-- Header -->
@@ -355,6 +448,7 @@ function ledgerReport(config) {
     return {
         accounts: config.accounts || [],
         searchUrl: config.searchUrl,
+        invoicePreviewSearchUrl: config.invoicePreviewSearchUrl,
         exitUrl: config.exitUrl,
         currentUserName: config.currentUserName,
         csrfToken: config.csrfToken,
@@ -375,6 +469,11 @@ function ledgerReport(config) {
         rows: [],
         currentBalance: 0,
         issueDate: '{{ now()->format('d-F-Y h:i A') }}',
+
+        showReceiptPreview: false,
+        receiptKind: 'invoice',
+        receiptRecord: null,
+        receiptReportType: 'credit',
 
         formatMoney(val, decimals = 0) {
             return Number(val || 0).toLocaleString('en-US', {
@@ -424,8 +523,67 @@ function ledgerReport(config) {
             this.accountSearch = selected ? ((selected.name || selected.account_title || '') + (selected.city ? ' - ' + selected.city : '')) : '';
         },
 
+        async printInvoiceVoucherReceipt() {
+            const number = String(this.invoiceNoFilter || '').trim();
+            if (!number) return false;
+
+            this.loading = true;
+            try {
+                const type = this.invoicePreviewType === 'voucher' ? 'voucher' : 'credit';
+                let res = await fetch(this.invoicePreviewSearchUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': this.csrfToken
+                    },
+                    body: JSON.stringify({ type, number })
+                });
+                let data = await res.json();
+
+                // "Invoice Preview" can be either a credit or retail sale invoice.
+                if (!res.ok && this.invoicePreviewType !== 'voucher') {
+                    res = await fetch(this.invoicePreviewSearchUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': this.csrfToken
+                        },
+                        body: JSON.stringify({ type: 'retail', number })
+                    });
+                    data = await res.json();
+                }
+
+                if (!res.ok) {
+                    this.errorMessage = data.message || 'Receipt not found for the entered number.';
+                    return true;
+                }
+
+                this.receiptKind = data.kind || 'invoice';
+                this.receiptRecord = data.record || null;
+                this.receiptReportType = this.invoicePreviewType === 'voucher'
+                    ? 'voucher'
+                    : (this.receiptRecord?.invoice_type === 'retail' ? 'retail' : 'credit');
+                this.showReceiptPreview = true;
+                return true;
+            } catch (e) {
+                this.errorMessage = 'Network error while loading receipt.';
+                return true;
+            } finally {
+                this.loading = false;
+            }
+        },
+
         async searchLedger() {
             this.errorMessage = '';
+
+            // Direct receipt print when an Invoice/Voucher number is entered.
+            if (String(this.invoiceNoFilter || '').trim() !== '') {
+                await this.printInvoiceVoucherReceipt();
+                return;
+            }
+
             if (!this.selectedAccountId) {
                 this.errorMessage = 'Please select a customer.';
                 return;

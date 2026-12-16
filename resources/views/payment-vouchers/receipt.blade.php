@@ -52,7 +52,7 @@
             width: 210mm !important;
             max-width: 210mm !important;
             min-height: 297mm !important;
-            padding: 12mm !important;
+            padding: 5mm !important;
             margin: 0 auto !important;
             background: #fff !important;
             box-shadow: none !important;
@@ -394,11 +394,6 @@
                                         </div>
                                     </div>
                                 </div>
-                            </div>
-
-                            <div class="mt-6 flex justify-between text-[11px] text-slate-700">
-                                <div>Printed on: <span x-text="formatDateTime(new Date().toISOString())"></span></div>
-                                <div class="border-t border-slate-500 pt-1 px-8">Customer Signature</div>
                             </div>
                         </div>
                     </div>

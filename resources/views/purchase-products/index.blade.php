@@ -244,8 +244,8 @@
                     </form>
                 </div>
 
-                <h2 class="prd-main-heading" style="margin-top:14px;">Saved Purchase Products</h2>
-                @include('purchase-products.partials.table')
+                {{-- <h2 class="prd-main-heading" style="margin-top:14px;">Saved Purchase Products</h2>
+                @include('purchase-products.partials.table') --}}
             </div>
         </div>
 

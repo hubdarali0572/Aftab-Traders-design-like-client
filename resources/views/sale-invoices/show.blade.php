@@ -1,10 +1,32 @@
-@extends('layout.master')
+﻿@extends('layout.master')
 
 @section('title', 'Sale Invoice Details')
 
 @section('content')
     @include('products.partials.styles')
     @include('products.partials.report-styles')
+    <style>
+        .si-show-window .prd-report-brand-sub { display:none; }
+        .si-show-power {
+            text-align:center;
+            margin-top:2px;
+            font-size:24px;
+            line-height:1;
+            font-weight:900;
+            letter-spacing:0.24em;
+            color:#fff;
+            -webkit-text-stroke:1.5px #1e293b;
+            transform:scaleX(1.08);
+            user-select:none;
+        }
+        .si-show-power-ar {
+            font-size:10px;
+            font-weight:700;
+            letter-spacing:normal;
+            -webkit-text-stroke:0 #1e293b;
+        }
+        .si-show-window .prd-report-summary-table td:first-child { width: 34%; }
+    </style>
 
     @php
         $formatQty = static fn ($qty) => rtrim(rtrim(number_format((float) $qty, 2, '.', ''), '0'), '.') ?: '0';
@@ -16,7 +38,7 @@
 
     <div x-data="{ headerTab: 'main-menu' }"
          @header-tab-changed.window="headerTab = $event.detail"
-         class="prd-report-window">
+         class="prd-report-window si-show-window">
 
         <div class="prd-report-content">
             <div class="prd-report-toolbar prd-report-no-print">
@@ -37,7 +59,9 @@
                 <div class="prd-report-header">
                     <div class="prd-report-brand">
                         <div class="prd-report-brand-name">AFTAB TRADERS</div>
-                        <div class="prd-report-brand-sub">Deals in Whole sales</div>
+                        <div class="si-show-power">
+                            POWER<sup class="si-show-power-ar">Ar</sup>
+                        </div>
                     </div>
 
                     <div class="prd-report-summary">
@@ -45,7 +69,7 @@
                         <table class="prd-report-summary-table">
                             <tr>
                                 <td>Invoice No:</td>
-                                <td>#{{ $saleInvoice->id }}</td>
+                                <td>{{ $saleInvoice->id }}</td>
                             </tr>
                             <tr>
                                 <td>Invoice Date:</td>
@@ -57,15 +81,7 @@
                             </tr>
                             <tr>
                                 <td>Teller Name:</td>
-                                <td>{{ $saleInvoice->teller_name ?: 'N/A' }}</td>
-                            </tr>
-                            <tr>
-                                <td>Status:</td>
-                                <td>{{ $status }}</td>
-                            </tr>
-                            <tr>
-                                <td>Contact:</td>
-                                <td>{{ $contact ?: 'N/A' }}</td>
+                                <td>{{ $saleInvoice->teller_name ?: '' }}</td>
                             </tr>
                         </table>
                     </div>
