@@ -30,7 +30,7 @@
                 <h2 class="prd-main-heading">Product Detail Form</h2>
                 @include('includes.messages')
 
-                <p class="prd-product-name">Product Name: <span>{{ $product->name }}</span></p>
+                <p class="prd-product-name">Product Name: <span>{{ $product->name }}{{ $product->pcs ? ' -[' . $product->pcs . ']' : '' }}</span></p>
 
                 <form id="product-detail-form"
                       action="{{ route('products.colours.save', $product) }}"
@@ -80,15 +80,24 @@
                                             </td>
                                             <td>
                                                 <input type="hidden" :name="'colours[' + idx + '][id]'" :value="row.id || ''">
-                                                <input type="text"
-                                                       :name="'colours[' + idx + '][colour]'"
-                                                       x-model="row.colour"
-                                                       @input="row.error = ''; formError = ''"
-                                                       class="prd-colour-input prd-colour-name"
-                                                       :class="row.error ? 'is-invalid' : ''"
-                                                       maxlength="255"
-                                                       placeholder="Colour name"
-                                                       aria-label="Colour name">
+                                                <div style="display:flex; align-items:center; gap:6px;">
+                                                    <button type="button"
+                                                            x-show="!row.id"
+                                                            @click="removeRow(idx)"
+                                                            title="Remove row"
+                                                            aria-label="Remove row"
+                                                            style="color:#dc2626; font-weight:900; font-size:14px; line-height:1; background:none; border:0; cursor:pointer; padding:0 2px; flex:0 0 auto;">&times;</button>
+                                                    <input type="text"
+                                                           :name="'colours[' + idx + '][colour]'"
+                                                           x-model="row.colour"
+                                                           @input="row.error = ''; formError = ''"
+                                                           class="prd-colour-input prd-colour-name"
+                                                           :class="row.error ? 'is-invalid' : ''"
+                                                           maxlength="255"
+                                                           placeholder="Colour name"
+                                                           aria-label="Colour name"
+                                                           style="flex:1 1 auto;">
+                                                </div>
                                                 <span class="prd-field-error" style="margin-left: 0;" x-show="row.error" x-text="row.error"></span>
                                             </td>
                                             <td class="prd-right prd-qty-cell" x-text="formatQty(row.qty_godown)"></td>
@@ -253,6 +262,24 @@
                             lastInput.focus();
                         }
                     });
+                },
+
+                removeRow(index) {
+                    const row = this.rows[index];
+                    if (!row || row.id) {
+                        return;
+                    }
+                    this.rows.splice(index, 1);
+                    this.formError = '';
+                },
+
+                removeRow(index) {
+                    const row = this.rows[index];
+                    if (!row || row.id) {
+                        return;
+                    }
+                    this.rows.splice(index, 1);
+                    this.formError = '';
                 },
 
                 stockInUrl(row) {

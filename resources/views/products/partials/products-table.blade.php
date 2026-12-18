@@ -29,7 +29,7 @@
                         :class="Number(formData.id) === Number(product.id) ? 'prd-row-selected' : (idx % 2 === 1 ? 'prd-row-alt' : '')"
                         class="prd-table-row">
                         <td><span class="prd-code" x-text="product.id"></span></td>
-                        <td x-text="product.name"></td>
+                        <td x-text="product.name + (product.pcs ? ' -[' + product.pcs + ']' : '')"></td>
                         <td class="prd-right prd-qty-cell" x-text="formatQty(product.qty_godown_total)"></td>
                         <td class="prd-right prd-qty-cell" x-text="formatQty(product.qty_shop_total)"></td>
                         <td class="prd-center" @click.stop>
