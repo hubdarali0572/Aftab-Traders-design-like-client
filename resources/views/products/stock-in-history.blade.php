@@ -107,7 +107,7 @@
                                     @endphp
                                     <tr>
                                         <td class="prd-center">{{ $history->firstItem() + $index }}</td>
-                                        <td>{{ $entry->created_at?->format('d-F-Y h:i A') }}</td>
+                                        <td>{{ business_datetime($entry->created_at, 'd-F-Y h:i A') }}</td>
                                         <td>{{ $entry->product?->name ?? '-' }}</td>
                                         <td>{{ $entry->colour?->colour ?? '-' }}</td>
                                         <td>{{ $entry->location }}</td>

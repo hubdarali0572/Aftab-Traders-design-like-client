@@ -96,6 +96,7 @@ class PaymentVoucherController extends Controller
             'debit_account_id' => null,
             'credit_account_id' => $customer->id,
             'payment_mode' => $validated['payment_mode'],
+            'created_at' => business_now(),
         ]);
 
         $voucher->load(['debitAccount:id,name,account_title', 'creditAccount:id,name,account_title']);
@@ -137,6 +138,7 @@ class PaymentVoucherController extends Controller
             'debit_account_id' => $plus ? $customer->id : null,
             'credit_account_id' => $plus ? null : $customer->id,
             'payment_mode' => 'Adjustment',
+            'created_at' => business_now(),
         ]);
 
         $voucher->load(['debitAccount:id,name,account_title', 'creditAccount:id,name,account_title']);
@@ -203,6 +205,7 @@ class PaymentVoucherController extends Controller
             'cheque_mm' => $validated['cheque_mm'] ?? null,
             'cheque_yyyy' => $validated['cheque_yyyy'] ?? null,
             'cheque_details' => $validated['cheque_details'] ?? null,
+            'created_at' => business_now(),
         ]);
 
         return response()->json([

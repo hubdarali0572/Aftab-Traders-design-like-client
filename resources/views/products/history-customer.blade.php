@@ -84,7 +84,7 @@
                             @forelse($transactions as $index => $item)
                                 <tr class="{{ $loop->odd ? 'prd-report-row-green' : 'prd-report-row-white' }}">
                                     <td class="prd-center">{{ $transactions->firstItem() + $index }}</td>
-                                    <td>{{ $item->invoice->created_at->format('d-F-Y h:i A') }}</td>
+                                    <td>{{ business_datetime($item->invoice->created_at, 'd-F-Y h:i A') }}</td>
                                     <td>
                                         <a class="prd-report-link" href="{{ route('sale-invoices.show', $item->invoice) }}">
                                             INV-{{ str_pad((string) $item->sale_invoice_id, 3, '0', STR_PAD_LEFT) }}

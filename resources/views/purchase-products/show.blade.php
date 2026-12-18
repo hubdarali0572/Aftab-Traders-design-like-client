@@ -55,11 +55,11 @@
                     </div>
                     <div class="pp-detail-item">
                         <span class="pp-detail-label">Created:</span>
-                        <span class="pp-detail-value">{{ optional($purchaseProduct->created_at)->format('d-m-Y h:i A') ?: '-' }}</span>
+                        <span class="pp-detail-value">{{ business_datetime($purchaseProduct->created_at, 'd-m-Y h:i A') }}</span>
                     </div>
                     <div class="pp-detail-item">
                         <span class="pp-detail-label">Updated:</span>
-                        <span class="pp-detail-value">{{ optional($purchaseProduct->updated_at)->format('d-m-Y h:i A') ?: '-' }}</span>
+                        <span class="pp-detail-value">{{ business_datetime($purchaseProduct->updated_at, 'd-m-Y h:i A') }}</span>
                     </div>
                 </div>
 

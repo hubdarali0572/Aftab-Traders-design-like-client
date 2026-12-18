@@ -204,6 +204,7 @@
                 <div class="flex items-center gap-1.5">
                     <i class="fas fa-coins text-amber-400"></i>
                     <span>AFTAB TRADERS | Payment Voucher</span>
+                    <span class="text-[10px] font-normal text-white/90">Date &amp; Time: {{ business_now()->format('d M Y, h:i A') }}</span>
                 </div>
                 <a :href="exitUrl" class="text-white/80 hover:text-white text-decoration-none">
                     <i class="fas fa-times"></i>
@@ -353,7 +354,7 @@
                         <template x-for="v in filteredVouchers" :key="v.id">
                             <tr class="border-b border-slate-200 hover:bg-blue-50">
                                 <td class="px-2 py-1 text-center font-bold border-r border-slate-200" x-text="v.id"></td>
-                                <td class="px-2 py-1 border-r border-slate-200" x-text="formatDate(v.created_at)"></td>
+                                <td class="px-2 py-1 border-r border-slate-200" x-text="formatDateTime(v.created_at)"></td>
                                 <td class="px-2 py-1 font-semibold text-red-700 border-r border-slate-200" x-text="accountName(v.debit_account)"></td>
                                 <td class="px-2 py-1 font-semibold text-blue-700 border-r border-slate-200" x-text="accountName(v.credit_account)"></td>
                                 <td class="px-2 py-1 text-center border-r border-slate-200" x-text="v.payment_mode"></td>
@@ -404,7 +405,7 @@
                                     <td class="font-semibold" x-text="printVoucher.id"></td>
                                 </tr>
                                 <tr>
-                                    <td class="font-bold py-0.5">Voucher Date:</td>
+                                    <td class="font-bold py-0.5">Voucher Date &amp; Time:</td>
                                     <td x-text="formatDateTime(printVoucher.created_at)"></td>
                                 </tr>
                                 <tr>
@@ -546,14 +547,21 @@ function paymentVoucherForm(config) {
 
         formatDate(dateStr) {
             if (!dateStr) return '-';
-            return new Date(dateStr).toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' });
+            return new Intl.DateTimeFormat('en-GB', {
+                timeZone: 'Asia/Karachi', day: '2-digit', month: 'long', year: 'numeric'
+            }).format(new Date(dateStr));
         },
 
         formatDateTime(dateStr) {
             if (!dateStr) return '-';
             const d = new Date(dateStr);
-            return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' }).replace(/ /g,'-') + ' ' +
-                d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+            const date = new Intl.DateTimeFormat('en-GB', {
+                timeZone: 'Asia/Karachi', day: '2-digit', month: 'long', year: 'numeric'
+            }).format(d).replace(/ /g,'-');
+            const time = new Intl.DateTimeFormat('en-US', {
+                timeZone: 'Asia/Karachi', hour: '2-digit', minute: '2-digit', hour12: true
+            }).format(d);
+            return date + ' ' + time;
         },
 
         showStatus(msg, isError = false) {

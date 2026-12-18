@@ -248,7 +248,13 @@
 
     @php
         $formatQty = static fn ($qty) => rtrim(rtrim(number_format((float) $qty, 2, '.', ''), '0'), '.') ?: '0';
-        $productOptions = $products->map(fn ($p) => ['id' => $p->id, 'name' => $p->name])->values();
+        $productOptions = $products->map(fn ($p) => [
+            'id' => $p->id,
+            'name' => $p->name . (($p->pcs ?? null) ? ' -[' . $p->pcs . ']' : ''),
+        ])->values();
+        $selectedProductName = $product
+            ? ($product->name . (($product->pcs ?? null) ? ' -[' . $product->pcs . ']' : ''))
+            : '';
     @endphp
 
     <div x-data="{ headerTab: 'main-menu', isMinimized: false }"
@@ -282,7 +288,7 @@
 
                         <div class="prd-history-filter-grid">
                             <div class="prd-history-filter-field prd-history-filter-product"
-                                 x-data="{ open: false, query: @js($product?->name ?? ''), selected: @js($product?->id), options: @js($productOptions) }"
+                                 x-data="{ open: false, query: @js($selectedProductName), selected: @js($product?->id), options: @js($productOptions) }"
                                  @click.outside="open = false">
                                 <label for="product_search">Product Name :</label>
                                 <input id="product_search"
@@ -394,7 +400,7 @@
                     </fieldset>
 
                     <fieldset class="prd-fieldset" style="margin-bottom:10px;">
-                        <legend class="prd-legend">Sales Transaction History &mdash; {{ $product->name }}</legend>
+                        <legend class="prd-legend">Sales Transaction History &mdash; {{ $product->name }}{{ $product->pcs ? ' -[' . $product->pcs . ']' : '' }}</legend>
 
                         <div class="prd-stock-history-wrap">
                             <table class="prd-stock-history-table">
@@ -411,7 +417,7 @@
                                     @forelse($transactions as $index => $item)
                                         <tr>
                                             <td class="prd-center">{{ $transactions->firstItem() + $index }}</td>
-                                            <td>{{ $item->latest_at->format('d-F-Y h:i A') }}</td>
+                                            <td>{{ business_datetime($item->latest_at, 'd-F-Y h:i A') }}</td>
                                             <td>
                                                 @if($item->account_id)
                                                     <a class="prd-history-link" href="{{ route('products.history.customer', ['account' => $item->account_id, 'product_id' => $product->id, 'from_date' => request('from_date'), 'to_date' => request('to_date')]) }}">{{ $item->customer_name }}</a>

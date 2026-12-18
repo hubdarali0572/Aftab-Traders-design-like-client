@@ -13,7 +13,7 @@ class ProductHistoryController extends Controller
 {
     public function index(Request $request): View
     {
-        $products = Product::orderBy('name')->get(['id', 'name', 'c', 'b', 'm', 'kg']);
+        $products = Product::orderBy('name')->get(['id', 'name', 'pcs', 'c', 'b', 'm', 'kg']);
         $validated = $request->validate([
             'product_id' => ['required_if:search,1', 'nullable', 'integer', 'exists:products,id'],
             'from_date' => ['nullable', 'date'],

@@ -72,8 +72,8 @@
                                 <td>{{ $saleInvoice->id }}</td>
                             </tr>
                             <tr>
-                                <td>Invoice Date:</td>
-                                <td>{{ $saleInvoice->created_at->format('d-F-Y h:i A') }}</td>
+                                <td>Date &amp; Time:</td>
+                                <td>{{ business_datetime($saleInvoice->created_at, 'd-F-Y h:i A') }}</td>
                             </tr>
                             <tr>
                                 <td>User Name:</td>

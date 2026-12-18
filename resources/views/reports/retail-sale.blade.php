@@ -325,8 +325,8 @@
                     </div>
                     <table class="w-full text-[12px]">
                         <tr>
-                            <td class="font-bold w-24 py-0.5">Issue Date:</td>
-                            <td>{{ now(config('app.business_timezone', 'Asia/Karachi'))->format('d-F-Y h:i A') }}</td>
+                            <td class="font-bold w-24 py-0.5">Date &amp; Time:</td>
+                            <td>{{ business_now()->format('d-F-Y h:i A') }}</td>
                         </tr>
                         <tr>
                             <td class="font-bold py-0.5">User Name:</td>

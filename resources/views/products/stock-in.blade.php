@@ -188,7 +188,7 @@
                                             <td class="prd-right">{{ $formatQty($previous) }} {{ $unit }}</td>
                                             <td class="prd-right">{{ $formatQty($entry->qty) }} {{ $unit }}</td>
                                             <td class="prd-right">{{ $formatQty($entry->balance_after) }} {{ $unit }}</td>
-                                            <td>{{ $entry->created_at?->format('d-F-Y h:i A') }}</td>
+                                            <td>{{ business_datetime($entry->created_at, 'd-F-Y h:i A') }}</td>
                                             <td>{{ $entry->user?->name ?? '-' }}</td>
                                             <td>{{ $entry->reason ?? ($isOut ? '-' : 'Stock In') }}</td>
                                         </tr>

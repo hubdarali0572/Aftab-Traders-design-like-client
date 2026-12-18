@@ -339,6 +339,7 @@ class SaleInvoiceController extends Controller
                 'net_amount' => $netAmount,
                 'total_ctns' => $totalCtns,
                 'total_pcs' => $totalPcs,
+                'created_at' => business_now(),
             ]);
 
             $invoice->items()->createMany($preparedItems);
@@ -440,8 +441,8 @@ class SaleInvoiceController extends Controller
         $text('Sale Invoice', 442, $top - 30, 11, true, 'center', $white);
         $text('Invoice No:', 313, $top - 52, 9, true);
         $text((string) $saleInvoice->id, 400, $top - 52, 9, true);
-        $text('Invoice Date:', 313, $top - 68, 9, true);
-        $text($saleInvoice->created_at->format('d-F-Y h:i A'), 400, $top - 68, 9);
+        $text('Date & Time:', 313, $top - 68, 9, true);
+        $text(business_datetime($saleInvoice->created_at, 'd-F-Y h:i A'), 400, $top - 68, 9);
         $text('User Name:', 313, $top - 84, 9, true);
         $text(strtoupper($saleInvoice->user?->name ?? 'USER'), 400, $top - 84, 9);
         $text('Teller Name:', 313, $top - 100, 9, true);
@@ -535,7 +536,7 @@ class SaleInvoiceController extends Controller
 
         $customerName = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $saleInvoice->customer_name) ?: 'Customer';
         $customerName = preg_replace('/[^A-Za-z0-9_-]/', '', $customerName) ?: 'Customer';
-        $filename = $customerName.'('.$saleInvoice->id.')-'.$saleInvoice->created_at->format('n-j-Y_H-i').'.pdf';
+        $filename = $customerName.'('.$saleInvoice->id.')-'.business_datetime($saleInvoice->created_at, 'n-j-Y_H-i').'.pdf';
         $path = 'CustomerInvoice/'.$filename;
         $disk = Storage::disk('local');
         $disk->makeDirectory('CustomerInvoice');

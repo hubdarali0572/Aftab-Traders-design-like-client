@@ -261,7 +261,10 @@
 
     <div class="p-2 sm:p-3 flex-1">
         <!-- Form Title -->
-        <div class="csi-title">{{ $invoiceTitle ?? 'Sale Invoice Form' }}</div>
+        <div class="csi-title flex items-center justify-between gap-3">
+            <span>{{ $invoiceTitle ?? 'Sale Invoice Form' }}</span>
+            <span class="text-xs font-semibold text-slate-600">Date &amp; Time: {{ business_now()->format('d M Y, h:i A') }}</span>
+        </div>
 
         <!-- Status / Error Banner -->
         <template x-if="statusMessage">
@@ -533,7 +536,7 @@
                         </div>
                         <div class="flex items-center gap-4 text-[12px] font-bold text-slate-800">
                             <span>Teller: <span class="font-semibold" x-text="viewingInvoice.teller_name || '-'"></span></span>
-                            <span>Date: <span class="font-semibold" x-text="formatDate(viewingInvoice.created_at)"></span></span>
+                            <span>Date &amp; Time: <span class="font-semibold" x-text="formatDateTime(viewingInvoice.created_at)"></span></span>
                         </div>
                     </div>
 
@@ -730,7 +733,7 @@
                                         <div class="bg-[#0b3d75] text-white text-center py-1 px-3 text-sm font-bold mb-1.5">{{ $printTitle ?? 'Sale Invoice' }}</div>
                                         <table class="w-full text-[12px]">
                                             <tr><td class="font-bold w-28 py-0.5">Invoice No:</td><td class="font-semibold" x-text="printInvoice.id"></td></tr>
-                                            <tr><td class="font-bold py-0.5">Invoice Date:</td><td x-text="formatDateTime(printInvoice.created_at)"></td></tr>
+                                            <tr><td class="font-bold py-0.5">Date &amp; Time:</td><td x-text="formatDateTime(printInvoice.created_at)"></td></tr>
                                             <tr><td class="font-bold py-0.5">User Name:</td><td class="uppercase" x-text="currentUserName"></td></tr>
                                             <tr><td class="font-bold py-0.5">Teller Name:</td><td x-text="printInvoice.teller_name || ''"></td></tr>
                                         </table>
@@ -1092,7 +1095,7 @@ function creditSaleInvoice(config) {
                 product_colour_id: col ? col.id : null,
                 qty: qty,
                 type: this.entry.type,
-                productName: this.selectedProduct.name,
+                productName: this.selectedProduct.name + (this.selectedProduct.pcs ? ' -[' + this.selectedProduct.pcs + ']' : ''),
                 colour: col ? col.colour : '',
                 rate: rate,
                 total: total
@@ -1184,15 +1187,21 @@ function creditSaleInvoice(config) {
 
         formatDate(dateStr) {
             if (!dateStr) return '-';
-            const d = new Date(dateStr);
-            return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' }).replace(/ /g,'-');
+            return new Intl.DateTimeFormat('en-GB', {
+                timeZone: 'Asia/Karachi', day: '2-digit', month: 'long', year: 'numeric'
+            }).format(new Date(dateStr)).replace(/ /g,'-');
         },
 
         formatDateTime(dateStr) {
             if (!dateStr) return '-';
             const d = new Date(dateStr);
-            return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' }).replace(/ /g,'-') + ' ' +
-                d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+            const date = new Intl.DateTimeFormat('en-GB', {
+                timeZone: 'Asia/Karachi', day: '2-digit', month: 'long', year: 'numeric'
+            }).format(d).replace(/ /g,'-');
+            const time = new Intl.DateTimeFormat('en-US', {
+                timeZone: 'Asia/Karachi', hour: '2-digit', minute: '2-digit', hour12: true
+            }).format(d);
+            return date + ' ' + time;
         },
 
         get filteredAccounts() {

@@ -98,6 +98,7 @@ class PurchaseProductController extends Controller
                         'previous_balance' => $previous,
                         'balance_after' => $previous + $qty,
                         'reason' => 'Purchase',
+                        'created_at' => business_now(),
                     ]);
 
                     $printLines[] = [
@@ -120,6 +121,7 @@ class PurchaseProductController extends Controller
                     'total' => 0,
                     'colour' => $productColour->colour,
                     'is_active' => true,
+                    'created_at' => business_now(),
                 ]);
             }
         });
@@ -133,7 +135,7 @@ class PurchaseProductController extends Controller
             ->route('purchase-products.index')
             ->with('success', $message)
             ->with('purchase_print', [
-                'saved_at' => now()->format('d/m/Y h:i A'),
+                'saved_at' => business_datetime(now(), 'd/m/Y h:i A'),
                 'saved_by' => auth()->user()->name ?? '',
                 'items' => $printLines,
             ]);

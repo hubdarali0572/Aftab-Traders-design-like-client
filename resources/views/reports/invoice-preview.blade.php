@@ -235,7 +235,7 @@
                                     <td class="font-semibold" x-text="record.id"></td>
                                 </tr>
                                 <tr>
-                                    <td class="font-bold py-0.5" x-text="recordKind === 'voucher' ? 'Voucher Date:' : 'Invoice Date:'"></td>
+                                    <td class="font-bold py-0.5" x-text="recordKind === 'voucher' ? 'Date & Time:' : 'Date & Time:'"></td>
                                     <td x-text="formatDateTime(record.created_at)"></td>
                                 </tr>
                                 <tr>
@@ -428,8 +428,13 @@ function invoicePreviewReport(config) {
         formatDateTime(dateStr) {
             if (!dateStr) return '-';
             const d = new Date(dateStr);
-            return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' }).replace(/ /g,'-') + ' ' +
-                d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+            const date = new Intl.DateTimeFormat('en-GB', {
+                timeZone: 'Asia/Karachi', day: '2-digit', month: 'long', year: 'numeric'
+            }).format(d).replace(/ /g,'-');
+            const time = new Intl.DateTimeFormat('en-US', {
+                timeZone: 'Asia/Karachi', hour: '2-digit', minute: '2-digit', hour12: true
+            }).format(d);
+            return date + ' ' + time;
         },
 
         async searchReport() {

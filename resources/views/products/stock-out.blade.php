@@ -103,7 +103,7 @@
                                 <label for="stock_out_product">Product</label>
                                 <input id="stock_out_product"
                                        type="text"
-                                       value="{{ $product->name }}"
+                                       value="{{ $product->name }}{{ $product->pcs ? ' -[' . $product->pcs . ']' : '' }}"
                                        class="prd-input prd-readonly"
                                        readonly>
                             </div>
@@ -165,7 +165,7 @@
                                             <tr>
                                                 <td class="prd-center" x-text="index + 1"></td>
                                                 <td class="prd-right" x-text="formatQty(item.qty)"></td>
-                                                <td>{{ $product->name }}</td>
+                                                <td>{{ $product->name }}{{ $product->pcs ? ' -[' . $product->pcs . ']' : '' }}</td>
                                                 <td>{{ $colour->colour }}</td>
                                                 <td class="prd-center">
                                                     <button type="button" class="prd-stockout-row-action remove" @click="removeItem(index)" title="Remove" aria-label="Remove item">

@@ -201,8 +201,8 @@
                     </div>
                     <table class="w-full text-[12px]">
                         <tr>
-                            <td class="font-bold w-24 py-0.5">Issue Date:</td>
-                            <td>{{ now()->format('d-F-Y h:i A') }}</td>
+                            <td class="font-bold w-24 py-0.5">Date &amp; Time:</td>
+                            <td>{{ business_now()->format('d-F-Y h:i A') }}</td>
                         </tr>
                         <tr>
                             <td class="font-bold py-0.5">User Name:</td>
@@ -250,7 +250,7 @@
 
     <!-- Bottom MDI Status Bar -->
     <div class="dr-statusbar">
-        <span>Date: <strong>{{ now()->format('l, F d, Y') }}</strong></span>
+        <span>Date: <strong>{{ business_now()->format('l, F d, Y') }}</strong></span>
     </div>
 </div>
 @endsection
@@ -284,11 +284,11 @@ function debtorReport(config) {
 
         formatDate(dateStr) {
             if (!dateStr) return '';
-            const d = new Date(dateStr);
-            const dd = String(d.getDate()).padStart(2, '0');
-            const mm = String(d.getMonth() + 1).padStart(2, '0');
-            const yyyy = d.getFullYear();
-            return `${dd}-${mm}-${yyyy}`;
+            const parts = new Intl.DateTimeFormat('en-GB', {
+                timeZone: 'Asia/Karachi', day: '2-digit', month: '2-digit', year: 'numeric'
+            }).formatToParts(new Date(dateStr));
+            const get = type => parts.find(p => p.type === type)?.value || '';
+            return `${get('day')}-${get('month')}-${get('year')}`;
         },
 
         async search() {

@@ -226,8 +226,8 @@
                     </div>
                     <table class="w-full text-[12px]">
                         <tr>
-                            <td class="font-bold w-24 py-0.5">Issue Date:</td>
-                            <td>{{ now()->format('d-F-Y h:i A') }}</td>
+                            <td class="font-bold w-24 py-0.5">Date &amp; Time:</td>
+                            <td>{{ business_now()->format('d-F-Y h:i A') }}</td>
                         </tr>
                         <tr>
                             <td class="font-bold py-0.5">User Name:</td>
@@ -294,7 +294,7 @@ function dayBookReport(config) {
         invoiceType: 'invoice',
         invoiceNo: '',
         accountType: 'Customer',
-        reportDate: '{{ now()->format('Y-m-d') }}',
+        reportDate: '{{ business_now()->format('Y-m-d') }}',
 
         loading: false,
         searched: false,
@@ -309,10 +309,11 @@ function dayBookReport(config) {
 
         formatDate(dateStr) {
             if (!dateStr) return '-';
-            const d = new Date(dateStr);
-            const dd = String(d.getDate()).padStart(2, '0');
-            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-            return `${dd}-${months[d.getMonth()]}-${d.getFullYear()}`;
+            const parts = new Intl.DateTimeFormat('en-GB', {
+                timeZone: 'Asia/Karachi', day: '2-digit', month: 'short', year: 'numeric'
+            }).formatToParts(new Date(dateStr));
+            const get = type => parts.find(p => p.type === type)?.value || '';
+            return `${get('day')}-${get('month')}-${get('year')}`;
         },
 
         async getReport() {

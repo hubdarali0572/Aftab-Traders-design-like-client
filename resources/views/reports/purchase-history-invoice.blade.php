@@ -38,7 +38,7 @@
                 <div style="background:#0b3d75;color:#fff;text-align:center;padding:4px 12px;font-size:14px;font-weight:700;margin-bottom:6px;">Purchase Invoice</div>
                 <table style="width:100%;font-size:12px;border-collapse:collapse;">
                     <tr><td style="font-weight:700;width:110px;padding:2px 0;">Purchase No:</td><td style="font-weight:700;">#{{ $purchase->id }}</td></tr>
-                    <tr><td style="font-weight:700;padding:2px 0;">Date:</td><td>{{ optional($purchase->created_at)->timezone(config('app.business_timezone', 'Asia/Karachi'))->format('d-m-Y h:i A') }}</td></tr>
+                    <tr><td style="font-weight:700;padding:2px 0;">Date &amp; Time:</td><td>{{ business_datetime($purchase->created_at, 'd-m-Y h:i A') }}</td></tr>
                     <tr><td style="font-weight:700;padding:2px 0;">Entered By:</td><td style="text-transform:uppercase;">{{ $purchase->user->name ?? '-' }}</td></tr>
                 </table>
             </div>

@@ -29,7 +29,7 @@
              productOptions: @js($productOptions),
              selectedProductId: @js(old('product_id', $initialProduct['id'] ?? null)),
              selectedColourId: @js(old('product_colour_id', $initialProduct['colours'][0]['id'] ?? null)),
-             productSearch: @js($initialProduct['name'] ?? ''),
+             productSearch: @js($initialProduct ? ($initialProduct['name'] ?? '') . (!empty($initialProduct['pcs']) ? ' -[' . $initialProduct['pcs'] . ']' : '') : ''),
              productDropdownOpen: false,
              entryQty: '',
              formError: '',
@@ -49,13 +49,15 @@
                  return null;
              },
              get filteredProductOptions() {
+                 const selected = this.currentProduct();
+                 const selectedLabel = selected ? String(selected.name + (selected.pcs ? ' -[' + selected.pcs + ']' : '')).trim().toLowerCase() : '';
                  const term = String(this.productSearch || '').trim().toLowerCase();
-                 if (!term) return this.productOptions;
+                 if (!term || (selected && term === selectedLabel)) return this.productOptions;
                  return this.productOptions.filter(product => String(product.name || '').toLowerCase().includes(term));
              },
              selectProduct(product) {
                  this.selectedProductId = product ? product.id : null;
-                 this.productSearch = product ? (product.name || '') : '';
+                 this.productSearch = product ? (product.name + (product.pcs ? ' -[' + product.pcs + ']' : '')) : '';
                  this.productDropdownOpen = false;
                  this.changeProduct();
              },
@@ -63,7 +65,7 @@
                  this.productDropdownOpen = true;
                  const term = String(this.productSearch || '').trim().toLowerCase();
                  const selected = this.currentProduct();
-                 const selectedName = String(selected ? (selected.name || '') : '').trim().toLowerCase();
+                 const selectedName = String(selected ? (selected.name + (selected.pcs ? ' -[' + selected.pcs + ']' : '')) : '').trim().toLowerCase();
                  if (!term) {
                      this.selectedProductId = null;
                      this.selectedColourId = null;
@@ -78,7 +80,7 @@
              },
              itemProductName(item) {
                  const match = this.findColour(item.product_colour_id);
-                 return match ? match.product.name : '-';
+                 return match ? match.product.name + (match.product.pcs ? ' -[' + match.product.pcs + ']' : '') : '-';
              },
              itemColourName(item) {
                  const match = this.findColour(item.product_colour_id);
@@ -299,7 +301,7 @@
                                         <div class="px-2 py-2 text-[12px] cursor-pointer hover:bg-amber-100"
                                              :class="Number(selectedProductId) === Number(product.id) ? 'bg-amber-50 font-semibold' : ''"
                                              @mousedown.prevent="selectProduct(product)"
-                                             x-text="product.name"></div>
+                                             x-text="product.name + (product.pcs ? ' -[' + product.pcs + ']' : '')"></div>
                                     </template>
                                 </div>
                             </div>
@@ -605,7 +607,7 @@
                                             <td class="prd-right">{{ $formatQty($previous) }} {{ $unit }}</td>
                                             <td class="prd-right">{{ $formatQty($entry->qty) }} {{ $unit }}</td>
                                             <td class="prd-right {{ ($entry->id === $latestTransferId || $entry->id === $latestShopId) ? 'prd-current-stock-value' : '' }}">{{ $formatQty($transferBalance['remaining'] ?? $entry->balance_after) }} {{ $unit }}</td>
-                                            <td>{{ $entry->created_at?->format('d-F-Y h:i A') }}</td>
+                                            <td>{{ business_datetime($entry->created_at, 'd-F-Y h:i A') }}</td>
                                             <td>{{ $entry->user?->name ?? '-' }}</td>
                                             <td>{{ $entry->reason ?? '-' }}</td>
                                         </tr>

@@ -273,6 +273,7 @@
                 <!-- Right: Title & Buttons -->
                 <div class="flex flex-col items-end gap-2">
                     <div class="text-lg font-bold text-slate-700">Ledger Report</div>
+                    <div class="text-[11px] font-semibold text-slate-600">Date &amp; Time: {{ business_now()->format('d M Y, h:i A') }}</div>
                     <div class="flex items-center gap-2">
                         <button type="button" @click="searchLedger()" :disabled="loading" class="lr-win-btn">
                             <i class="fas fa-binoculars text-blue-700"></i>
@@ -316,7 +317,7 @@
                                 <div class="bg-[#0b3d75] text-white text-center py-1 px-3 text-sm font-bold mb-1.5" x-text="receiptKind === 'voucher' ? 'Payment Voucher' : (receiptReportType === 'retail' ? 'Retail Sale Invoice' : 'Sale Invoice')"></div>
                                 <table class="w-full text-[12px]">
                                     <tr><td class="font-bold w-28 py-0.5" x-text="receiptKind === 'voucher' ? 'Voucher No:' : 'Invoice No:'"></td><td class="font-semibold" x-text="receiptRecord.id"></td></tr>
-                                    <tr><td class="font-bold py-0.5" x-text="receiptKind === 'voucher' ? 'Voucher Date:' : 'Invoice Date:'"></td><td x-text="formatDate(receiptRecord.created_at)"></td></tr>
+                                    <tr><td class="font-bold py-0.5" x-text="receiptKind === 'voucher' ? 'Date & Time:' : 'Date & Time:'"></td><td x-text="formatDateTime(receiptRecord.created_at)"></td></tr>
                                     <tr><td class="font-bold py-0.5">User Name:</td><td class="uppercase" x-text="currentUserName"></td></tr>
                                     <tr x-show="receiptKind === 'invoice'"><td class="font-bold py-0.5">Teller Name:</td><td x-text="receiptRecord.teller_name || ''"></td></tr>
                                     <tr x-show="receiptKind === 'voucher'"><td class="font-bold py-0.5">Payment Mode:</td><td x-text="receiptRecord.payment_mode || '-'"></td></tr>
@@ -379,7 +380,7 @@
                     </div>
                     <table class="w-full text-[12px]">
                         <tr>
-                            <td class="font-bold w-24 py-0.5">Issue Date:</td>
+                            <td class="font-bold w-24 py-0.5">Date &amp; Time:</td>
                             <td x-text="issueDate"></td>
                         </tr>
                         <tr>
@@ -457,8 +458,8 @@ function ledgerReport(config) {
         csrfToken: config.csrfToken,
 
         applyDate: false,
-        fromDate: '{{ now()->format('Y-m-d') }}',
-        toDate: '{{ now()->format('Y-m-d') }}',
+        fromDate: '{{ business_now()->format('Y-m-d') }}',
+        toDate: '{{ business_now()->format('Y-m-d') }}',
         invoicePreviewType: 'invoice',
         invoiceNoFilter: '',
         searchBy: 'name',
@@ -471,7 +472,7 @@ function ledgerReport(config) {
         account: null,
         rows: [],
         currentBalance: 0,
-        issueDate: '{{ now()->format('d-F-Y h:i A') }}',
+        issueDate: '{{ business_now()->format('d-F-Y h:i A') }}',
 
         showReceiptPreview: false,
         receiptKind: 'invoice',
@@ -487,11 +488,24 @@ function ledgerReport(config) {
 
         formatDate(dateStr) {
             if (!dateStr) return '-';
+            const parts = new Intl.DateTimeFormat('en-GB', {
+                timeZone: 'Asia/Karachi', day: '2-digit', month: '2-digit', year: 'numeric'
+            }).formatToParts(new Date(dateStr));
+            const get = type => parts.find(p => p.type === type)?.value || '';
+            return `${get('day')}-${get('month')}-${get('year')}`;
+        },
+
+        formatDateTime(dateStr) {
+            if (!dateStr) return '-';
             const d = new Date(dateStr);
-            const dd = String(d.getDate()).padStart(2, '0');
-            const mm = String(d.getMonth() + 1).padStart(2, '0');
-            const yyyy = d.getFullYear();
-            return `${dd}-${mm}-${yyyy}`;
+            if (Number.isNaN(d.getTime())) return '-';
+            const date = new Intl.DateTimeFormat('en-GB', {
+                timeZone: 'Asia/Karachi', day: '2-digit', month: 'long', year: 'numeric'
+            }).format(d).replace(/ /g,'-');
+            const time = new Intl.DateTimeFormat('en-US', {
+                timeZone: 'Asia/Karachi', hour: '2-digit', minute: '2-digit', hour12: true
+            }).format(d);
+            return date + ' ' + time;
         },
 
         get filteredAccounts() {

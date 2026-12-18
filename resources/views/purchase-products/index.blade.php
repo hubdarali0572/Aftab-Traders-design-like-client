@@ -28,6 +28,7 @@
                 <div class="prd-title-left">
                     <span class="prd-title-icon"><i class="fa-solid fa-circle-dot"></i></span>
                     <span class="prd-title-text">AFTAB TRADERS | Purchase Products</span>
+                    <span class="text-[10px] font-normal text-slate-300">Date &amp; Time: {{ business_now()->format('d M Y, h:i A') }}</span>
                 </div>
                 <div class="prd-title-controls">
                     <button type="button" @click="isMinimized = !isMinimized" class="prd-ctrl-btn" title="Minimize" aria-label="Minimize">
@@ -340,7 +341,7 @@
                                 <div class="bg-[#0b3d75] text-white text-center py-1 px-3 text-sm font-bold mb-1.5">Purchase Products Entry</div>
                                 <table class="w-full text-[12px]">
                                     <tr>
-                                        <td class="font-bold w-28 py-0.5">Date:</td>
+                                        <td class="font-bold w-28 py-0.5">Date &amp; Time:</td>
                                         <td x-text="printData ? (printData.saved_at || '-') : '-'"></td>
                                     </tr>
                                     <tr>
@@ -736,13 +737,13 @@
                         return String(value);
                     }
 
-                    return date.toLocaleString('en-GB', {
-                        day: '2-digit',
-                        month: 'long',
-                        year: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                    });
+                    const formattedDate = new Intl.DateTimeFormat('en-GB', {
+                        timeZone: 'Asia/Karachi', day: '2-digit', month: 'long', year: 'numeric'
+                    }).format(date).replace(/ /g, '-');
+                    const formattedTime = new Intl.DateTimeFormat('en-US', {
+                        timeZone: 'Asia/Karachi', hour: '2-digit', minute: '2-digit', hour12: true
+                    }).format(date);
+                    return formattedDate + ' ' + formattedTime;
                 },
 
                 normalizeInteger(value) {

@@ -88,7 +88,10 @@
     verifyPasswordUrl:'{{ route('receipt-vouchers.verify-password') }}',
     csrfToken:'{{ csrf_token() }}'
 })">
-    <div class="rv-title">AFTAB TRADERS | Receipt Voucher</div>
+    <div class="rv-title flex items-center justify-between gap-3">
+        <span>AFTAB TRADERS | Receipt Voucher</span>
+        <span class="text-[10px] font-normal">Date &amp; Time: {{ business_now()->format('d M Y, h:i A') }}</span>
+    </div>
     <div class="rv-body">
         <div class="rv-heading">Customer Receipt Voucher</div>
         <template x-if="message"><div class="mb-3 border px-3 py-2 text-sm font-semibold" :class="isError?'bg-red-100 border-red-400 text-red-800':'bg-emerald-100 border-emerald-400 text-emerald-800'" x-text="message"></div></template>
@@ -185,11 +188,11 @@
                         <col class="rv-col-amount">
                         <col class="rv-col-remaining">
                     </colgroup>
-                    <thead><tr><th>No.</th><th>Date</th><th>Customer</th><th>Mode</th><th>Description</th><th class="text-right">Amount</th><th>Remaining Amount</th></tr></thead>
+                    <thead><tr><th>No.</th><th>Date &amp; Time</th><th>Customer</th><th>Mode</th><th>Description</th><th class="text-right">Amount</th><th>Remaining Amount</th></tr></thead>
                     <tbody>
                         <template x-if="filteredVouchers.length===0"><tr><td colspan="7" class="text-center" x-text="vouchers.length===0 ? 'No receipts recorded.' : 'No matching receipts.'"></td></tr></template>
                         <template x-for="voucher in paginatedVouchers" :key="voucher.id"><tr>
-                            <td x-text="voucher.id"></td><td x-text="formatDate(voucher.created_at)"></td>
+                            <td x-text="voucher.id"></td><td x-text="formatDateTime(voucher.created_at)"></td>
                             <td x-text="accountName(voucher.credit_account)"></td><td x-text="voucher.payment_mode"></td>
                             <td x-text="voucher.description || '-'"></td>
                             <td class="text-right" x-text="formatMoney(voucher.amount)"></td>
@@ -330,7 +333,7 @@
                                             <td class="font-semibold" x-text="printReceipt.id"></td>
                                         </tr>
                                         <tr>
-                                            <td class="font-bold py-0.5">Receipt Date:</td>
+                                            <td class="font-bold py-0.5">Date &amp; Time:</td>
                                             <td x-text="formatDateTime(printReceipt.created_at)"></td>
                                         </tr>
                                         <tr>
@@ -361,7 +364,7 @@
                                 <div class="px-4 py-3 text-[13px]">
                                     <div class="space-y-1.5">
                                         <div class="flex items-baseline gap-2"><span class="font-bold w-32 shrink-0">Receipt No:</span><span class="font-semibold" x-text="printReceipt.id"></span></div>
-                                        <div class="flex items-baseline gap-2"><span class="font-bold w-32 shrink-0">Receipt Date:</span><span x-text="formatDateTime(printReceipt.created_at)"></span></div>
+                                        <div class="flex items-baseline gap-2"><span class="font-bold w-32 shrink-0">Date &amp; Time:</span><span x-text="formatDateTime(printReceipt.created_at)"></span></div>
                                         <div class="flex items-baseline gap-2"><span class="font-bold w-32 shrink-0">Customer:</span><span class="uppercase font-semibold" x-text="printMeta.customer_name || selectedCustomerName() || '-'"></span></div>
                                         <div class="flex items-baseline gap-2"><span class="font-bold w-32 shrink-0">City:</span><span x-text="printMeta.customer_city || '-'"></span></div>
                                         <div class="flex items-baseline gap-2"><span class="font-bold w-32 shrink-0">Payment Mode:</span><span x-text="printReceipt.payment_mode || '-'"></span></div>
@@ -498,13 +501,14 @@ function receiptVoucherForm(config) {
             }
         },
         formatMoney(value){return Number(value||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});},
-        formatDate(value){return value?new Date(value).toLocaleDateString('en-GB'):'-';},
+        formatDate(value){return value?new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Karachi',day:'2-digit',month:'long',year:'numeric'}).format(new Date(value)):'-';},
         formatDateTime(value){
             if(!value) return '-';
             const d = new Date(value);
             if(Number.isNaN(d.getTime())) return '-';
-            return d.toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'}).replace(/ /g,'-') + ' ' +
-                d.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',hour12:true});
+            const date = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Karachi',day:'2-digit',month:'long',year:'numeric'}).format(d).replace(/ /g,'-');
+            const time = new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Karachi',hour:'2-digit',minute:'2-digit',hour12:true}).format(d);
+            return date + ' ' + time;
         },
         messageTimer:null,
         notify(text,error=false){

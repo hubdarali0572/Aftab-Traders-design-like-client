@@ -181,7 +181,7 @@
         </div>
 
         <div class="text-[11px] text-slate-200 font-medium pb-1 pr-2 hidden sm:block">
-            Date: <strong class="text-white">{{ now()->format('l, F d, Y') }}</strong>
+            Date: <strong class="text-white">{{ business_now()->format('l, F d, Y') }}</strong>
         </div>
     </div>
 

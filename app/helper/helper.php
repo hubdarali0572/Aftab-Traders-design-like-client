@@ -1,4 +1,41 @@
 <?php
+
+if (!function_exists('business_timezone')) {
+    /**
+     * Timezone used for all voucher/receipt dates shown to users.
+     */
+    function business_timezone(): string
+    {
+        return config('app.business_timezone', 'Asia/Karachi');
+    }
+}
+
+if (!function_exists('business_now')) {
+    /**
+     * Current date/time in Pakistan Standard Time (Asia/Karachi).
+     */
+    function business_now(): \Illuminate\Support\Carbon
+    {
+        return now(business_timezone());
+    }
+}
+
+if (!function_exists('business_datetime')) {
+    /**
+     * Format a stored timestamp in Pakistan Standard Time consistently.
+     */
+    function business_datetime($value, string $format = 'd M Y, h:i A'): string
+    {
+        if ($value === null || $value === '') {
+            return '-';
+        }
+
+        return \Illuminate\Support\Carbon::parse($value)
+            ->timezone(business_timezone())
+            ->format($format);
+    }
+}
+
 if (!function_exists('active_class')) {
     function active_class($routeNames, $class = 'active')
     {
