@@ -288,26 +288,68 @@
 
                         <div class="prd-history-filter-grid">
                             <div class="prd-history-filter-field prd-history-filter-product"
-                                 x-data="{ open: false, query: @js($selectedProductName), selected: @js($product?->id), options: @js($productOptions) }"
+                                 x-data="{
+                                     open: false,
+                                     query: @js($selectedProductName),
+                                     selected: @js($product?->id),
+                                     options: @js($productOptions),
+                                     filteredOptions() {
+                                         const term = String(this.query || '').trim().toLowerCase();
+                                         const selectedName = this.selected
+                                             ? String((this.options.find(o => String(o.id) === String(this.selected)) || {}).name || '').trim().toLowerCase()
+                                             : '';
+                                         // When input shows the currently selected product, show all products (like Sale Invoice dropdown).
+                                         if (!term || (this.selected && term === selectedName)) {
+                                             return this.options;
+                                         }
+                                         return this.options.filter(item => String(item.name || '').toLowerCase().includes(term));
+                                     },
+                                     selectOption(option) {
+                                         this.selected = option.id;
+                                         this.query = option.name;
+                                         this.open = false;
+                                     },
+                                     onInput() {
+                                         this.open = true;
+                                         const term = String(this.query || '').trim().toLowerCase();
+                                         const selectedName = this.selected
+                                             ? String((this.options.find(o => String(o.id) === String(this.selected)) || {}).name || '').trim().toLowerCase()
+                                             : '';
+                                         if (!this.selected || term !== selectedName) {
+                                             this.selected = null;
+                                         }
+                                     }
+                                 }"
                                  @click.outside="open = false">
                                 <label for="product_search">Product Name :</label>
-                                <input id="product_search"
-                                       type="text"
-                                       x-model="query"
-                                       @focus="open = true"
-                                       @input="open = true; selected = null"
-                                       placeholder="Search product name..."
-                                       autocomplete="off"
-                                       class="prd-input">
-                                <input type="hidden" name="product_id" :value="selected || ''">
-                                <div x-show="open" x-cloak class="prd-history-suggestions">
-                                    <template x-for="option in options.filter(item => item.name.toLowerCase().includes(query.toLowerCase()))" :key="option.id">
-                                        <button type="button"
-                                                @click="selected = option.id; query = option.name; open = false"
-                                                class="prd-history-suggestion"
-                                                x-text="option.name"></button>
-                                    </template>
+                                <div class="relative" style="width:100%; display:block;">
+                                    <input id="product_search"
+                                           type="text"
+                                           x-model="query"
+                                           @focus="open = true"
+                                           @click="open = true"
+                                           @input="onInput()"
+                                           placeholder="Search product name..."
+                                           autocomplete="off"
+                                           class="prd-input"
+                                           style="width:100%; padding-right:28px;">
+                                    <button type="button" @click="open = !open" class="absolute inset-y-0 right-0 px-2 text-slate-500" tabindex="-1" aria-label="Toggle products">
+                                        <i class="fas fa-chevron-down text-[10px]"></i>
+                                    </button>
+                                    <div x-show="open" x-cloak class="prd-history-suggestions" style="z-index:60;">
+                                        <template x-if="filteredOptions().length === 0">
+                                            <div class="px-2 py-2 text-[12px] text-slate-500">No matching product.</div>
+                                        </template>
+                                        <template x-for="option in filteredOptions()" :key="option.id">
+                                            <button type="button"
+                                                    @mousedown.prevent="selectOption(option)"
+                                                    class="prd-history-suggestion"
+                                                    :class="String(selected) === String(option.id) ? 'bg-amber-100' : ''"
+                                                    x-text="option.name"></button>
+                                        </template>
+                                    </div>
                                 </div>
+                                <input type="hidden" name="product_id" :value="selected || ''">
                             </div>
 
                             <div class="prd-history-filter-field">
