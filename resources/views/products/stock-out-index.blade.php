@@ -328,7 +328,6 @@
                                         class="prd-select"
                                         :disabled="!currentProduct()"
                                         required>
-                                    <option value="">Select colour</option>
                                     <template x-for="colour in (currentProduct() ? currentProduct().colours : [])" :key="colour.id">
                                         <option :value="colour.id" x-text="colour.name"></option>
                                     </template>

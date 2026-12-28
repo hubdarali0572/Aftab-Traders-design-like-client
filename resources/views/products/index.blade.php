@@ -58,12 +58,12 @@
                 formData: {
                     id: @json(old('editing_product_id')),
                     name: @json(old('name', '')),
-                    pcs: @json(old('pcs', 0)),
+                    pcs: @json(old('pcs',)),
                     c: @json(old('c', '')),
                     b: @json(old('b', '')),
                     m: @json(old('m', '')),
                     kg: @json(old('kg', '')),
-                    rate: @json(old('rate', '0')),
+                    rate: @json(old('rate',)),
                     is_active: {{ old('name') !== null ? (old('is_active', '0') == '1' ? 'true' : 'false') : 'true' }},
                 },
 
@@ -135,12 +135,12 @@
                     this.formData = {
                         id: product.id,
                         name: product.name || '',
-                        pcs: product.pcs ?? 0,
+                        pcs: product.pcs ?? '',
                         c: product.c || '',
                         b: product.b || '',
                         m: product.m || '',
                         kg: product.kg || '',
-                        rate: product.rate ?? '0',
+                        rate: product.rate ?? '',
                         is_active: Boolean(product.is_active),
                     };
                     this.nameError = '';
@@ -152,12 +152,12 @@
                     this.formData = {
                         id: null,
                         name: '',
-                        pcs: 0,
+                        pcs: '',
                         c: '',
                         b: '',
                         m: '',
                         kg: '',
-                        rate: '0',
+                        rate: '',
                         is_active: true,
                     };
                     this.nameError = '';

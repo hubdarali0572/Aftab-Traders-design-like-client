@@ -115,7 +115,6 @@
                                             x-model="entry.colour"
                                             class="prd-input"
                                             @keydown.enter.prevent="isEditMode ? submitForm() : addItem()">
-                                        <option value="">Select colour</option>
                                         <template x-if="isEditMode && entry.colour && !isCurrentColourAvailable">
                                             <option :value="entry.colour" x-text="entry.colour"></option>
                                         </template>
@@ -646,7 +645,7 @@
                         String(colour.name || '').trim().toLocaleLowerCase() === currentColour
                     );
                     if (!colourBelongsToProduct) {
-                        this.entry.colour = '';
+                        this.entry.colour = product.colours.length ? product.colours[0].name : '';
                     }
                     this.entry.product = product.name;
                     this.productDropdownOpen = false;
@@ -659,7 +658,7 @@
                 },
 
                 onPurchaseProductInput() {
-                    this.entry.colour = '';
+                    this.entry.colour = this.purchaseColourOptions.length ? this.purchaseColourOptions[0].name : '';
                     this.productDropdownOpen = true;
                 },
 
@@ -797,8 +796,8 @@
                     });
 
                     this.entry = {
-                        product: '',
-                        colour: '',
+                        product: product,
+                        colour: this.entry.colour,
                         ctns: '',
                         pcs: '',
                     };
