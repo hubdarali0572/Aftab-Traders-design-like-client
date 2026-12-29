@@ -126,6 +126,9 @@
 
   @stack('custom-scripts')
 
+  @include('includes.definition-form-state')
+  @include('includes.main-menu-form-state')
+
 </body>
 
 </html>

@@ -72,6 +72,7 @@
 </style>
 
 <header class="aftab-fixed-header fixed top-0 left-0 right-0 z-50"
+        data-main-tab="{{ $initialActiveTab }}"
         x-data="{
             activeTab: '{{ $initialActiveTab }}',
             activeAction: '{{ $initialActiveAction }}',
@@ -123,10 +124,10 @@
                                 <i class="fas fa-key"></i><span>Update Password</span>
                             </button>
                         @else
-                            <a href="{{ route('dashboard.index', ['open' => 'profile']) }}" style="display:flex;align-items:center;gap:9px;padding:7px 12px;color:#243247;font-size:12px;font-weight:500;text-decoration:none;">
+                            <a href="{{ route('dashboard.index', ['open' => 'profile']) }}" onclick="window.DefinitionFormState && window.DefinitionFormState.clear(); window.MainMenuFormState && window.MainMenuFormState.clear();" style="display:flex;align-items:center;gap:9px;padding:7px 12px;color:#243247;font-size:12px;font-weight:500;text-decoration:none;">
                                 <i class="fas fa-user"></i><span>Profile</span>
                             </a>
-                            <a href="{{ route('dashboard.index', ['open' => 'password']) }}" style="display:flex;align-items:center;gap:9px;padding:7px 12px;color:#243247;font-size:12px;font-weight:500;text-decoration:none;">
+                            <a href="{{ route('dashboard.index', ['open' => 'password']) }}" onclick="window.DefinitionFormState && window.DefinitionFormState.clear(); window.MainMenuFormState && window.MainMenuFormState.clear();" style="display:flex;align-items:center;gap:9px;padding:7px 12px;color:#243247;font-size:12px;font-weight:500;text-decoration:none;">
                                 <i class="fas fa-key"></i><span>Update Password</span>
                             </a>
                         @endif
@@ -152,7 +153,7 @@
             <!-- Users Tab -->
             @if ($showUsersTab)
                 <button type="button"
-                        @click="window.location.href = '{{ route('dashboard.index', ['parent' => 'users']) }}'"
+                        @click="window.DefinitionFormState && window.DefinitionFormState.clear(); window.MainMenuFormState && window.MainMenuFormState.clear(); window.location.href = '{{ route('dashboard.index', ['parent' => 'users']) }}'"
                         :class="activeTab === 'users' ? 'active' : ''"
                         class="aftab-tab-btn">
                     Users
@@ -162,7 +163,7 @@
             <!-- Definitions Tab -->
             @if ($showDefinitionsTab)
                 <button type="button"
-                        @click="window.location.href = '{{ route('dashboard.index', ['parent' => 'definitions']) }}'"
+                        @click="window.MainMenuFormState && window.MainMenuFormState.clear(); window.location.href = '{{ route('dashboard.index', ['parent' => 'definitions']) }}'"
                         :class="activeTab === 'definitions' ? 'active' : ''"
                         class="aftab-tab-btn">
                     Definitions
@@ -172,7 +173,7 @@
             <!-- Main Menu Tab -->
             @if ($showMainMenuTab)
                 <button type="button"
-                        @click="window.location.href = '{{ route('dashboard.index', ['parent' => 'main-menu']) }}'"
+                        @click="window.DefinitionFormState && window.DefinitionFormState.clear(); window.location.href = '{{ route('dashboard.index', ['parent' => 'main-menu']) }}'"
                         :class="activeTab === 'main-menu' ? 'active' : ''"
                         class="aftab-tab-btn">
                     Main Menu
