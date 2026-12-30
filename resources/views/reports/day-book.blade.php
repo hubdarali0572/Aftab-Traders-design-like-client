@@ -146,7 +146,7 @@
 <div class="db-window"
      x-data="dayBookReport({
         searchUrl: '{{ route('reports.day-book.search') }}',
-        exitUrl: '{{ route('dashboard.index', ['parent' => 'definitions']) }}',
+        exitUrl: '{{ route('dashboard.index', ['parent' => 'main-menu']) }}',
         currentUserName: '{{ strtoupper(auth()->user()->name ?? 'USER') }}',
         csrfToken: '{{ csrf_token() }}'
      })">
