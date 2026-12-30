@@ -141,7 +141,7 @@
                                 <i class="fa-solid fa-circle-plus prd-icon-add"></i>
                                 <span>Add Stock</span>
                             </button>
-                            <a href="{{ route('products.detail', $product) }}" class="prd-bevel-btn" title="Exit">
+                            <a href="{{ route('dashboard.index', ['parent' => 'definitions']) }}" class="prd-bevel-btn" title="Exit">
                                 <i class="fa-solid fa-square-xmark prd-icon-exit"></i>
                                 <span>Exit</span>
                             </a>
@@ -203,7 +203,7 @@
                     </fieldset>
 
                     <div class="prd-actions-bar">
-                        <a href="{{ route('products.detail', $product) }}" class="prd-bevel-btn" title="Exit">
+                        <a href="{{ route('dashboard.index', ['parent' => 'definitions']) }}" class="prd-bevel-btn" title="Exit">
                             <i class="fa-solid fa-square-xmark prd-icon-exit"></i>
                             <span>Exit</span>
                         </a>

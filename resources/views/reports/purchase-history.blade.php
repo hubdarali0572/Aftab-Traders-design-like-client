@@ -255,7 +255,7 @@
      x-data="purchaseHistoryReport({
         searchUrl: '{{ route('reports.purchase-history.search') }}',
         invoiceShowUrl: '{{ route('reports.purchase-history.invoice', ['purchaseProduct' => '__ID__']) }}',
-        exitUrl: '{{ route('dashboard.index') }}',
+        exitUrl: '{{ route('dashboard.index', ['parent' => 'definitions']) }}',
         currentUserName: '{{ strtoupper(auth()->user()->name ?? 'USER') }}',
         csrfToken: '{{ csrf_token() }}',
         businessTimezone: '{{ config('app.business_timezone', 'Asia/Karachi') }}'

@@ -128,7 +128,7 @@
 <div class="ipf-canvas"
      x-data="invoicePreviewReport({
         searchUrl: '{{ route('reports.invoice-preview.search') }}',
-        exitUrl: '{{ route('dashboard.index') }}',
+        exitUrl: '{{ route('dashboard.index', ['parent' => 'definitions']) }}',
         currentUserName: '{{ strtoupper(auth()->user()->name ?? 'USER') }}',
         csrfToken: '{{ csrf_token() }}'
      })">

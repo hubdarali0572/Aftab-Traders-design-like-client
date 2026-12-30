@@ -93,7 +93,7 @@
                 },
 
                 exitToDashboard() {
-                    window.location.href = '{{ route("dashboard.index") }}';
+                    window.location.href = '{{ route("dashboard.index", ["parent" => "definitions"]) }}';
                 },
 
                 detailUrl(product) {

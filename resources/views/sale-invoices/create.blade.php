@@ -255,7 +255,7 @@
         saleInvoicePdfUrlBase: '{{ url('sale-invoices') }}',
         invoiceType: '{{ $invoiceType ?? 'credit' }}',
         currentUserName: '{{ strtoupper(auth()->user()->name ?? 'USER') }}',
-        exitUrl: '{{ route('dashboard.index') }}',
+        exitUrl: '{{ route('dashboard.index', ['parent' => 'definitions']) }}',
         csrfToken: '{{ csrf_token() }}'
      })">
 

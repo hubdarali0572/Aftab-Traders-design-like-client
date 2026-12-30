@@ -157,7 +157,7 @@
                                 <i class="fa-solid fa-floppy-disk prd-icon-save"></i>
                                 <span>Save</span>
                             </button>
-                            <a href="{{ route('products.index') }}" class="prd-bevel-btn" title="Exit">
+                            <a href="{{ route('dashboard.index', ['parent' => 'definitions']) }}" class="prd-bevel-btn" title="Exit">
                                 <i class="fa-solid fa-square-xmark prd-icon-exit"></i>
                                 <span>Exit</span>
                             </a>

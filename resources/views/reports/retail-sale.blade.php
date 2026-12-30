@@ -246,7 +246,7 @@
      x-data="retailSaleReport({
         searchUrl: '{{ route('reports.retail-sale.search') }}',
         invoiceShowUrl: '{{ route('sale-invoices.show', ['saleInvoice' => '__ID__']) }}',
-        exitUrl: '{{ route('dashboard.index') }}',
+        exitUrl: '{{ route('dashboard.index', ['parent' => 'definitions']) }}',
         currentUserName: '{{ strtoupper(auth()->user()->name ?? 'USER') }}',
         csrfToken: '{{ csrf_token() }}',
         businessTimezone: '{{ config('app.business_timezone', 'Asia/Karachi') }}'

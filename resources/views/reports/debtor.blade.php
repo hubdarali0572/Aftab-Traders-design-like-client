@@ -147,7 +147,7 @@
 <div class="dr-window"
      x-data="debtorReport({
         searchUrl: '{{ route('reports.debtor.search') }}',
-        exitUrl: '{{ route('dashboard.index') }}',
+        exitUrl: '{{ route('dashboard.index', ['parent' => 'definitions']) }}',
         csrfToken: '{{ csrf_token() }}'
      })">
 

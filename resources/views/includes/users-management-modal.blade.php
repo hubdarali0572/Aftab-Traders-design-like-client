@@ -1578,7 +1578,7 @@ function usersManagement() {
         },
 
         closeToDashboard() {
-            const dashboardUrl = '{{ route("dashboard.index") }}';
+            const dashboardUrl = '{{ route("dashboard.index", ["parent" => "definitions"]) }}';
             const dashboardPath = new URL(dashboardUrl, window.location.origin).pathname;
 
             if (window.location.pathname !== dashboardPath) {

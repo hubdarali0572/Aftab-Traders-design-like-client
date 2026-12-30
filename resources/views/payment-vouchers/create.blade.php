@@ -193,7 +193,7 @@
         vouchers: @js($vouchers),
         currentUserName: '{{ strtoupper(auth()->user()->name ?? 'USER') }}',
         storeUrl: '{{ route('payment-vouchers.store') }}',
-        exitUrl: '{{ route('dashboard.index') }}',
+        exitUrl: '{{ route('dashboard.index', ['parent' => 'definitions']) }}',
         csrfToken: '{{ csrf_token() }}'
      })">
 

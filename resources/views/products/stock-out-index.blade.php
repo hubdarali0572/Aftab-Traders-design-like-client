@@ -403,7 +403,7 @@
                                         <i class="fa-solid fa-rotate prd-icon-refresh"></i>
                                         <span>Refresh</span>
                                     </a>
-                                    <a href="{{ route('products.index') }}" class="prd-bevel-btn" title="Exit">
+                                    <a href="{{ route('dashboard.index', ['parent' => 'definitions']) }}" class="prd-bevel-btn" title="Exit">
                                         <i class="fa-solid fa-square-xmark prd-icon-exit"></i>
                                         <span>Exit</span>
                                     </a>
@@ -620,7 +620,7 @@
                         </div>
                     </fieldset>
                     <div class="prd-actions-bar">
-                        <a href="{{ route('products.index') }}" class="prd-bevel-btn" title="Exit">
+                        <a href="{{ route('dashboard.index', ['parent' => 'definitions']) }}" class="prd-bevel-btn" title="Exit">
                             <i class="fa-solid fa-square-xmark prd-icon-exit"></i>
                             <span>Exit</span>
                         </a>

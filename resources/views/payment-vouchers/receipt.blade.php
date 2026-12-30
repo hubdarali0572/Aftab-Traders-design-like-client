@@ -1,4 +1,4 @@
-﻿@extends('layout.master')
+@extends('layout.master')
 
 @section('title', 'Receipt Voucher')
 
@@ -160,7 +160,7 @@
         <div class="flex justify-end gap-2 mt-4">
             <button class="rv-btn" type="button" @click="confirmSaveReceipt()" :disabled="saving || verifyingPassword" x-text="saving?'Saving...':'Save Receipt'"></button>
             <button class="rv-btn" type="button" @click="resetForm()">Refresh</button>
-            <a class="rv-btn no-underline" href="{{ route('dashboard.index') }}">Exit</a>
+            <a class="rv-btn no-underline" href="{{ route('dashboard.index', ['parent' => 'definitions']) }}">Exit</a>
         </div>
 
         {{-- <div class="mt-6 border border-slate-400 bg-white">

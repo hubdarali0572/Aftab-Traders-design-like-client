@@ -1,4 +1,4 @@
-﻿@extends('layout.master')
+@extends('layout.master')
 
 @section('title', 'Ledger Report')
 
@@ -179,7 +179,7 @@
         accounts: @js($accounts),
         searchUrl: '{{ route('reports.ledger.search') }}',
         invoicePreviewSearchUrl: '{{ route('reports.invoice-preview.search') }}',
-        exitUrl: '{{ route('dashboard.index') }}',
+        exitUrl: '{{ route('dashboard.index', ['parent' => 'definitions']) }}',
         currentUserName: '{{ strtoupper(auth()->user()->name ?? 'USER') }}',
         csrfToken: '{{ csrf_token() }}'
      })">

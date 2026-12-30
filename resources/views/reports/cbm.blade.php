@@ -149,7 +149,7 @@
 <div class="cbm-window"
      x-data="cbmReport({
         searchUrl: '{{ route('reports.cbm.search') }}',
-        exitUrl: '{{ route('dashboard.index') }}',
+        exitUrl: '{{ route('dashboard.index', ['parent' => 'definitions']) }}',
         currentUserName: '{{ strtoupper(auth()->user()->name ?? 'USER') }}',
         csrfToken: '{{ csrf_token() }}'
      })">
