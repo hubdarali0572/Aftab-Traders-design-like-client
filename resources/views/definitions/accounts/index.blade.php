@@ -5,6 +5,26 @@
 @section('content')
     @include('definitions.accounts.partials.styles')
 
+    @php
+        $accountsSuccessMessages = [
+            'Account Saved Successfully.',
+            'Account Updated Successfully.',
+            'Account Activated Successfully.',
+            'Account Deleted Successfully.',
+        ];
+    @endphp
+    @if (in_array(session('success'), $accountsSuccessMessages, true))
+        <script>
+            (function () {
+                // Clear cached Alpine/form state after an account save so the
+                // freshly loaded database list is never overwritten on restore.
+                try {
+                    sessionStorage.removeItem('definition_form_state:' + window.location.pathname);
+                } catch (e) {}
+            })();
+        </script>
+    @endif
+
     <div x-data="accountsManager()"
          x-show="headerTab === 'definitions'"
          @header-tab-changed.window="headerTab = $event.detail"
@@ -68,6 +88,7 @@
     <script>
         function accountsManager() {
             const rawAccounts = @json($accounts);
+            let submitting = false;
 
             return {
                 headerTab: @json((session('active_form') === 'users_management' || old('active_form') === 'users_management' || session('status') === 'password-updated' || $errors->hasBag('updatePassword') || session('status') === 'profile-updated' || session('active_form') === 'profile_card' || old('active_form') === 'profile_card') ? 'users' : 'definitions'),
@@ -207,6 +228,9 @@
                     this.errors = { name: '', mobile_1: '' };
                 },
                 submitForm() {
+                    if (submitting) {
+                        return;
+                    }
                     const form = document.getElementById('accounts-mgmt-form');
                     this.clearErrors();
 
@@ -228,6 +252,10 @@
                         return;
                     }
 
+                    submitting = true;
+                    if (window.DefinitionFormState) {
+                        window.DefinitionFormState.clearCurrent();
+                    }
                     form.submit();
                 },
 

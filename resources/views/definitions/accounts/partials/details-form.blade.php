@@ -114,7 +114,7 @@
                             <span class="acc-req-star">*</span>
                             <div class="acc-field-error" x-show="errors.mobile_1" x-text="errors.mobile_1" style="display:none;"></div>
                             @error('mobile_1')
-                                <div class="acc-field-error">{{  }}</div>
+                                <div class="acc-field-error">{{ $message }}</div>
                             @enderror
                         </div>
                     </div>
