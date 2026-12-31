@@ -206,23 +206,35 @@ class ReportController extends Controller
                 ->pluck('total_sales', 'account_id')
             : collect();
 
-        $vouchersByAcc = Schema::hasTable('payment_vouchers')
-            ? PaymentVoucher::selectRaw('credit_account_id, SUM(amount) as total_paid')
+        $debitVouchersByAcc = Schema::hasTable('payment_vouchers')
+            ? PaymentVoucher::selectRaw('debit_account_id, SUM(amount) as total_debit')
+                ->whereNotNull('debit_account_id')
+                ->groupBy('debit_account_id')
+                ->pluck('total_debit', 'debit_account_id')
+            : collect();
+
+        $creditVouchersByAcc = Schema::hasTable('payment_vouchers')
+            ? PaymentVoucher::selectRaw('credit_account_id, SUM(amount) as total_credit')
+                ->whereNotNull('credit_account_id')
                 ->groupBy('credit_account_id')
-                ->pluck('total_paid', 'credit_account_id')
+                ->pluck('total_credit', 'credit_account_id')
             : collect();
 
         $lastPayments = Schema::hasTable('payment_vouchers')
-            ? PaymentVoucher::orderByDesc('id')
+            ? PaymentVoucher::whereNotNull('credit_account_id')
+                ->whereNotIn('voucher_type', ['adjustment_plus', 'adjustment_minus'])
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
                 ->get(['credit_account_id', 'amount', 'created_at'])
                 ->unique('credit_account_id')
                 ->keyBy('credit_account_id')
             : collect();
 
-        $rows = $accounts->map(function ($acc) use ($invoicesByAcc, $vouchersByAcc, $lastPayments) {
+        $rows = $accounts->map(function ($acc) use ($invoicesByAcc, $debitVouchersByAcc, $creditVouchersByAcc, $lastPayments) {
             $sales = (float) ($invoicesByAcc[$acc->id] ?? 0);
-            $paid = (float) ($vouchersByAcc[$acc->id] ?? 0);
-            $balance = $sales - $paid;
+            $debitVouchers = (float) ($debitVouchersByAcc[$acc->id] ?? 0);
+            $creditVouchers = (float) ($creditVouchersByAcc[$acc->id] ?? 0);
+            $balance = round($sales + $debitVouchers - $creditVouchers, 2);
             $last = $lastPayments[$acc->id] ?? null;
 
             return [
