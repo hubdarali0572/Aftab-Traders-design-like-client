@@ -86,6 +86,14 @@
         font-weight: 500;
     }
 
+    .db-table tfoot td {
+        padding: 5px 8px;
+        border: 1px solid #475569;
+        background-color: #e2e8f0;
+        color: #0f172a;
+        font-weight: 700;
+    }
+
     .db-row-green {
         background-color: #4ade80;
     }
@@ -270,6 +278,14 @@
                         </tr>
                     </template>
                 </tbody>
+                <tfoot x-show="rows.length > 0">
+                    <tr>
+                        <td colspan="3" class="text-right uppercase">Total</td>
+                        <td class="text-right" x-text="formatMoney(totalDebit)"></td>
+                        <td class="text-right" x-text="formatMoney(totalCredit)"></td>
+                        <td></td>
+                    </tr>
+                </tfoot>
             </table>
 
             <!-- Footer Contact -->
@@ -299,6 +315,14 @@ function dayBookReport(config) {
         loading: false,
         searched: false,
         rows: [],
+
+        get totalDebit() {
+            return this.rows.reduce((sum, row) => sum + (Number(row.debit) || 0), 0);
+        },
+
+        get totalCredit() {
+            return this.rows.reduce((sum, row) => sum + (Number(row.credit) || 0), 0);
+        },
 
         formatMoney(val) {
             return Number(val || 0).toLocaleString('en-US', {

@@ -72,6 +72,33 @@ class ProductColoursRequest extends FormRequest
 
             if ($names->duplicates()->isNotEmpty()) {
                 $validator->errors()->add('colours', 'Each colour name must be unique for this product.');
+                return;
+            }
+
+            $product = $this->route('product');
+            $productId = is_object($product) ? $product->id : $product;
+
+            if (empty($productId)) {
+                return;
+            }
+
+            foreach ($colours as $index => $row) {
+                if (!is_array($row) || blank($row['colour'] ?? null)) {
+                    continue;
+                }
+
+                $name = trim((string) $row['colour']);
+                $query = \App\Models\ProductColour::query()
+                    ->where('product_id', $productId)
+                    ->whereRaw('LOWER(colour) = ?', [mb_strtolower($name)]);
+
+                if (!empty($row['id'])) {
+                    $query->where('id', '!=', $row['id']);
+                }
+
+                if ($query->exists()) {
+                    $validator->errors()->add("colours.$index.colour", "The colour \"{$name}\" already exists for this product.");
+                }
             }
         });
     }

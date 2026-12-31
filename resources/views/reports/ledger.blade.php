@@ -33,6 +33,31 @@
         outline: none;
     }
 
+    .lr-dropdown-list {
+        max-height: 224px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        z-index: 40;
+    }
+
+    .lr-dropdown-list::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    .lr-dropdown-list::-webkit-scrollbar-track {
+        background: #f1f5f9;
+    }
+
+    .lr-dropdown-list::-webkit-scrollbar-thumb {
+        background: #94a3b8;
+        border-radius: 4px;
+    }
+
+    .lr-dropdown-list::-webkit-scrollbar-thumb:hover {
+        background: #64748b;
+    }
+
     .lr-win-btn {
         background: linear-gradient(to bottom, #f8fafc, #dbe4ee);
         border: 1px solid #8fa3ba;
@@ -87,6 +112,14 @@
         vertical-align: top;
         white-space: pre-wrap;
         word-break: break-word;
+    }
+
+    .lr-table tfoot td {
+        padding: 5px 8px;
+        border: 1px solid #94a3b8;
+        background-color: #e2e8f0;
+        color: #0f172a;
+        font-weight: 700;
     }
 
     .lr-row-green {
@@ -232,26 +265,35 @@
 
                     <div class="flex items-center gap-2">
                         <label class="font-bold w-28 text-right">Select Customer:</label>
-                        <div class="flex-1 min-w-0 relative" @click.outside="accountDropdownOpen=false">
-                            <input type="text"
+                        <div class="flex-1 min-w-0 relative" @click.outside="accountDropdownOpen=false; accountHighlightIndex=-1">
+                            <input id="lr_account_input"
+                                   type="text"
                                    x-model="accountSearch"
-                                   @focus="accountDropdownOpen=true"
-                                   @input="accountDropdownOpen=true; onAccountSearchInput()"
-                                   @keydown.escape="accountDropdownOpen=false"
+                                   @focus="openAccountDropdown()"
+                                   @click="openAccountDropdown()"
+                                   @input="onAccountSearchInput()"
+                                   @keydown.arrow-down.prevent="moveAccountHighlight(1)"
+                                   @keydown.arrow-up.prevent="moveAccountHighlight(-1)"
+                                   @keydown.enter.prevent="onAccountEnterKey()"
+                                   @keydown.escape="accountDropdownOpen=false; accountHighlightIndex=-1"
                                    class="lr-select w-full"
+                                   style="padding-right: 26px;"
                                    placeholder="Search or select customer"
                                    autocomplete="off">
                             <button type="button" class="absolute inset-y-0 right-0 px-2 text-slate-500" style="border:0;background:transparent;"
-                                    @click="accountDropdownOpen=!accountDropdownOpen" aria-label="Toggle customer list">
+                                    @click="toggleAccountDropdown()" aria-label="Toggle customer list">
                                 <i class="fas fa-chevron-down text-[10px]"></i>
                             </button>
-                            <div x-show="accountDropdownOpen" x-transition class="absolute z-30 w-full bg-white border border-slate-400 max-h-56 overflow-auto shadow" style="display:none;">
+                            <div x-show="accountDropdownOpen" x-transition x-ref="accountDropdownList"
+                                 class="lr-dropdown-list absolute w-full bg-white border border-slate-400 shadow" style="display:none;left:0;top:100%;">
                                 <template x-if="filteredAccounts.length===0">
                                     <div class="px-2 py-2 text-[12px] text-slate-500">No matching customer.</div>
                                 </template>
-                                <template x-for="acc in filteredAccounts" :key="acc.id">
-                                    <div class="px-2 py-2 text-[12px] cursor-pointer hover:bg-amber-100"
-                                         :class="String(selectedAccountId) === String(acc.id) ? 'bg-amber-50 font-semibold' : ''"
+                                <template x-for="(acc, idx) in filteredAccounts" :key="acc.id">
+                                    <div :data-account-option-index="idx"
+                                         class="px-2 py-2 text-[12px] cursor-pointer hover:bg-amber-100"
+                                         :class="accountHighlightIndex === idx ? 'bg-amber-100 font-semibold' : (String(selectedAccountId) === String(acc.id) ? 'bg-amber-50 font-semibold' : '')"
+                                         @mouseenter="accountHighlightIndex = idx"
                                          @mousedown.prevent="selectAccount(acc)"
                                          x-text="(acc.name || acc.account_title) + (acc.city ? ' - ' + acc.city : '')"></div>
                                 </template>
@@ -440,6 +482,14 @@
                         </tr>
                     </template>
                 </tbody>
+                <tfoot x-show="rows.length > 0">
+                    <tr>
+                        <td colspan="3" class="text-right uppercase">Total</td>
+                        <td class="text-right" x-text="formatMoney(totalDebit, 0)"></td>
+                        <td class="text-right" x-text="formatMoney(totalCredit, 0)"></td>
+                        <td></td>
+                    </tr>
+                </tfoot>
             </table>
         </div>
     </div>
@@ -466,12 +516,21 @@ function ledgerReport(config) {
         selectedAccountId: '',
         accountSearch: '',
         accountDropdownOpen: false,
+        accountHighlightIndex: -1,
 
         loading: false,
         errorMessage: '',
         account: null,
         rows: [],
         currentBalance: 0,
+
+        get totalDebit() {
+            return this.rows.reduce((sum, row) => sum + (Number(row.debit) || 0), 0);
+        },
+
+        get totalCredit() {
+            return this.rows.reduce((sum, row) => sum + (Number(row.credit) || 0), 0);
+        },
         issueDate: '{{ business_now()->format('d-F-Y h:i A') }}',
 
         showReceiptPreview: false,
@@ -508,32 +567,94 @@ function ledgerReport(config) {
             return date + ' ' + time;
         },
 
+        formatAccountLabel(acc) {
+            if (!acc) return '';
+            const name = String(acc.name || acc.account_title || '').trim();
+            const city = String(acc.city || '').trim();
+            return city ? (name + ' - ' + city) : name;
+        },
         get filteredAccounts() {
-            const term = String(this.accountSearch || '').trim().toLowerCase();
+            const selected = this.accounts.find(a => String(a.id) === String(this.selectedAccountId));
+            const selectedLabel = this.formatAccountLabel(selected).toLowerCase();
+            const rawTerm = String(this.accountSearch || '').trim().toLowerCase();
+            const term = (selected && rawTerm === selectedLabel) ? '' : rawTerm;
             if (!term) return this.accounts;
             return this.accounts.filter(acc => {
                 const name = String(acc.name || acc.account_title || '').toLowerCase();
                 const city = String(acc.city || '').toLowerCase();
+                const label = this.formatAccountLabel(acc).toLowerCase();
                 const id = String(acc.id || '');
-                return name.includes(term) || city.includes(term) || id.includes(term);
+                return name.includes(term) || city.includes(term) || label.includes(term) || id.includes(term);
             });
+        },
+        openAccountDropdown() {
+            this.accountDropdownOpen = true;
+            const list = this.filteredAccounts;
+            const selectedIdx = list.findIndex(acc => String(acc.id) === String(this.selectedAccountId));
+            this.accountHighlightIndex = selectedIdx >= 0 ? selectedIdx : (list.length > 0 ? 0 : -1);
+            this.$nextTick(() => this.scrollHighlightedAccountIntoView());
+        },
+        toggleAccountDropdown() {
+            if (this.accountDropdownOpen) {
+                this.accountDropdownOpen = false;
+                this.accountHighlightIndex = -1;
+            } else {
+                this.openAccountDropdown();
+                this.$nextTick(() => {
+                    const input = document.getElementById('lr_account_input');
+                    if (input) input.focus();
+                });
+            }
+        },
+        moveAccountHighlight(direction) {
+            if (!this.accountDropdownOpen) {
+                this.openAccountDropdown();
+                return;
+            }
+            const total = this.filteredAccounts.length;
+            if (total === 0) {
+                this.accountHighlightIndex = -1;
+                return;
+            }
+            let next = this.accountHighlightIndex + direction;
+            if (next < 0) next = total - 1;
+            if (next >= total) next = 0;
+            this.accountHighlightIndex = next;
+            this.$nextTick(() => this.scrollHighlightedAccountIntoView());
+        },
+        scrollHighlightedAccountIntoView() {
+            const container = this.$refs.accountDropdownList;
+            if (!container || this.accountHighlightIndex < 0) return;
+            const option = container.querySelector('[data-account-option-index="' + this.accountHighlightIndex + '"]');
+            if (option && typeof option.scrollIntoView === 'function') {
+                option.scrollIntoView({ block: 'nearest' });
+            }
+        },
+        onAccountEnterKey() {
+            if (this.accountDropdownOpen && this.accountHighlightIndex >= 0) {
+                const acc = this.filteredAccounts[this.accountHighlightIndex];
+                if (acc) {
+                    this.selectAccount(acc);
+                }
+            }
         },
         selectAccount(acc) {
             this.selectedAccountId = acc ? String(acc.id) : '';
-            this.accountSearch = acc ? ((acc.name || acc.account_title || '') + (acc.city ? ' - ' + acc.city : '')) : '';
+            this.accountSearch = this.formatAccountLabel(acc);
             this.accountDropdownOpen = false;
+            this.accountHighlightIndex = -1;
         },
         onAccountSearchInput() {
+            this.accountDropdownOpen = true;
             const term = String(this.accountSearch || '').trim().toLowerCase();
             const selected = this.accounts.find(a => String(a.id) === String(this.selectedAccountId));
-            const selectedLabel = selected ? ((selected.name || selected.account_title || '') + (selected.city ? ' - ' + selected.city : '')).toLowerCase() : '';
+            const selectedLabel = this.formatAccountLabel(selected).toLowerCase();
             if (!term) {
                 this.selectedAccountId = '';
-                return;
-            }
-            if (this.selectedAccountId && term !== selectedLabel) {
+            } else if (this.selectedAccountId && term !== selectedLabel) {
                 this.selectedAccountId = '';
             }
+            this.accountHighlightIndex = this.filteredAccounts.length > 0 ? 0 : -1;
         },
         syncAccountSearchFromId() {
             const selected = this.accounts.find(a => String(a.id) === String(this.selectedAccountId));

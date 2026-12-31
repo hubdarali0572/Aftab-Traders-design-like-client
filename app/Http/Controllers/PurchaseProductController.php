@@ -110,6 +110,16 @@ class PurchaseProductController extends Controller
                         'total_qty' => $previous + $qty,
                     ];
                 }
+                if ($ctns < 1 && $pcs < 1) {
+                    $printLines[] = [
+                        'product' => $product->name,
+                        'colour' => $productColour->colour,
+                        'location' => '-',
+                        'previous_qty' => 0,
+                        'add_qty' => 0,
+                        'total_qty' => 0,
+                    ];
+                }
                 $productColour->save();
 
                 PurchaseProduct::create([

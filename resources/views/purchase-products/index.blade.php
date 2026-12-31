@@ -14,6 +14,18 @@
         ])->values();
     @endphp
 
+    @if (session()->has('purchase_print') || session('success') === 'Purchase Product Saved Successfully.' || (session('success') && preg_match('/^\d+ Purchase Products Saved Successfully\.$/', session('success'))))
+        <script>
+            (function () {
+                // Clear cached Alpine/form state after a successful purchase save so
+                // the freshly flashed print preview is never overwritten on restore.
+                try {
+                    sessionStorage.removeItem('definition_form_state:' + window.location.pathname);
+                } catch (e) {}
+            })();
+        </script>
+    @endif
+
     <div x-data="purchaseProductsManager()"
          x-show="headerTab === 'definitions'"
          @header-tab-changed.window="headerTab = $event.detail; showDetail = false"
@@ -67,44 +79,56 @@
                         </div>
 
                         <div class="prd-stockout-entry-strip pp-stockout-entry-strip">
-                            <div class="prd-stockout-entry-field product" style="position:relative;" @click.outside="productDropdownOpen = false">
+                            <div class="prd-stockout-entry-field product" style="position:relative;" @click.outside="productDropdownOpen = false; productHighlightIndex = -1">
                                 <label for="pp_entry_product">Items Name</label>
                                 <input id="pp_entry_product"
                                        type="text"
                                        x-model="entry.product"
                                        maxlength="255"
                                        class="prd-input"
-                                       placeholder="Enter Items Name"
-                                       @focus="productDropdownOpen = true"
+                                       style="padding-right:24px;"
+                                       placeholder="Search or select product"
+                                       autocomplete="off"
+                                       @focus="openProductDropdown()"
+                                       @click="openProductDropdown()"
                                        @input="onPurchaseProductInput()"
-                                       @keydown.escape="productDropdownOpen = false"
-                                       @keydown.enter.prevent="isEditMode ? submitForm() : addItem()">
+                                       @keydown.arrow-down.prevent="moveProductHighlight(1)"
+                                       @keydown.arrow-up.prevent="moveProductHighlight(-1)"
+                                       @keydown.escape="productDropdownOpen = false; productHighlightIndex = -1"
+                                       @keydown.enter.prevent="onProductEnterKey()">
                                 <button type="button"
                                         class="absolute text-slate-500"
                                         style="border:0;background:transparent;right:7px;top:27px;padding:0 4px;line-height:1;"
-                                        @click="productDropdownOpen = !productDropdownOpen; $nextTick(() => document.getElementById('pp_entry_product').focus())"
+                                        @click="toggleProductDropdown()"
                                         aria-label="Show product options">
                                     <i class="fas fa-chevron-down" style="font-size:10px;"></i>
                                 </button>
-                                <div x-show="productDropdownOpen" x-transition
+                                <div x-show="productDropdownOpen" x-transition x-ref="productDropdownList"
                                      class="absolute z-30 w-full bg-white border border-slate-400 max-h-56 overflow-auto shadow"
                                      style="display:none;left:0;top:100%;">
                                     <template x-if="filteredPurchaseProducts.length === 0 && !entry.product.trim()">
                                         <div class="px-2 py-2 text-[12px] text-slate-500">No products have been added yet.</div>
                                     </template>
-                                    <template x-for="product in filteredPurchaseProducts" :key="product.id">
-                                        <button type="button"
-                                                class="block w-full px-2 py-2 text-left text-[12px] cursor-pointer hover:bg-amber-100"
-                                                @mousedown.prevent="selectPurchaseProduct(product)"
-                                                x-text="product.name"></button>
+                                    <template x-if="filteredPurchaseProducts.length === 0 && entry.product.trim() && !canAddPurchaseProduct">
+                                        <div class="px-2 py-2 text-[12px] text-slate-500">No matching product.</div>
+                                    </template>
+                                    <template x-for="(product, idx) in filteredPurchaseProducts" :key="product.id">
+                                        <div :data-product-option-index="idx"
+                                             class="px-2 py-2 text-[12px] text-left cursor-pointer hover:bg-amber-100"
+                                             :class="productHighlightIndex === idx ? 'bg-amber-100 font-semibold' : (isProductSelected(product) ? 'bg-amber-50 font-semibold' : '')"
+                                             @mouseenter="productHighlightIndex = idx"
+                                             @mousedown.prevent="selectPurchaseProduct(product)"
+                                             x-text="product.name"></div>
                                     </template>
                                     <template x-if="canAddPurchaseProduct">
-                                        <button type="button"
-                                                class="block w-full px-2 py-2 text-left text-[12px] cursor-pointer text-blue-700 hover:bg-amber-100"
-                                                @mousedown.prevent="useNewPurchaseProduct()">
+                                        <div :data-product-option-index="filteredPurchaseProducts.length"
+                                             class="px-2 py-2 text-[12px] text-left cursor-pointer text-blue-700 hover:bg-amber-100"
+                                             :class="productHighlightIndex === filteredPurchaseProducts.length ? 'bg-amber-100 font-semibold' : ''"
+                                             @mouseenter="productHighlightIndex = filteredPurchaseProducts.length"
+                                             @mousedown.prevent="useNewPurchaseProduct()">
                                             <i class="fa-solid fa-plus"></i>
                                             <span x-text="'Add new product: ' + entry.product.trim()"></span>
-                                        </button>
+                                        </div>
                                     </template>
                                 </div>
                             </div>
@@ -379,11 +403,11 @@
                                         <td class="border-x border-slate-300 px-2 py-1 text-center font-semibold"
                                             x-text="line.location === 'Godown' ? 'Cartons' : (line.location === 'Shop' ? 'PCS' : '-')"></td>
                                         <td class="border-x border-slate-300 px-2 py-1 text-right"
-                                            x-text="formatQty(line.previous_qty) + ' ' + (line.location === 'Godown' ? 'Cartons' : (line.location === 'Shop' ? 'PCS' : ''))"></td>
+                                            x-text="line.location === 'Godown' ? formatQty(line.previous_qty) + ' Cartons' : (line.location === 'Shop' ? formatQty(line.previous_qty) + ' PCS' : '-')"></td>
                                         <td class="border-x border-slate-300 px-2 py-1 text-right font-semibold"
-                                            x-text="formatQty(line.add_qty) + ' ' + (line.location === 'Godown' ? 'Cartons' : (line.location === 'Shop' ? 'PCS' : ''))"></td>
+                                            x-text="line.location === 'Godown' ? formatQty(line.add_qty) + ' Cartons' : (line.location === 'Shop' ? formatQty(line.add_qty) + ' PCS' : '0')"></td>
                                         <td class="border-x border-slate-300 px-2 py-1 text-right font-bold"
-                                            x-text="formatQty(line.total_qty) + ' ' + (line.location === 'Godown' ? 'Cartons' : (line.location === 'Shop' ? 'PCS' : ''))"></td>
+                                            x-text="line.location === 'Godown' ? formatQty(line.total_qty) + ' Cartons' : (line.location === 'Shop' ? formatQty(line.total_qty) + ' PCS' : '-')"></td>
                                     </tr>
                                 </template>
                                 <tr x-show="!(printData?.items || []).length">
@@ -554,6 +578,7 @@
                 records: rawRecords,
                 productOptions: @json($purchaseProductOptions),
                 productDropdownOpen: false,
+                productHighlightIndex: -1,
                 searchTerm: '',
                 currentPage: 1,
                 pageSize: 10,
@@ -596,6 +621,10 @@
                             pcs: item.pcs ?? '',
                         }));
                     }
+
+                    if (this.printData && typeof this.printData === 'object') {
+                        this.showPrintPreview = true;
+                    }
                 },
 
                 get filteredRecords() {
@@ -608,10 +637,96 @@
                 },
 
                 get filteredPurchaseProducts() {
-                    const query = String(this.entry.product || '').trim().toLocaleLowerCase();
-                    return query
-                        ? this.productOptions.filter(product => String(product.name || '').toLocaleLowerCase().includes(query))
+                    const selected = this.selectedPurchaseProduct;
+                    const rawTerm = String(this.entry.product || '').trim().toLocaleLowerCase();
+                    // Keep the selected product name visible in the input. While it is
+                    // showing that name, list all available products instead of filtering by it.
+                    const term = (selected && rawTerm === String(selected.name || '').trim().toLocaleLowerCase())
+                        ? ''
+                        : rawTerm;
+
+                    return term
+                        ? this.productOptions.filter(product => String(product.name || '').toLocaleLowerCase().includes(term))
                         : this.productOptions;
+                },
+
+                get totalProductOptionCount() {
+                    return this.filteredPurchaseProducts.length + (this.canAddPurchaseProduct ? 1 : 0);
+                },
+
+                isProductSelected(product) {
+                    const name = String(this.entry.product || '').trim().toLocaleLowerCase();
+                    return name !== '' && String(product.name || '').trim().toLocaleLowerCase() === name;
+                },
+
+                openProductDropdown() {
+                    this.productDropdownOpen = true;
+                    const list = this.filteredPurchaseProducts;
+                    const selectedIdx = list.findIndex(product => this.isProductSelected(product));
+                    if (selectedIdx >= 0) {
+                        this.productHighlightIndex = selectedIdx;
+                    } else if (this.totalProductOptionCount > 0) {
+                        this.productHighlightIndex = 0;
+                    } else {
+                        this.productHighlightIndex = -1;
+                    }
+                    this.$nextTick(() => this.scrollHighlightedProductIntoView());
+                },
+
+                toggleProductDropdown() {
+                    if (this.productDropdownOpen) {
+                        this.productDropdownOpen = false;
+                        this.productHighlightIndex = -1;
+                    } else {
+                        this.openProductDropdown();
+                        this.$nextTick(() => {
+                            const input = document.getElementById('pp_entry_product');
+                            if (input) input.focus();
+                        });
+                    }
+                },
+
+                moveProductHighlight(direction) {
+                    if (!this.productDropdownOpen) {
+                        this.openProductDropdown();
+                        return;
+                    }
+                    const total = this.totalProductOptionCount;
+                    if (total === 0) {
+                        this.productHighlightIndex = -1;
+                        return;
+                    }
+                    let next = this.productHighlightIndex + direction;
+                    if (next < 0) next = total - 1;
+                    if (next >= total) next = 0;
+                    this.productHighlightIndex = next;
+                    this.$nextTick(() => this.scrollHighlightedProductIntoView());
+                },
+
+                scrollHighlightedProductIntoView() {
+                    const container = this.$refs.productDropdownList;
+                    if (!container || this.productHighlightIndex < 0) {
+                        return;
+                    }
+                    const option = container.querySelector('[data-product-option-index="' + this.productHighlightIndex + '"]');
+                    if (option && typeof option.scrollIntoView === 'function') {
+                        option.scrollIntoView({ block: 'nearest' });
+                    }
+                },
+
+                onProductEnterKey() {
+                    if (this.productDropdownOpen && this.productHighlightIndex >= 0) {
+                        const list = this.filteredPurchaseProducts;
+                        if (this.productHighlightIndex < list.length) {
+                            this.selectPurchaseProduct(list[this.productHighlightIndex]);
+                            return;
+                        }
+                        if (this.canAddPurchaseProduct && this.productHighlightIndex === list.length) {
+                            this.useNewPurchaseProduct();
+                            return;
+                        }
+                    }
+                    this.isEditMode ? this.submitForm() : this.addItem();
                 },
 
                 get selectedPurchaseProduct() {
@@ -649,17 +764,20 @@
                     }
                     this.entry.product = product.name;
                     this.productDropdownOpen = false;
+                    this.productHighlightIndex = -1;
                 },
 
                 useNewPurchaseProduct() {
                     this.entry.product = String(this.entry.product || '').trim();
                     this.entry.colour = '';
                     this.productDropdownOpen = false;
+                    this.productHighlightIndex = -1;
                 },
 
                 onPurchaseProductInput() {
                     this.entry.colour = this.purchaseColourOptions.length ? this.purchaseColourOptions[0].name : '';
                     this.productDropdownOpen = true;
+                    this.productHighlightIndex = this.totalProductOptionCount > 0 ? 0 : -1;
                 },
 
                 get totalPages() {
@@ -831,6 +949,8 @@
                     this.formAction = this.storeAction;
                     this.editIsActive = true;
                     this.items = [];
+                    this.productDropdownOpen = false;
+                    this.productHighlightIndex = -1;
                     this.entry = {
                         product: '',
                         colour: '',

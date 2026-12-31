@@ -11,6 +11,11 @@
     .rv-grid{display:grid;grid-template-columns:140px 1fr;gap:10px;align-items:center}
     .rv-label{text-align:right;font-size:12px;font-weight:700}
     .rv-input,.rv-select,.rv-textarea{border:1px solid #94a3b8;background:white;padding:6px 8px;min-height:34px;width:100%;font-size:13px;color:#0f172a}
+    .rv-dropdown-list{max-height:224px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;z-index:40}
+    .rv-dropdown-list::-webkit-scrollbar{width:8px}
+    .rv-dropdown-list::-webkit-scrollbar-track{background:#f1f5f9}
+    .rv-dropdown-list::-webkit-scrollbar-thumb{background:#94a3b8;border-radius:4px}
+    .rv-dropdown-list::-webkit-scrollbar-thumb:hover{background:#64748b}
     .rv-textarea{resize:vertical}
     .rv-balance{background:#eff6ff;border:1px solid #93c5fd;padding:9px 12px;font-weight:700;color:#1e3a8a}
     .rv-btn{border:1px solid #94a3b8;background:linear-gradient(#fff,#e2e8f0);padding:7px 14px;font-size:12px;font-weight:700;color:#1e293b}
@@ -98,33 +103,41 @@
 
         <div class="rv-grid">
             <label class="rv-label" for="rv-customer">Customer:</label>
-            <div class="relative" @click.outside="customerOpen=false">
+            <div class="relative" @click.outside="customerOpen=false; customerHighlightIndex=-1">
                 <input id="rv-customer"
                        class="rv-select"
+                       style="padding-right:26px;"
                        type="text"
                        x-model="customerSearch"
-                       @focus="customerOpen=true"
-                       @input="customerOpen=true; onCustomerSearchInput()"
-                       @keydown.escape="customerOpen=false"
+                       @focus="openCustomerDropdown()"
+                       @click="openCustomerDropdown()"
+                       @input="onCustomerSearchInput()"
+                       @keydown.arrow-down.prevent="moveCustomerHighlight(1)"
+                       @keydown.arrow-up.prevent="moveCustomerHighlight(-1)"
+                       @keydown.enter.prevent="onCustomerEnterKey()"
+                       @keydown.escape="customerOpen=false; customerHighlightIndex=-1"
                        placeholder="Search or select customer"
                        autocomplete="off">
                 <button type="button"
                         class="absolute inset-y-0 right-0 px-2 text-slate-500"
                         style="border:0;background:transparent;"
-                        @click="customerOpen=!customerOpen; $nextTick(() => document.getElementById('rv-customer').focus())"
+                        @click="toggleCustomerDropdown()"
                         aria-label="Toggle customer list">
                     <i class="fas fa-chevron-down text-[10px]"></i>
                 </button>
                 <div x-show="customerOpen"
                      x-transition
-                     class="absolute z-20 w-full bg-white border border-slate-400 max-h-56 overflow-auto shadow"
-                     style="display:none;">
+                     x-ref="customerDropdownList"
+                     class="rv-dropdown-list absolute w-full bg-white border border-slate-400 shadow"
+                     style="display:none;left:0;top:100%;">
                     <template x-if="filteredCustomers.length===0">
                         <div class="px-2 py-2 text-xs text-slate-500">No matching customer.</div>
                     </template>
-                    <template x-for="account in filteredCustomers" :key="account.id">
-                        <div class="px-2 py-2 text-[12px] cursor-pointer hover:bg-amber-100"
-                             :class="String(customerId) === String(account.id) ? 'bg-amber-50 font-semibold' : ''"
+                    <template x-for="(account, idx) in filteredCustomers" :key="account.id">
+                        <div :data-customer-option-index="idx"
+                             class="px-2 py-2 text-[12px] cursor-pointer hover:bg-amber-100"
+                             :class="customerHighlightIndex === idx ? 'bg-amber-100 font-semibold' : (String(customerId) === String(account.id) ? 'bg-amber-50 font-semibold' : '')"
+                             @mouseenter="customerHighlightIndex = idx"
                              @mousedown.prevent="selectCustomer(account)"
                              x-text="account.name || account.account_title"></div>
                     </template>
@@ -424,7 +437,7 @@ function receiptVoucherForm(config) {
     return {
         customers:config.customers||[], vouchers:config.vouchers||[],
         storeUrl:config.storeUrl, balanceUrl:config.balanceUrl, adjustmentUrl:config.adjustmentUrl, verifyPasswordUrl:config.verifyPasswordUrl, csrfToken:config.csrfToken,
-        customerId:'', customerSearch:'', customerOpen:false,
+        customerId:'', customerSearch:'', customerOpen:false, customerHighlightIndex:-1,
         amount:'', description:'', mode:'Cash',
         balance:0, balanceSide:'Dr', balanceLoading:false,
         saving:false, message:'', isError:false, showAdjustment:false, adjustmentDirection:'plus',
@@ -473,20 +486,79 @@ function receiptVoucherForm(config) {
         },
         selectedCustomerName(){const c=this.customers.find(a=>String(a.id)===String(this.customerId));return this.accountName(c);},
         get filteredCustomers(){
-            const term = String(this.customerSearch || '').trim().toLowerCase();
+            const selected = this.customers.find(a => String(a.id) === String(this.customerId));
+            const selectedName = selected ? this.accountName(selected).toLowerCase() : '';
+            const rawTerm = String(this.customerSearch || '').trim().toLowerCase();
+            // While the input shows the selected customer, list all customers so users can scroll and pick another.
+            const term = (selected && rawTerm === selectedName) ? '' : rawTerm;
             if (!term) return this.customers;
             return this.customers.filter(account => {
                 const name = String(account.name || account.account_title || '').toLowerCase();
                 return name.includes(term);
             });
         },
+        openCustomerDropdown(){
+            this.customerOpen = true;
+            const list = this.filteredCustomers;
+            const selectedIdx = list.findIndex(account => String(account.id) === String(this.customerId));
+            this.customerHighlightIndex = selectedIdx >= 0 ? selectedIdx : (list.length > 0 ? 0 : -1);
+            this.$nextTick(() => this.scrollHighlightedCustomerIntoView());
+        },
+        toggleCustomerDropdown(){
+            if (this.customerOpen) {
+                this.customerOpen = false;
+                this.customerHighlightIndex = -1;
+            } else {
+                this.openCustomerDropdown();
+                this.$nextTick(() => {
+                    const input = document.getElementById('rv-customer');
+                    if (input) input.focus();
+                });
+            }
+        },
+        moveCustomerHighlight(direction){
+            if (!this.customerOpen) {
+                this.openCustomerDropdown();
+                return;
+            }
+            const total = this.filteredCustomers.length;
+            if (total === 0) {
+                this.customerHighlightIndex = -1;
+                return;
+            }
+            let next = this.customerHighlightIndex + direction;
+            if (next < 0) next = total - 1;
+            if (next >= total) next = 0;
+            this.customerHighlightIndex = next;
+            this.$nextTick(() => this.scrollHighlightedCustomerIntoView());
+        },
+        scrollHighlightedCustomerIntoView(){
+            const container = this.$refs.customerDropdownList;
+            if (!container || this.customerHighlightIndex < 0) {
+                return;
+            }
+            const option = container.querySelector('[data-customer-option-index="' + this.customerHighlightIndex + '"]');
+            if (option && typeof option.scrollIntoView === 'function') {
+                option.scrollIntoView({ block: 'nearest' });
+            }
+        },
+        onCustomerEnterKey(){
+            if (this.customerOpen && this.customerHighlightIndex >= 0) {
+                const account = this.filteredCustomers[this.customerHighlightIndex];
+                if (account) {
+                    this.selectCustomer(account);
+                }
+            }
+        },
         selectCustomer(account){
             this.customerId = account ? String(account.id) : '';
             this.customerSearch = this.accountName(account);
             this.customerOpen = false;
+            this.customerHighlightIndex = -1;
             this.loadBalance();
         },
         onCustomerSearchInput(){
+            this.customerOpen = true;
             const term = String(this.customerSearch || '').trim().toLowerCase();
             const selected = this.customers.find(a => String(a.id) === String(this.customerId));
             const selectedName = this.accountName(selected).toLowerCase();
@@ -494,11 +566,10 @@ function receiptVoucherForm(config) {
             // If user edits/clears the input, clear selection (so they must pick a real customer)
             if (!term) {
                 if (this.customerId) { this.customerId=''; this.balance=0; this.balanceSide='Dr'; }
-                return;
-            }
-            if (this.customerId && term !== selectedName) {
+            } else if (this.customerId && term !== selectedName) {
                 this.customerId=''; this.balance=0; this.balanceSide='Dr';
             }
+            this.customerHighlightIndex = this.filteredCustomers.length > 0 ? 0 : -1;
         },
         formatMoney(value){return Number(value||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});},
         formatDate(value){return value?new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Karachi',day:'2-digit',month:'long',year:'numeric'}).format(new Date(value)):'-';},
@@ -609,7 +680,7 @@ function receiptVoucherForm(config) {
             try{const data=await this.post(this.adjustmentUrl,{customer_account_id:this.customerId,direction:this.adjustmentDirection,amount:this.adjustmentAmount,description:this.adjustmentDescription});this.balance=Number(data.balance||0);this.balanceSide=data.balance_side;this.syncCustomerRemaining(this.customerId, data.balance, data.balance_side);this.notify(data.message);this.showAdjustment=false;}
             catch(error){this.notify(error.message,true);}finally{this.saving=false;}
         },
-        resetForm(){this.customerId='';this.customerSearch='';this.customerOpen=false;this.amount='';this.description='';this.mode='Cash';this.balance=0;this.balanceSide='Dr';this.message='';}
+        resetForm(){this.customerId='';this.customerSearch='';this.customerOpen=false;this.customerHighlightIndex=-1;this.amount='';this.description='';this.mode='Cash';this.balance=0;this.balanceSide='Dr';this.message='';}
     };
 }
 </script>

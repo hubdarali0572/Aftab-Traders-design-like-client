@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ProductColoursRequest;
 use App\Models\Product;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -30,28 +31,39 @@ class ProductDetailController extends Controller
         $rows = collect($request->validated('colours') ?? [])
             ->filter(fn ($row) => is_array($row) && filled($row['colour'] ?? null));
 
-        DB::transaction(function () use ($product, $rows) {
-            foreach ($rows as $row) {
-                $payload = [
-                    'colour' => trim((string) $row['colour']),
-                    'rate' => $row['rate'] ?? 0,
-                    'is_active' => !empty($row['is_active']),
-                ];
+        try {
+            DB::transaction(function () use ($product, $rows) {
+                foreach ($rows as $row) {
+                    $payload = [
+                        'colour' => trim((string) $row['colour']),
+                        'rate' => $row['rate'] ?? 0,
+                        'is_active' => !empty($row['is_active']),
+                    ];
 
-                if (!empty($row['id'])) {
-                    $colour = $product->colours()->whereKey($row['id'])->first();
+                    if (!empty($row['id'])) {
+                        $colour = $product->colours()->whereKey($row['id'])->first();
 
-                    if (!$colour) {
-                        abort(404);
+                        if (!$colour) {
+                            abort(404);
+                        }
+
+                        $colour->update($payload);
+                        continue;
                     }
 
-                    $colour->update($payload);
-                    continue;
+                    $product->colours()->create($payload);
                 }
-
-                $product->colours()->create($payload);
+            });
+        } catch (QueryException $exception) {
+            if ($exception->getCode() === '23000') {
+                return redirect()
+                    ->route('products.detail', $product)
+                    ->withInput()
+                    ->with('error', 'A colour with the same name already exists for this product. Please use a different colour name.');
             }
-        });
+
+            throw $exception;
+        }
 
         return redirect()
             ->route('products.detail', $product)

@@ -110,18 +110,20 @@
                                                            :name="'colours[' + idx + '][rate]'"
                                                            x-model="row.rate"
                                                            class="prd-colour-input prd-colour-rate"
+                                                           placeholder=""
                                                            aria-label="Colour rate">
                                                 </template>
                                                 <template x-if="!row.is_active">
                                                     <span>
                                                         <input type="text"
-                                                               value="0.00"
+                                                               value=""
                                                                readonly
                                                                class="prd-colour-input prd-colour-rate"
+                                                               placeholder=""
                                                                aria-label="Colour rate">
                                                         <input type="hidden"
                                                                :name="'colours[' + idx + '][rate]'"
-                                                               :value="row.rate ?? '0.00'">
+                                                               :value="row.rate ?? ''">
                                                     </span>
                                                 </template>
                                             </td>
@@ -189,13 +191,24 @@
             let newRowCounter = 1;
             const usedColourIds = new Set();
 
+            // Display saved rates without trailing .00 (e.g. 2.00 -> 2),
+            // while keeping zero/empty rates blank for manual entry.
+            const formatRate = value => {
+                if (value === null || value === undefined || value === '') {
+                    return '';
+                }
+
+                const number = Number(value);
+                return Number.isFinite(number) && number !== 0 ? String(number) : '';
+            };
+
             const savedColourRow = colour => ({
                 key: 'colour-' + colour.id,
                 id: colour.id,
                 colour: colour.colour || '',
                 qty_godown: Number(colour.qty_godown || 0),
                 qty_shop: Number(colour.qty_shop || 0),
-                rate: colour.rate ?? '0.00',
+                rate: formatRate(colour.rate),
                 is_active: Boolean(colour.is_active),
                 error: '',
             });
@@ -217,7 +230,7 @@
                     colour: name,
                     qty_godown: 0,
                     qty_shop: 0,
-                    rate: '0.00',
+                    rate: '',
                     is_active: false,
                     error: '',
                 };
@@ -249,7 +262,7 @@
                         colour: '',
                         qty_godown: 0,
                         qty_shop: 0,
-                        rate: '0.00',
+                        rate: '',
                         is_active: false,
                         error: '',
                     });

@@ -84,6 +84,14 @@
         font-weight: 600;
     }
 
+    .dr-table tfoot td {
+        padding: 5px 8px;
+        border: 1px solid #475569;
+        background-color: #e2e8f0;
+        color: #0f172a;
+        font-weight: 700;
+    }
+
     .dr-row-green {
         background-color: #4ade80;
     }
@@ -244,6 +252,13 @@
                         </tr>
                     </template>
                 </tbody>
+                <tfoot x-show="rows.length > 0">
+                    <tr>
+                        <td colspan="3" class="text-right uppercase">Total</td>
+                        <td class="text-right" x-text="formatMoney(totalBalance)"></td>
+                        <td colspan="2"></td>
+                    </tr>
+                </tfoot>
             </table>
         </div>
     </div>
@@ -267,6 +282,10 @@ function debtorReport(config) {
         loading: false,
         searched: false,
         rows: [],
+
+        get totalBalance() {
+            return this.rows.reduce((sum, row) => sum + (Number(row.balance) || 0), 0);
+        },
 
         rowClass(row, idx) {
             if (Number(row.balance) <= 0 && row.last_payment !== null) {

@@ -44,13 +44,32 @@
         position: absolute;
         top: 100%;
         right: 0;
-        left: 72px;
-        z-index: 20;
-        max-height: 240px;
+        left: 0;
+        z-index: 60;
+        max-height: 224px;
         overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
         border: 1px solid #94a3b8;
         background: #ffffff;
         box-shadow: 0 8px 18px rgba(15, 23, 42, 0.18);
+    }
+
+    .prd-history-suggestions::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    .prd-history-suggestions::-webkit-scrollbar-track {
+        background: #f1f5f9;
+    }
+
+    .prd-history-suggestions::-webkit-scrollbar-thumb {
+        background: #94a3b8;
+        border-radius: 4px;
+    }
+
+    .prd-history-suggestions::-webkit-scrollbar-thumb:hover {
+        background: #64748b;
     }
 
     .prd-history-suggestion {
@@ -262,7 +281,7 @@
          x-show="headerTab === 'main-menu'"
          class="products-window-wrapper">
 
-        <div class="aftab-products-dialog">
+        <div class="aftab-products-dialog" style="overflow: visible;">
             <div class="prd-titlebar">
                 <div class="prd-title-left">
                     <span class="prd-title-icon"><i class="fa-solid fa-circle-dot"></i></span>
@@ -290,6 +309,7 @@
                             <div class="prd-history-filter-field prd-history-filter-product"
                                  x-data="{
                                      open: false,
+                                     highlightIndex: -1,
                                      query: @js($selectedProductName),
                                      selected: @js($product?->id),
                                      options: @js($productOptions),
@@ -304,10 +324,63 @@
                                          }
                                          return this.options.filter(item => String(item.name || '').toLowerCase().includes(term));
                                      },
+                                     openDropdown() {
+                                         this.open = true;
+                                         const list = this.filteredOptions();
+                                         const selectedIdx = list.findIndex(o => String(o.id) === String(this.selected));
+                                         this.highlightIndex = selectedIdx >= 0 ? selectedIdx : (list.length > 0 ? 0 : -1);
+                                         this.$nextTick(() => this.scrollHighlightedIntoView());
+                                     },
+                                     toggleDropdown() {
+                                         if (this.open) {
+                                             this.open = false;
+                                             this.highlightIndex = -1;
+                                         } else {
+                                             this.openDropdown();
+                                             this.$nextTick(() => {
+                                                 const input = document.getElementById('product_search');
+                                                 if (input) input.focus();
+                                             });
+                                         }
+                                     },
+                                     moveHighlight(direction) {
+                                         if (!this.open) {
+                                             this.openDropdown();
+                                             return;
+                                         }
+                                         const total = this.filteredOptions().length;
+                                         if (total === 0) {
+                                             this.highlightIndex = -1;
+                                             return;
+                                         }
+                                         let next = this.highlightIndex + direction;
+                                         if (next < 0) next = total - 1;
+                                         if (next >= total) next = 0;
+                                         this.highlightIndex = next;
+                                         this.$nextTick(() => this.scrollHighlightedIntoView());
+                                     },
+                                     scrollHighlightedIntoView() {
+                                         const container = this.$refs.historyProductList;
+                                         if (!container || this.highlightIndex < 0) return;
+                                         const option = container.querySelector('[data-product-option-index=\'' + this.highlightIndex + '\']');
+                                         if (option && typeof option.scrollIntoView === 'function') {
+                                             option.scrollIntoView({ block: 'nearest' });
+                                         }
+                                     },
+                                     onEnterKey() {
+                                         if (this.open && this.highlightIndex >= 0) {
+                                             const opt = this.filteredOptions()[this.highlightIndex];
+                                             if (opt) {
+                                                 this.selectOption(opt);
+                                                 return;
+                                             }
+                                         }
+                                     },
                                      selectOption(option) {
                                          this.selected = option.id;
                                          this.query = option.name;
                                          this.open = false;
+                                         this.highlightIndex = -1;
                                      },
                                      onInput() {
                                          this.open = true;
@@ -318,34 +391,40 @@
                                          if (!this.selected || term !== selectedName) {
                                              this.selected = null;
                                          }
+                                         this.highlightIndex = this.filteredOptions().length > 0 ? 0 : -1;
                                      }
                                  }"
-                                 @click.outside="open = false">
+                                 @click.outside="open = false; highlightIndex = -1">
                                 <label for="product_search">Product Name :</label>
                                 <div class="relative" style="width:100%; display:block;">
                                     <input id="product_search"
                                            type="text"
                                            x-model="query"
-                                           @focus="open = true"
-                                           @click="open = true"
+                                           @focus="openDropdown()"
+                                           @click="openDropdown()"
                                            @input="onInput()"
+                                           @keydown.arrow-down.prevent="moveHighlight(1)"
+                                           @keydown.arrow-up.prevent="moveHighlight(-1)"
+                                           @keydown.enter.prevent="onEnterKey()"
+                                           @keydown.escape="open = false; highlightIndex = -1"
                                            placeholder="Search product name..."
                                            autocomplete="off"
                                            class="prd-input"
                                            style="width:100%; padding-right:28px;">
-                                    <button type="button" @click="open = !open" class="absolute inset-y-0 right-0 px-2 text-slate-500" tabindex="-1" aria-label="Toggle products">
+                                    <button type="button" @click="toggleDropdown()" class="absolute inset-y-0 right-0 px-2 text-slate-500" tabindex="-1" aria-label="Toggle products">
                                         <i class="fas fa-chevron-down text-[10px]"></i>
                                     </button>
-                                    <div x-show="open" x-cloak class="prd-history-suggestions" style="z-index:60;">
+                                    <div x-show="open" x-cloak x-ref="historyProductList" class="prd-history-suggestions" style="z-index:60;">
                                         <template x-if="filteredOptions().length === 0">
                                             <div class="px-2 py-2 text-[12px] text-slate-500">No matching product.</div>
                                         </template>
-                                        <template x-for="option in filteredOptions()" :key="option.id">
-                                            <button type="button"
-                                                    @mousedown.prevent="selectOption(option)"
-                                                    class="prd-history-suggestion"
-                                                    :class="String(selected) === String(option.id) ? 'bg-amber-100' : ''"
-                                                    x-text="option.name"></button>
+                                        <template x-for="(option, idx) in filteredOptions()" :key="option.id">
+                                            <div :data-product-option-index="idx"
+                                                 @mouseenter="highlightIndex = idx"
+                                                 @mousedown.prevent="selectOption(option)"
+                                                 class="prd-history-suggestion"
+                                                 :class="highlightIndex === idx ? 'bg-amber-100 font-semibold' : (String(selected) === String(option.id) ? 'bg-amber-50 font-semibold' : '')"
+                                                 x-text="option.name"></div>
                                         </template>
                                     </div>
                                 </div>

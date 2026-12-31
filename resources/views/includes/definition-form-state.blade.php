@@ -5,12 +5,15 @@
     const isDefinitionPage = header && header.dataset.mainTab === 'definitions';
     let saveTimer = null;
     let restored = false;
+    let saveSuspended = false;
 
     function storageKey() {
         return PREFIX + window.location.pathname;
     }
 
     function clearAll() {
+        saveSuspended = true;
+        clearTimeout(saveTimer);
         try {
             Object.keys(sessionStorage)
                 .filter(key => key.indexOf(PREFIX) === 0)
@@ -19,6 +22,8 @@
     }
 
     function clearCurrent() {
+        saveSuspended = true;
+        clearTimeout(saveTimer);
         try {
             sessionStorage.removeItem(storageKey());
         } catch (e) {}
@@ -36,6 +41,28 @@
 
     function rootSignature(el) {
         return String(el.getAttribute('x-data') || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+    }
+
+    function shouldSkipStateKey(key) {
+        // Never persist/restore server-sourced collections or transient view state.
+        // These must always come fresh from the database on page load.
+        return key === 'headerTab'
+            || key === 'searchTerm'
+            || key === 'currentPage'
+            || key === 'rows'
+            || key === 'showPrintPreview'
+            || key === 'printData'
+            || key === 'productHighlightIndex'
+            || key === 'records'
+            || key === 'productOptions'
+            || /List$/.test(key)
+            || /^raw[A-Z]/.test(key);
+    }
+
+    function shouldSkipFieldKey(key) {
+        // Colour rates come from saved database values; restoring cached strings
+        // would overwrite the formatted rate (e.g. "2" back to "2.00").
+        return /^colours\[\d+\]\[rate\]$/.test(String(key || ''));
     }
 
     function sanitize(value, seen) {
@@ -58,7 +85,7 @@
         }
         const out = {};
         Object.keys(value).forEach(key => {
-            if (key === 'headerTab') {
+            if (shouldSkipStateKey(key)) {
                 return;
             }
             let descriptor = null;
@@ -101,7 +128,7 @@
                 return;
             }
             const key = el.name || el.id;
-            if (!key || key === '_token' || key === '_method') {
+            if (!key || key === '_token' || key === '_method' || shouldSkipFieldKey(key)) {
                 return;
             }
             if (el.tagName === 'SELECT' && el.multiple) {
@@ -116,7 +143,7 @@
     }
 
     function save() {
-        if (!isDefinitionPage) {
+        if (!isDefinitionPage || saveSuspended) {
             return;
         }
         try {
@@ -128,6 +155,9 @@
     }
 
     function scheduleSave() {
+        if (saveSuspended) {
+            return;
+        }
         clearTimeout(saveTimer);
         saveTimer = setTimeout(save, 100);
     }
@@ -142,9 +172,24 @@
         try {
             saved = JSON.parse(sessionStorage.getItem(storageKey()) || 'null');
         } catch (e) {
+            clearCurrent();
             return;
         }
         if (!saved) {
+            return;
+        }
+
+        // Self-heal legacy cache entries that stored server-sourced lists.
+        // Those stale lists caused index pages to hide newly saved DB records.
+        const alpineState = saved.alpine || {};
+        const hasLegacyListState = Object.keys(alpineState).some(signature => {
+            const data = alpineState[signature];
+            return data && typeof data === 'object' && Object.keys(data).some(shouldSkipStateKey);
+        }) || Object.keys(saved.fields || {}).some(shouldSkipFieldKey);
+        if (hasLegacyListState) {
+            try {
+                sessionStorage.removeItem(storageKey());
+            } catch (e) {}
             return;
         }
 
@@ -155,7 +200,7 @@
                 return;
             }
             const key = el.name || el.id;
-            if (!Object.prototype.hasOwnProperty.call(fields, key)) {
+            if (shouldSkipFieldKey(key) || !Object.prototype.hasOwnProperty.call(fields, key)) {
                 return;
             }
             const value = fields[key];
@@ -171,7 +216,6 @@
             }
         });
 
-        const alpineState = saved.alpine || {};
         contentRoots().forEach((el, index) => {
             const signature = rootSignature(el);
             const data = alpineState[index + '|' + signature] || alpineState[signature];
@@ -183,7 +227,7 @@
                 return;
             }
             Object.keys(data).forEach(key => {
-                if (key === 'headerTab' || typeof reactive[key] === 'function') {
+                if (shouldSkipStateKey(key) || typeof reactive[key] === 'function') {
                     return;
                 }
                 try {

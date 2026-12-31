@@ -73,6 +73,31 @@
         border-color: #2563eb;
     }
 
+    .csi-dropdown-list {
+        max-height: 224px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        z-index: 40;
+    }
+
+    .csi-dropdown-list::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    .csi-dropdown-list::-webkit-scrollbar-track {
+        background: #f1f5f9;
+    }
+
+    .csi-dropdown-list::-webkit-scrollbar-thumb {
+        background: #94a3b8;
+        border-radius: 4px;
+    }
+
+    .csi-dropdown-list::-webkit-scrollbar-thumb:hover {
+        background: #64748b;
+    }
+
     .csi-grid-wrap {
         background-color: #9aa5b1;
         border: 1px solid #7b8a9b;
@@ -174,6 +199,10 @@
         border-top: 1px solid #0f172a;
     }
 
+    .invoice-copy-sheet.copy-shop {
+        display: none;
+    }
+
     @media print {
         @page {
             size: A4 portrait;
@@ -236,7 +265,7 @@
         }
         .invoice-copy-sheet { margin: 0 !important; }
         .invoice-copy-sheet.copy-customer { page-break-after: always; break-after: page; }
-        .invoice-copy-sheet.copy-shop { page-break-after: auto; break-after: auto; }
+        .invoice-copy-sheet.copy-shop { display: block !important; page-break-after: auto; break-after: auto; }
         .invoice-copy-inner { min-height: 120mm; border: 1px solid #64748b !important; }
     }
 </style>
@@ -278,50 +307,64 @@
             <div class="flex items-center gap-2 flex-1 min-w-[320px] max-w-[680px]">
                 <label class="text-[13px] font-bold text-[#1d4ed8] whitespace-nowrap">Select Customer:</label>
                 <template x-if="invoiceType === 'retail'">
-                    <div class="flex-1 min-w-0 relative" @click.outside="retailCustomerDropdownOpen=false">
-                        <input type="text" x-model="retailCustomerName"
-                               @focus="retailCustomerDropdownOpen=true"
+                    <div class="flex-1 min-w-0 relative" @click.outside="retailCustomerDropdownOpen=false; retailCustomerHighlightIndex=-1">
+                        <input id="csi_retail_customer_input" type="text" x-model="retailCustomerName"
+                               @focus="openRetailCustomerDropdown()"
+                               @click="openRetailCustomerDropdown()"
                                @input="onRetailCustomerSearchInput()"
                                @change="loadCustomerInvoices()"
-                               @keydown.escape="retailCustomerDropdownOpen=false"
-                               class="csi-customer-select w-full" placeholder="Search or enter walking customer name" autocomplete="off">
-                        <button type="button" class="absolute inset-y-0 right-0 px-2 text-slate-500" style="border:0;background:transparent;"
-                                @click="retailCustomerDropdownOpen=!retailCustomerDropdownOpen" aria-label="Toggle customer list">
+                               @keydown.arrow-down.prevent="moveRetailCustomerHighlight(1)"
+                               @keydown.arrow-up.prevent="moveRetailCustomerHighlight(-1)"
+                               @keydown.enter.prevent="onRetailCustomerEnterKey()"
+                               @keydown.escape="retailCustomerDropdownOpen=false; retailCustomerHighlightIndex=-1"
+                               class="csi-customer-select w-full" style="padding-right: 26px;" placeholder="Search or enter walking customer name" autocomplete="off">
+                        <button type="button" class="absolute inset-y-0 right-0 px-2 text-white/90" style="border:0;background:transparent;"
+                                @click="toggleRetailCustomerDropdown()" aria-label="Toggle customer list">
                             <i class="fas fa-chevron-down text-[10px]"></i>
                         </button>
-                        <div x-show="retailCustomerDropdownOpen" x-transition class="absolute z-30 w-full bg-white border border-slate-400 max-h-56 overflow-auto shadow" style="display:none;">
+                        <div x-show="retailCustomerDropdownOpen" x-transition x-ref="retailCustomerDropdownList"
+                             class="csi-dropdown-list absolute w-full bg-white border border-slate-400 shadow" style="display:none;left:0;top:100%;">
                             <template x-if="filteredRetailCustomers.length===0">
                                 <div class="px-2 py-2 text-[12px] text-slate-500">No matching customer.</div>
                             </template>
-                            <template x-for="customer in filteredRetailCustomers" :key="customer.id">
-                                <div class="px-2 py-2 text-[12px] cursor-pointer hover:bg-amber-100"
-                                     :class="String(selectedRetailCustomerId) === String(customer.id) ? 'bg-amber-50 font-semibold' : ''"
+                            <template x-for="(customer, idx) in filteredRetailCustomers" :key="customer.id">
+                                <div :data-retail-customer-option-index="idx"
+                                     class="px-2 py-2 text-[12px] cursor-pointer hover:bg-amber-100"
+                                     :class="retailCustomerHighlightIndex === idx ? 'bg-amber-100 font-semibold' : (String(selectedRetailCustomerId) === String(customer.id) ? 'bg-amber-50 font-semibold' : '')"
+                                     @mouseenter="retailCustomerHighlightIndex = idx"
                                      @mousedown.prevent="selectRetailCustomer(customer)"
-                                     x-text="customer.name"></div>
+                                     x-text="formatRetailCustomerLabel(customer)"></div>
                             </template>
                         </div>
                     </div>
                 </template>
                 <template x-if="invoiceType !== 'retail'">
-                    <div class="flex-1 min-w-0 relative" @click.outside="accountDropdownOpen=false">
-                        <input type="text" x-model="accountSearch"
-                               @focus="accountDropdownOpen=true"
-                               @input="accountDropdownOpen=true; onAccountSearchInput()"
-                               @keydown.escape="accountDropdownOpen=false"
-                               class="csi-customer-select w-full" placeholder="Search or select customer" autocomplete="off">
-                        <button type="button" class="absolute inset-y-0 right-0 px-2 text-slate-500" style="border:0;background:transparent;"
-                                @click="accountDropdownOpen=!accountDropdownOpen" aria-label="Toggle customer list">
+                    <div class="flex-1 min-w-0 relative" @click.outside="accountDropdownOpen=false; accountHighlightIndex=-1">
+                        <input id="csi_account_input" type="text" x-model="accountSearch"
+                               @focus="openAccountDropdown()"
+                               @click="openAccountDropdown()"
+                               @input="onAccountSearchInput()"
+                               @keydown.arrow-down.prevent="moveAccountHighlight(1)"
+                               @keydown.arrow-up.prevent="moveAccountHighlight(-1)"
+                               @keydown.enter.prevent="onAccountEnterKey()"
+                               @keydown.escape="accountDropdownOpen=false; accountHighlightIndex=-1"
+                               class="csi-customer-select w-full" style="padding-right: 26px;" placeholder="Search or select customer" autocomplete="off">
+                        <button type="button" class="absolute inset-y-0 right-0 px-2 text-white/90" style="border:0;background:transparent;"
+                                @click="toggleAccountDropdown()" aria-label="Toggle customer list">
                             <i class="fas fa-chevron-down text-[10px]"></i>
                         </button>
-                        <div x-show="accountDropdownOpen" x-transition class="absolute z-30 w-full bg-white border border-slate-400 max-h-56 overflow-auto shadow" style="display:none;">
+                        <div x-show="accountDropdownOpen" x-transition x-ref="accountDropdownList"
+                             class="csi-dropdown-list absolute w-full bg-white border border-slate-400 shadow" style="display:none;left:0;top:100%;">
                             <template x-if="filteredAccounts.length===0">
                                 <div class="px-2 py-2 text-[12px] text-slate-500">No matching customer.</div>
                             </template>
-                            <template x-for="acc in filteredAccounts" :key="acc.id">
-                                <div class="px-2 py-2 text-[12px] cursor-pointer hover:bg-amber-100"
-                                     :class="String(selectedAccountId) === String(acc.id) ? 'bg-amber-50 font-semibold' : ''"
+                            <template x-for="(acc, idx) in filteredAccounts" :key="acc.id">
+                                <div :data-account-option-index="idx"
+                                     class="px-2 py-2 text-[12px] cursor-pointer hover:bg-amber-100"
+                                     :class="accountHighlightIndex === idx ? 'bg-amber-100 font-semibold' : (String(selectedAccountId) === String(acc.id) ? 'bg-amber-50 font-semibold' : '')"
+                                     @mouseenter="accountHighlightIndex = idx"
                                      @mousedown.prevent="selectAccount(acc)"
-                                     x-text="(acc.name || acc.account_title) + (acc.city ? ' - ' + acc.city : '')"></div>
+                                     x-text="formatAccountLabel(acc)"></div>
                             </template>
                         </div>
                     </div>
@@ -363,27 +406,35 @@
                         <span class="text-slate-600" x-text="invoiceType === 'retail' || entry.type === 'PCS' ? 'Qty (Shop, PCS): ' + selectedShopPcs : 'Qty (Godown): ' + selectedGodownCtns">Qty (Godown): 0</span>
                         <span x-show="invoiceType !== 'retail' && entry.type === 'CARTON'" class="text-slate-600">Shop PCS: <span x-text="selectedShopPcs">0</span></span>
                     </div>
-                    <div class="relative" @click.outside="entry.productDropdownOpen=false">
-                        <input type="text"
+                    <div class="relative" @click.outside="entry.productDropdownOpen=false; productHighlightIndex=-1">
+                        <input id="csi_product_input"
+                               type="text"
                                x-model="entry.productSearch"
-                               @focus="entry.productDropdownOpen=true"
-                               @click="entry.productDropdownOpen=true"
+                               @focus="openProductDropdown()"
+                               @click="openProductDropdown()"
                                @input="onProductSearchInput()"
-                               @keydown.escape="entry.productDropdownOpen=false"
+                               @keydown.arrow-down.prevent="moveProductHighlight(1)"
+                               @keydown.arrow-up.prevent="moveProductHighlight(-1)"
+                               @keydown.enter.prevent="onProductEnterKey()"
+                               @keydown.escape="entry.productDropdownOpen=false; productHighlightIndex=-1"
                                class="csi-select w-full"
+                               style="padding-right: 26px;"
                                placeholder="Search or select product"
                                autocomplete="off">
                         <button type="button" class="absolute inset-y-0 right-0 px-2 text-slate-500" style="border:0;background:transparent;"
-                                @click="entry.productDropdownOpen=!entry.productDropdownOpen" aria-label="Toggle product list">
+                                @click="toggleProductDropdown()" aria-label="Toggle product list">
                             <i class="fas fa-chevron-down text-[10px]"></i>
                         </button>
-                        <div x-show="entry.productDropdownOpen" x-transition class="absolute z-30 w-full bg-white border border-slate-400 max-h-56 overflow-auto shadow" style="display:none;">
+                        <div x-show="entry.productDropdownOpen" x-transition x-ref="productDropdownList"
+                             class="csi-dropdown-list absolute w-full bg-white border border-slate-400 shadow" style="display:none;left:0;top:100%;">
                             <template x-if="filteredProducts.length===0">
                                 <div class="px-2 py-2 text-[12px] text-slate-500">No matching product.</div>
                             </template>
-                            <template x-for="prod in filteredProducts" :key="prod.id">
-                                <div class="px-2 py-2 text-[12px] cursor-pointer hover:bg-amber-100"
-                                     :class="String(entry.productId) === String(prod.id) ? 'bg-amber-50 font-semibold' : ''"
+                            <template x-for="(prod, idx) in filteredProducts" :key="prod.id">
+                                <div :data-product-option-index="idx"
+                                     class="px-2 py-2 text-[12px] cursor-pointer hover:bg-amber-100"
+                                     :class="productHighlightIndex === idx ? 'bg-amber-100 font-semibold' : (String(entry.productId) === String(prod.id) ? 'bg-amber-50 font-semibold' : '')"
+                                     @mouseenter="productHighlightIndex = idx"
                                      @mousedown.prevent="selectProduct(prod)"
                                      x-text="prod.name + (prod.pcs ? ' -[' + prod.pcs + ']' : '')"></div>
                             </template>
@@ -457,7 +508,7 @@
             </div>
 
             <!-- Right: Summary & Actions -->
-            <div class="w-full lg:w-[270px] flex flex-col justify-between py-1">
+            <div class="w-full lg:w-[270px] flex flex-col justify-start py-1">
                 <div class="space-y-2">
                     <div class="flex items-center justify-end gap-2">
                         <label class="text-[12px] font-bold text-slate-900">Total Amount:</label>
@@ -490,7 +541,7 @@
                     </div>
                 </div>
 
-                <div class="mt-6 space-y-4">
+                <div class="mt-3 space-y-2.5">
                     <div class="flex items-center justify-around text-[12px] font-bold text-slate-900">
                         <span>CTNs: <span x-text="totalCtns">0</span></span>
                         <span>PCs: <span x-text="totalPcs">0</span></span>
@@ -599,7 +650,7 @@
                                 </div>
                             </div>
 
-                            <div class="mt-4 space-y-3">
+                            <div class="mt-1 space-y-3">
                                 <div class="flex items-center justify-around text-[12px] font-bold text-slate-900">
                                     <span>CTNs: <span x-text="Number(viewingInvoice.total_ctns || 0)">0</span></span>
                                     <span>PCs: <span x-text="Number(viewingInvoice.total_pcs || 0)">0</span></span>
@@ -842,9 +893,12 @@ function creditSaleInvoice(config) {
         selectedAccountId: '',
         accountSearch: '',
         accountDropdownOpen: false,
+        accountHighlightIndex: -1,
         selectedRetailCustomerId: '',
         retailCustomerName: '',
         retailCustomerDropdownOpen: false,
+        retailCustomerHighlightIndex: -1,
+        productHighlightIndex: -1,
         customerInvoices: [],
         invoiceSearch: '',
         loadingInvoices: false,
@@ -918,7 +972,67 @@ function creditSaleInvoice(config) {
             this.entry.productId = prod ? String(prod.id) : '';
             this.entry.productSearch = prod ? (prod.name + (prod.pcs ? ' -[' + prod.pcs + ']' : '')) : '';
             this.entry.productDropdownOpen = false;
+            this.productHighlightIndex = -1;
             this.onProductChange();
+        },
+
+        openProductDropdown() {
+            this.entry.productDropdownOpen = true;
+            const list = this.filteredProducts;
+            const selectedIdx = list.findIndex(prod => String(prod.id) === String(this.entry.productId));
+            this.productHighlightIndex = selectedIdx >= 0 ? selectedIdx : (list.length > 0 ? 0 : -1);
+            this.$nextTick(() => this.scrollHighlightedOptionIntoView(this.$refs.productDropdownList, 'data-product-option-index', this.productHighlightIndex));
+        },
+
+        toggleProductDropdown() {
+            if (this.entry.productDropdownOpen) {
+                this.entry.productDropdownOpen = false;
+                this.productHighlightIndex = -1;
+            } else {
+                this.openProductDropdown();
+                this.$nextTick(() => {
+                    const input = document.getElementById('csi_product_input');
+                    if (input) input.focus();
+                });
+            }
+        },
+
+        moveProductHighlight(direction) {
+            if (!this.entry.productDropdownOpen) {
+                this.openProductDropdown();
+                return;
+            }
+            const total = this.filteredProducts.length;
+            if (total === 0) {
+                this.productHighlightIndex = -1;
+                return;
+            }
+            let next = this.productHighlightIndex + direction;
+            if (next < 0) next = total - 1;
+            if (next >= total) next = 0;
+            this.productHighlightIndex = next;
+            this.$nextTick(() => this.scrollHighlightedOptionIntoView(this.$refs.productDropdownList, 'data-product-option-index', this.productHighlightIndex));
+        },
+
+        onProductEnterKey() {
+            if (this.entry.productDropdownOpen && this.productHighlightIndex >= 0) {
+                const prod = this.filteredProducts[this.productHighlightIndex];
+                if (prod) {
+                    this.selectProduct(prod);
+                    return;
+                }
+            }
+            this.addItem();
+        },
+
+        scrollHighlightedOptionIntoView(container, attrName, index) {
+            if (!container || index < 0) {
+                return;
+            }
+            const option = container.querySelector('[' + attrName + '="' + index + '"]');
+            if (option && typeof option.scrollIntoView === 'function') {
+                option.scrollIntoView({ block: 'nearest' });
+            }
         },
 
         onProductSearchInput() {
@@ -930,13 +1044,12 @@ function creditSaleInvoice(config) {
                 this.entry.productId = '';
                 this.entry.colourId = '';
                 this.entry.rate = '';
-                return;
-            }
-            if (this.entry.productId && term.toLowerCase() !== selectedLabel.toLowerCase()) {
+            } else if (this.entry.productId && term.toLowerCase() !== selectedLabel.toLowerCase()) {
                 this.entry.productId = '';
                 this.entry.colourId = '';
                 this.entry.rate = '';
             }
+            this.productHighlightIndex = this.filteredProducts.length > 0 ? 0 : -1;
         },
 
         get availableColours() {
@@ -1107,6 +1220,7 @@ function creditSaleInvoice(config) {
             this.entry.productId = '';
             this.entry.productSearch = '';
             this.entry.productDropdownOpen = false;
+            this.productHighlightIndex = -1;
             this.entry.colourId = '';
             this.entry.rate = '';
         },
@@ -1172,9 +1286,12 @@ function creditSaleInvoice(config) {
             this.selectedAccountId = '';
             this.accountSearch = '';
             this.accountDropdownOpen = false;
+            this.accountHighlightIndex = -1;
             this.selectedRetailCustomerId = '';
             this.retailCustomerName = '';
             this.retailCustomerDropdownOpen = false;
+            this.retailCustomerHighlightIndex = -1;
+            this.productHighlightIndex = -1;
             this.customerInvoices = [];
             this.tellerName = '';
             this.discount = '';
@@ -1204,65 +1321,180 @@ function creditSaleInvoice(config) {
             return date + ' ' + time;
         },
 
+        formatAccountLabel(acc) {
+            if (!acc) return '';
+            const name = String(acc.name || acc.account_title || '').trim();
+            const city = String(acc.city || '').trim();
+            return city ? (name + ' - ' + city) : name;
+        },
+
+        formatRetailCustomerLabel(customer) {
+            if (!customer) return '';
+            const name = String(customer.name || '').trim();
+            const city = String(customer.city || '').trim();
+            return city ? (name + ' - ' + city) : name;
+        },
+
         get filteredAccounts() {
-            const term = String(this.accountSearch || '').trim().toLowerCase();
+            const selected = this.accounts.find(a => String(a.id) === String(this.selectedAccountId));
+            const selectedLabel = this.formatAccountLabel(selected).toLowerCase();
+            const rawTerm = String(this.accountSearch || '').trim().toLowerCase();
+            // Keep the selected "Customer Name - City" label visible. While it is
+            // showing that label, list all customers instead of filtering by it.
+            const term = (selected && rawTerm === selectedLabel) ? '' : rawTerm;
             if (!term) return this.accounts;
             return this.accounts.filter(acc => {
                 const name = String(acc.name || acc.account_title || '').toLowerCase();
                 const city = String(acc.city || '').toLowerCase();
+                const label = this.formatAccountLabel(acc).toLowerCase();
                 const id = String(acc.id || '');
-                return name.includes(term) || city.includes(term) || id.includes(term);
+                return name.includes(term) || city.includes(term) || label.includes(term) || id.includes(term);
             });
+        },
+        openAccountDropdown() {
+            this.accountDropdownOpen = true;
+            const list = this.filteredAccounts;
+            const selectedIdx = list.findIndex(acc => String(acc.id) === String(this.selectedAccountId));
+            this.accountHighlightIndex = selectedIdx >= 0 ? selectedIdx : (list.length > 0 ? 0 : -1);
+            this.$nextTick(() => this.scrollHighlightedOptionIntoView(this.$refs.accountDropdownList, 'data-account-option-index', this.accountHighlightIndex));
+        },
+        toggleAccountDropdown() {
+            if (this.accountDropdownOpen) {
+                this.accountDropdownOpen = false;
+                this.accountHighlightIndex = -1;
+            } else {
+                this.openAccountDropdown();
+                this.$nextTick(() => {
+                    const input = document.getElementById('csi_account_input');
+                    if (input) input.focus();
+                });
+            }
+        },
+        moveAccountHighlight(direction) {
+            if (!this.accountDropdownOpen) {
+                this.openAccountDropdown();
+                return;
+            }
+            const total = this.filteredAccounts.length;
+            if (total === 0) {
+                this.accountHighlightIndex = -1;
+                return;
+            }
+            let next = this.accountHighlightIndex + direction;
+            if (next < 0) next = total - 1;
+            if (next >= total) next = 0;
+            this.accountHighlightIndex = next;
+            this.$nextTick(() => this.scrollHighlightedOptionIntoView(this.$refs.accountDropdownList, 'data-account-option-index', this.accountHighlightIndex));
+        },
+        onAccountEnterKey() {
+            if (this.accountDropdownOpen && this.accountHighlightIndex >= 0) {
+                const acc = this.filteredAccounts[this.accountHighlightIndex];
+                if (acc) {
+                    this.selectAccount(acc);
+                    return;
+                }
+            }
         },
         selectAccount(acc) {
             this.selectedAccountId = acc ? String(acc.id) : '';
-            this.accountSearch = acc ? (acc.name || acc.account_title || '') : '';
+            this.accountSearch = this.formatAccountLabel(acc);
             this.accountDropdownOpen = false;
+            this.accountHighlightIndex = -1;
             this.loadCustomerInvoices();
         },
         onAccountSearchInput() {
+            this.accountDropdownOpen = true;
             const term = String(this.accountSearch || '').trim().toLowerCase();
             const selected = this.accounts.find(a => String(a.id) === String(this.selectedAccountId));
-            const selectedName = String(selected ? (selected.name || selected.account_title || '') : '').trim().toLowerCase();
+            const selectedLabel = this.formatAccountLabel(selected).toLowerCase();
             if (!term) {
                 if (this.selectedAccountId) {
                     this.selectedAccountId = '';
                     this.customerInvoices = [];
                 }
-                return;
-            }
-            if (this.selectedAccountId && term !== selectedName) {
+            } else if (this.selectedAccountId && term !== selectedLabel) {
                 this.selectedAccountId = '';
                 this.customerInvoices = [];
             }
+            this.accountHighlightIndex = this.filteredAccounts.length > 0 ? 0 : -1;
         },
         get filteredRetailCustomers() {
-            const term = String(this.retailCustomerName || '').trim().toLowerCase();
+            const selected = this.retailCustomers.find(c => String(c.id) === String(this.selectedRetailCustomerId));
+            const selectedLabel = this.formatRetailCustomerLabel(selected).toLowerCase();
+            const rawTerm = String(this.retailCustomerName || '').trim().toLowerCase();
+            const term = (selected && rawTerm === selectedLabel) ? '' : rawTerm;
             if (!term) return this.retailCustomers;
-            return this.retailCustomers.filter(customer => String(customer.name || '').toLowerCase().includes(term));
+            return this.retailCustomers.filter(customer =>
+                this.formatRetailCustomerLabel(customer).toLowerCase().includes(term)
+            );
+        },
+        openRetailCustomerDropdown() {
+            this.retailCustomerDropdownOpen = true;
+            const list = this.filteredRetailCustomers;
+            const selectedIdx = list.findIndex(c => String(c.id) === String(this.selectedRetailCustomerId));
+            this.retailCustomerHighlightIndex = selectedIdx >= 0 ? selectedIdx : (list.length > 0 ? 0 : -1);
+            this.$nextTick(() => this.scrollHighlightedOptionIntoView(this.$refs.retailCustomerDropdownList, 'data-retail-customer-option-index', this.retailCustomerHighlightIndex));
+        },
+        toggleRetailCustomerDropdown() {
+            if (this.retailCustomerDropdownOpen) {
+                this.retailCustomerDropdownOpen = false;
+                this.retailCustomerHighlightIndex = -1;
+            } else {
+                this.openRetailCustomerDropdown();
+                this.$nextTick(() => {
+                    const input = document.getElementById('csi_retail_customer_input');
+                    if (input) input.focus();
+                });
+            }
+        },
+        moveRetailCustomerHighlight(direction) {
+            if (!this.retailCustomerDropdownOpen) {
+                this.openRetailCustomerDropdown();
+                return;
+            }
+            const total = this.filteredRetailCustomers.length;
+            if (total === 0) {
+                this.retailCustomerHighlightIndex = -1;
+                return;
+            }
+            let next = this.retailCustomerHighlightIndex + direction;
+            if (next < 0) next = total - 1;
+            if (next >= total) next = 0;
+            this.retailCustomerHighlightIndex = next;
+            this.$nextTick(() => this.scrollHighlightedOptionIntoView(this.$refs.retailCustomerDropdownList, 'data-retail-customer-option-index', this.retailCustomerHighlightIndex));
+        },
+        onRetailCustomerEnterKey() {
+            if (this.retailCustomerDropdownOpen && this.retailCustomerHighlightIndex >= 0) {
+                const customer = this.filteredRetailCustomers[this.retailCustomerHighlightIndex];
+                if (customer) {
+                    this.selectRetailCustomer(customer);
+                    return;
+                }
+            }
         },
         selectRetailCustomer(customer) {
-            this.retailCustomerName = customer ? (customer.name || '') : '';
+            this.retailCustomerName = this.formatRetailCustomerLabel(customer);
             this.selectedRetailCustomerId = customer ? String(customer.id) : '';
             this.retailCustomerDropdownOpen = false;
+            this.retailCustomerHighlightIndex = -1;
             this.loadCustomerInvoices();
         },
         onRetailCustomerSearchInput() {
             this.retailCustomerDropdownOpen = true;
             this.matchRetailCustomer();
-            // if typed name doesn't match selected id, invoices should refresh on change/selection;
-            // keep existing behavior by loading when exact match found
             const match = this.retailCustomers.find(customer =>
-                customer.name.trim().toLowerCase() === this.retailCustomerName.trim().toLowerCase()
+                this.formatRetailCustomerLabel(customer).toLowerCase() === this.retailCustomerName.trim().toLowerCase()
             );
             if (!match) {
                 this.selectedRetailCustomerId = '';
                 this.customerInvoices = [];
             }
+            this.retailCustomerHighlightIndex = this.filteredRetailCustomers.length > 0 ? 0 : -1;
         },
         matchRetailCustomer() {
             const match = this.retailCustomers.find(customer =>
-                customer.name.trim().toLowerCase() === this.retailCustomerName.trim().toLowerCase()
+                this.formatRetailCustomerLabel(customer).toLowerCase() === this.retailCustomerName.trim().toLowerCase()
+                || customer.name.trim().toLowerCase() === this.retailCustomerName.trim().toLowerCase()
             );
             this.selectedRetailCustomerId = match ? String(match.id) : '';
         },

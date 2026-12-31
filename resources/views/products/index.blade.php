@@ -5,6 +5,25 @@
 @section('content')
     @include('products.partials.styles')
 
+    @php
+        $productsSuccessMessages = [
+            'Product Saved Successfully.',
+            'Product Updated Successfully.',
+            'Product Activated Successfully.',
+        ];
+    @endphp
+    @if (in_array(session('success'), $productsSuccessMessages, true))
+        <script>
+            (function () {
+                // Clear cached Alpine/form state after a product save so the
+                // freshly loaded database list is never overwritten on restore.
+                try {
+                    sessionStorage.removeItem('definition_form_state:' + window.location.pathname);
+                } catch (e) {}
+            })();
+        </script>
+    @endif
+
     <div x-data="productsManager()"
          x-show="headerTab === 'definitions'"
          @header-tab-changed.window="headerTab = $event.detail"
@@ -44,6 +63,7 @@
     <script>
         function productsManager() {
             const rawProducts = @json($products);
+            let submitting = false;
 
             return {
                 headerTab: 'definitions',
@@ -164,12 +184,19 @@
                 },
 
                 submitForm() {
+                    if (submitting) {
+                        return;
+                    }
                     if (!this.validateName()) {
                         return;
                     }
 
                     const form = document.getElementById('products-mgmt-form');
                     if (form) {
+                        submitting = true;
+                        if (window.DefinitionFormState) {
+                            window.DefinitionFormState.clearCurrent();
+                        }
                         form.requestSubmit ? form.requestSubmit() : form.submit();
                     }
                 },
