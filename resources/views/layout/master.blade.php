@@ -78,6 +78,95 @@
 
   @stack('style')
   <style>
+    @media screen {
+      /* Global UI typography update (excludes print layouts & report sheets) */
+      body {
+        font-size: 18px;
+        font-weight: 700;
+      }
+
+      .aftab-fixed-header .aftab-title-text,
+      .aftab-fixed-header .ribbon-tab-btn,
+      .aftab-fixed-header .ribbon-action-btn,
+      .aftab-fixed-header .ribbon-action-btn span,
+      .aftab-fixed-header .header-profile-name,
+      .aftab-fixed-header .header-profile-menu button,
+      .aftab-fixed-header .header-profile-menu a,
+      .app-workspace-canvas label,
+      .app-workspace-canvas input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+      .app-workspace-canvas select,
+      .app-workspace-canvas textarea,
+      .app-workspace-canvas button,
+      .app-workspace-canvas a.prd-bevel-btn,
+      .app-workspace-canvas a.csi-win-btn,
+      .app-workspace-canvas a.db-win-btn,
+      .app-workspace-canvas a.dr-win-btn,
+      .app-workspace-canvas a.lr-win-btn,
+      .app-workspace-canvas a.ipf-win-btn,
+      .app-workspace-canvas a.rv-btn,
+      .app-workspace-canvas a.pv-win-btn,
+      .app-workspace-canvas a.phi-btn,
+      .app-workspace-canvas .prd-tab,
+      .app-workspace-canvas .prd-stock-tab,
+      .app-workspace-canvas .prd-status-text,
+      .app-workspace-canvas .prd-title-text,
+      .app-workspace-canvas .prd-legend,
+      .app-workspace-canvas .prd-table th,
+      .app-workspace-canvas .prd-table td,
+      .app-workspace-canvas .prd-stock-history-table th,
+      .app-workspace-canvas .prd-stock-history-table td,
+      .app-workspace-canvas .csi-table th,
+      .app-workspace-canvas .csi-table td,
+      .app-workspace-canvas .rv-table th,
+      .app-workspace-canvas .rv-table td,
+      .app-workspace-canvas .csi-dropdown-list div,
+      .app-workspace-canvas .rv-dropdown-list div,
+      .app-workspace-canvas .lr-dropdown-list div,
+      .app-workspace-canvas .sih-dropdown-list div,
+      .app-workspace-canvas .prd-history-suggestion,
+      .app-workspace-canvas .pp-detail-label,
+      .app-workspace-canvas .pp-detail-value,
+      .app-workspace-canvas .rv-balance,
+      .app-workspace-canvas .csi-summary-input,
+      .app-workspace-canvas .csi-customer-select {
+        font-size: 18px !important;
+        font-weight: 700 !important;
+      }
+
+      /* Ensure inputs/selects have enough height for 18px bold text without clipping */
+      .app-workspace-canvas input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="date"]),
+      .app-workspace-canvas select {
+        min-height: 34px;
+        line-height: 1.3;
+      }
+
+      .app-workspace-canvas button,
+      .app-workspace-canvas a.prd-bevel-btn,
+      .app-workspace-canvas a.csi-win-btn,
+      .app-workspace-canvas a.db-win-btn,
+      .app-workspace-canvas a.dr-win-btn,
+      .app-workspace-canvas a.lr-win-btn,
+      .app-workspace-canvas a.ipf-win-btn,
+      .app-workspace-canvas a.rv-btn,
+      .app-workspace-canvas a.pv-win-btn,
+      .app-workspace-canvas a.phi-btn {
+        min-height: 34px;
+        height: auto;
+        line-height: 1.3;
+      }
+
+      /* Exclude print preview sheets and report tables from global size overrides */
+      .app-workspace-canvas .db-sheet,
+      .app-workspace-canvas .dr-sheet,
+      .app-workspace-canvas .lr-sheet,
+      .app-workspace-canvas .phi-sheet,
+      .app-workspace-canvas .cbm-sheet,
+      .app-workspace-canvas .rs-sheet {
+        font-size: 12px;
+        font-weight: 500;
+      }
+    }
+
     @media print {
       .aftab-fixed-header {
         display: none !important;
