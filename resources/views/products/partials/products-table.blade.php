@@ -7,7 +7,7 @@
                @input="currentPage = 1"
                class="prd-input prd-products-search"
                placeholder="Enter product name">
-        <span class="prd-products-page-size">10 products per page</span>
+        <span class="prd-products-page-size">50 products per page</span>
     </div>
 
     <div class="prd-table-wrap">
