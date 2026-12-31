@@ -171,7 +171,7 @@ class ProductManagementTest extends TestCase
         $response = $this->actingAs($user)->get(route('products.detail', $product));
 
         $response->assertStatus(200);
-        foreach (['BLACK', 'BLUE', 'GREEN', 'MULTI', 'NEON', 'NoColour', 'PINK', 'PURPLE', 'RED', 'RGB', 'WHITE', 'YELLOW'] as $colour) {
+        foreach (['BLUE', 'GREEN', 'MULTI', 'NEON', 'PINK', 'PURPLE', 'RED', 'RGB', 'WHITE', 'YELLOW'] as $colour) {
             $response->assertSee($colour);
         }
         $response->assertSee('is_active: false');

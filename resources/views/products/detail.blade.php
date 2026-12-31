@@ -174,12 +174,10 @@
         function productDetailForm() {
             const initialRows = @json($product->colours);
             const defaultColours = [
-                'BLACK',
                 'BLUE',
                 'GREEN',
                 'MULTI',
                 'NEON',
-                'NoColour',
                 'PINK',
                 'PURPLE',
                 'RED',
