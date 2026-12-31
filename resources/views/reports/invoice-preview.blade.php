@@ -334,6 +334,18 @@
                                         <span>Net Amount:</span>
                                         <span x-text="formatMoney(record.net_amount, 0)"></span>
                                     </div>
+                                    <template x-if="record.account_id">
+                                        <div class="mt-2 bg-[#0b3d75] text-white px-2.5 py-1.5 text-[12px] font-bold space-y-0.5" style="-webkit-print-color-adjust: exact; print-color-adjust: exact;">
+                                            <div class="flex justify-between border-b border-white/40 pb-0.5">
+                                                <span>Previous Balance:</span>
+                                                <span x-text="formatMoney(Math.abs(previousBalance)) + ' ' + (previousBalance >= 0 ? 'Dr' : 'Cr')"></span>
+                                            </div>
+                                            <div class="flex justify-between pt-0.5">
+                                                <span>Current Balance:</span>
+                                                <span x-text="formatMoney(Math.abs(currentBalance)) + ' ' + (currentBalance >= 0 ? 'Dr' : 'Cr')"></span>
+                                            </div>
+                                        </div>
+                                    </template>
                                 </div>
                             </div>
                         </div>
@@ -417,6 +429,8 @@ function invoicePreviewReport(config) {
         showPreview: false,
         recordKind: 'invoice',
         record: null,
+        previousBalance: 0,
+        currentBalance: 0,
 
         formatMoney(val, decimals = 2) {
             return Number(val || 0).toLocaleString('en-US', {
@@ -464,6 +478,8 @@ function invoicePreviewReport(config) {
                 }
                 this.recordKind = data.kind;
                 this.record = data.record;
+                this.previousBalance = Number(data.previous_balance || 0);
+                this.currentBalance = Number(data.current_balance || 0);
                 this.showPreview = true;
             } catch (e) {
                 this.errorMessage = 'Network error while searching.';

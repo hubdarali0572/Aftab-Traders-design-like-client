@@ -384,7 +384,26 @@
                                 </table>
                                 <div class="flex items-start justify-between gap-6 text-[12px]">
                                     <div class="space-y-0.5"><div>Phone: 042-37376005, 37635891</div><div>Mobile: 0300-9454729</div><div>Email: danishaftab2930@gmail.com</div><div>Web: www.powerlights.com.pk</div><div class="pt-2 font-bold text-[13px]">Total Packing: CTN:<span x-text="Number(receiptRecord.total_ctns || 0)">0</span> , PCS:<span x-text="Number(receiptRecord.total_pcs || 0)">0</span></div></div>
-                                    <div class="w-72 space-y-1"><div class="flex justify-between"><span class="font-bold">Total Amount:</span><span x-text="formatMoney(receiptRecord.total_amount)"></span></div><div class="flex justify-between"><span class="font-bold">Discount:</span><span x-text="formatMoney(receiptRecord.discount)"></span></div><div class="flex justify-between"><span class="font-bold">Other Amount:</span><span x-text="formatMoney(receiptRecord.other_expenses)"></span></div><div class="flex justify-between"><span class="font-bold">Grand Total:</span><span x-text="formatMoney(receiptRecord.grand_total)"></span></div><div class="flex justify-between"><span class="font-bold">Adj. Amount:</span><span x-text="formatMoney(receiptRecord.adj_amount)"></span></div><div class="flex justify-between font-bold text-[13px] pt-0.5 border-t border-slate-300"><span>Net Amount:</span><span x-text="formatMoney(receiptRecord.net_amount, 0)"></span></div></div>
+                                    <div class="w-72 space-y-1">
+                                        <div class="flex justify-between"><span class="font-bold">Total Amount:</span><span x-text="formatMoney(receiptRecord.total_amount)"></span></div>
+                                        <div class="flex justify-between"><span class="font-bold">Discount:</span><span x-text="formatMoney(receiptRecord.discount)"></span></div>
+                                        <div class="flex justify-between"><span class="font-bold">Other Amount:</span><span x-text="formatMoney(receiptRecord.other_expenses)"></span></div>
+                                        <div class="flex justify-between"><span class="font-bold">Grand Total:</span><span x-text="formatMoney(receiptRecord.grand_total)"></span></div>
+                                        <div class="flex justify-between"><span class="font-bold">Adj. Amount:</span><span x-text="formatMoney(receiptRecord.adj_amount)"></span></div>
+                                        <div class="flex justify-between font-bold text-[13px] pt-0.5 border-t border-slate-300"><span>Net Amount:</span><span x-text="formatMoney(receiptRecord.net_amount, 0)"></span></div>
+                                        <template x-if="receiptRecord.account_id">
+                                            <div class="mt-2 bg-[#0b3d75] text-white px-2.5 py-1.5 text-[12px] font-bold space-y-0.5" style="-webkit-print-color-adjust: exact; print-color-adjust: exact;">
+                                                <div class="flex justify-between border-b border-white/40 pb-0.5">
+                                                    <span>Previous Balance:</span>
+                                                    <span x-text="formatMoney(Math.abs(receiptPreviousBalance), 2) + ' ' + (receiptPreviousBalance >= 0 ? 'Dr' : 'Cr')"></span>
+                                                </div>
+                                                <div class="flex justify-between pt-0.5">
+                                                    <span>Current Balance:</span>
+                                                    <span x-text="formatMoney(Math.abs(receiptCurrentBalance), 2) + ' ' + (receiptCurrentBalance >= 0 ? 'Dr' : 'Cr')"></span>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </div>
                                 </div>
                             </div>
                         </template>
@@ -537,6 +556,8 @@ function ledgerReport(config) {
         receiptKind: 'invoice',
         receiptRecord: null,
         receiptReportType: 'credit',
+        receiptPreviousBalance: 0,
+        receiptCurrentBalance: 0,
 
         formatMoney(val, decimals = 0) {
             return Number(val || 0).toLocaleString('en-US', {
@@ -700,6 +721,8 @@ function ledgerReport(config) {
 
                 this.receiptKind = data.kind || 'invoice';
                 this.receiptRecord = data.record || null;
+                this.receiptPreviousBalance = Number(data.previous_balance || 0);
+                this.receiptCurrentBalance = Number(data.current_balance || 0);
                 this.receiptReportType = this.invoicePreviewType === 'voucher'
                     ? 'voucher'
                     : (this.receiptRecord?.invoice_type === 'retail' ? 'retail' : 'credit');

@@ -56,9 +56,37 @@ class ReportController extends Controller
             return response()->json(['message' => 'Invoice not found.'], 404);
         }
 
+        $previousBalance = 0.0;
+        $currentBalance = 0.0;
+        if ($invoice->account_id) {
+            if (Schema::hasTable('sale_invoices')) {
+                $currentBalance += (float) SaleInvoice::where('account_id', $invoice->account_id)
+                    ->where('created_at', '<=', $invoice->created_at)
+                    ->where(function ($query) use ($invoice) {
+                        $query->where('created_at', '<', $invoice->created_at)
+                            ->orWhere('id', '<=', $invoice->id);
+                    })
+                    ->sum('net_amount');
+            }
+
+            if (Schema::hasTable('payment_vouchers')) {
+                $currentBalance += (float) PaymentVoucher::where('debit_account_id', $invoice->account_id)
+                    ->where('created_at', '<=', $invoice->created_at)
+                    ->sum('amount');
+                $currentBalance -= (float) PaymentVoucher::where('credit_account_id', $invoice->account_id)
+                    ->where('created_at', '<=', $invoice->created_at)
+                    ->sum('amount');
+            }
+
+            $currentBalance = round($currentBalance, 2);
+            $previousBalance = round($currentBalance - (float) $invoice->net_amount, 2);
+        }
+
         return response()->json([
             'kind' => 'invoice',
             'record' => $invoice,
+            'previous_balance' => $previousBalance,
+            'current_balance' => $currentBalance,
         ]);
     }
 
