@@ -14,7 +14,7 @@
 
 .aftab-accounts-dialog {
   width: 100%;
-  max-width: 1060px;
+  max-width: none;
   background-color: #eaedf1;
   border: 1px solid #3f444d;
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);

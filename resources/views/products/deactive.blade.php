@@ -33,7 +33,7 @@
          @keydown.escape.window="isMinimized = false"
          class="products-window-wrapper">
 
-        <div class="aftab-products-dialog">
+        <div class="aftab-products-dialog prd-dialog-wide">
             <div class="prd-titlebar">
                 <div class="prd-title-left">
                     <span class="prd-title-icon"><i class="fa-solid fa-circle-dot"></i></span>

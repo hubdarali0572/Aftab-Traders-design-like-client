@@ -86,9 +86,16 @@
       }
 
       .aftab-fixed-header .aftab-title-text,
+      .aftab-fixed-header .aftab-tab-btn,
       .aftab-fixed-header .ribbon-tab-btn,
       .aftab-fixed-header .ribbon-action-btn,
       .aftab-fixed-header .ribbon-action-btn span,
+      .aftab-fixed-header .ribbon-btn-label,
+      .aftab-fixed-header .ribbon-group-title,
+      .aftab-fixed-header .aftab-ribbon-bar .absolute a,
+      .aftab-fixed-header .aftab-ribbon-bar .absolute a span,
+      .aftab-fixed-header .aftab-ribbon-bar .absolute button,
+      .aftab-fixed-header .aftab-ribbon-bar .absolute button span,
       .aftab-fixed-header .header-profile-name,
       .aftab-fixed-header .header-profile-menu button,
       .aftab-fixed-header .header-profile-menu a,
@@ -131,6 +138,16 @@
       .app-workspace-canvas .csi-customer-select {
         font-size: 18px !important;
         font-weight: 700 !important;
+      }
+
+      /* Keep header dropdown menus wide enough for 18px bold options */
+      .aftab-fixed-header .aftab-ribbon-bar .absolute {
+        min-width: max-content;
+      }
+
+      .aftab-fixed-header .aftab-ribbon-bar .absolute a,
+      .aftab-fixed-header .aftab-ribbon-bar .absolute button {
+        white-space: nowrap;
       }
 
       /* Ensure inputs/selects have enough height for 18px bold text without clipping */

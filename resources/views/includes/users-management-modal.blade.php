@@ -447,7 +447,7 @@
 
 .aftab-users-dialog {
   width: 100% !important;
-  max-width: 1020px !important;
+  max-width: none !important;
   background-color: #eaedf1 !important;
   border: 1px solid #3f444d !important;
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3) !important;
