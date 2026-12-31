@@ -35,6 +35,9 @@ class ProductRequest extends FormRequest
             'm' => ['nullable', 'string', 'max:50'],
             'kg' => ['nullable', 'string', 'max:50'],
             'rate' => ['nullable', 'numeric', 'min:0'],
+            'detail_rate' => ['nullable', 'numeric', 'min:0'],
+            'selected_colours' => ['nullable', 'array'],
+            'selected_colours.*' => ['string', 'max:255'],
             'is_active' => ['nullable', 'boolean'],
         ];
     }
@@ -67,6 +70,8 @@ class ProductRequest extends FormRequest
             'pcs.min' => 'PCS cannot be less than zero.',
             'rate.numeric' => 'Rate (KG) must be a valid number.',
             'rate.min' => 'Rate (KG) cannot be less than zero.',
+            'detail_rate.numeric' => 'Rate must be a valid number.',
+            'detail_rate.min' => 'Rate cannot be less than zero.',
         ];
     }
 }

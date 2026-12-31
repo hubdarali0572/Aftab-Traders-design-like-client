@@ -75,6 +75,18 @@
                 currentPage: 1,
                 pageSize: 10,
                 nameError: '',
+                defaultColours: [
+                    'BLUE',
+                    'GREEN',
+                    'MULTI',
+                    'NEON',
+                    'PINK',
+                    'PURPLE',
+                    'RED',
+                    'RGB',
+                    'WHITE',
+                    'YELLOW',
+                ],
                 formData: {
                     id: @json(old('editing_product_id')),
                     name: @json(old('name', '')),
@@ -84,6 +96,8 @@
                     m: @json(old('m', '')),
                     kg: @json(old('kg', '')),
                     rate: @json(old('rate',)),
+                    detail_rate: @json(old('detail_rate', '')),
+                    selected_colours: @json(old('selected_colours', [])),
                     is_active: {{ old('name') !== null ? (old('is_active', '0') == '1' ? 'true' : 'false') : 'true' }},
                 },
 
@@ -149,7 +163,38 @@
                     return true;
                 },
 
+                toggleColour(colourName, isChecked) {
+                    const name = String(colourName || '').trim().toUpperCase();
+                    const current = Array.isArray(this.formData.selected_colours)
+                        ? this.formData.selected_colours.map(c => String(c || '').trim().toUpperCase())
+                        : [];
+
+                    if (isChecked) {
+                        if (!current.includes(name)) {
+                            current.push(name);
+                        }
+                    } else {
+                        const idx = current.indexOf(name);
+                        if (idx !== -1) {
+                            current.splice(idx, 1);
+                        }
+                    }
+
+                    this.formData.selected_colours = current;
+                },
+
                 selectProduct(product) {
+                    const activeColours = Array.isArray(product.colours)
+                        ? product.colours.filter(c => Boolean(c.is_active))
+                        : [];
+                    const selectedColours = activeColours
+                        .map(c => String(c.colour || '').trim().toUpperCase())
+                        .filter(name => this.defaultColours.includes(name));
+                    const rateColour = activeColours.find(c => {
+                        const num = Number(c.rate);
+                        return Number.isFinite(num) && num !== 0;
+                    });
+
                     this.isEditMode = true;
                     this.formAction = '{{ url("products") }}/' + product.id;
                     this.formData = {
@@ -161,6 +206,8 @@
                         m: product.m || '',
                         kg: product.kg || '',
                         rate: product.rate ?? '',
+                        detail_rate: rateColour ? String(Number(rateColour.rate)) : '',
+                        selected_colours: [...new Set(selectedColours)],
                         is_active: Boolean(product.is_active),
                     };
                     this.nameError = '';
@@ -178,6 +225,8 @@
                         m: '',
                         kg: '',
                         rate: '',
+                        detail_rate: '',
+                        selected_colours: [],
                         is_active: true,
                     };
                     this.nameError = '';

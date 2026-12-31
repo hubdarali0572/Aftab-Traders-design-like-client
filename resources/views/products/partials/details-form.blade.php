@@ -89,6 +89,37 @@
                     </label>
                 </div>
             </div>
+
+            <div class="prd-inline-fields" style="align-items: center; gap: 6px 12px;">
+                <div class="prd-inline-field">
+                    <label for="prd_detail_rate" class="prd-label prd-label-inline">RMB:</label>
+                    <input id="prd_detail_rate"
+                           type="number"
+                           name="detail_rate"
+                           min="0"
+                           step="0.01"
+                           x-model="formData.detail_rate"
+                           class="prd-input prd-input-number prd-input-xs @error('detail_rate') is-invalid @enderror">
+                </div>
+
+                <div class="prd-inline-field" style="flex-wrap: wrap; gap: 4px 10px;">
+                    <label class="prd-label prd-label-inline">Colours:</label>
+                    @foreach (['BLUE', 'GREEN', 'MULTI', 'NEON', 'PINK', 'PURPLE', 'RED', 'RGB', 'WHITE', 'YELLOW'] as $colourName)
+                        <label class="prd-status-check" style="margin: 0; gap: 3px;">
+                            <input type="checkbox"
+                                   name="selected_colours[]"
+                                   value="{{ $colourName }}"
+                                   :checked="formData.selected_colours.includes('{{ $colourName }}')"
+                                   @change="toggleColour('{{ $colourName }}', $event.target.checked)"
+                                   class="prd-checkbox">
+                            <span class="prd-status-text" style="font-size: 11px; color: #1f2937;">{{ $colourName }}</span>
+                        </label>
+                    @endforeach
+                </div>
+            </div>
+            @error('detail_rate')
+                <span class="prd-field-error">{{ $message }}</span>
+            @enderror
         </div>
 
         <div class="prd-actions-bar prd-add-actions">
