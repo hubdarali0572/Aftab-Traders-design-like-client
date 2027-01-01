@@ -107,23 +107,23 @@
                                      class="absolute z-30 w-full bg-white border border-slate-400 max-h-56 overflow-auto shadow"
                                      style="display:none;left:0;top:100%;">
                                     <template x-if="filteredPurchaseProducts.length === 0 && !entry.product.trim()">
-                                        <div class="px-2 py-2 text-[12px] text-slate-500">No products have been added yet.</div>
+                                        <div class="px-2 py-2 text-[18px] font-bold text-slate-500">No products have been added yet.</div>
                                     </template>
                                     <template x-if="filteredPurchaseProducts.length === 0 && entry.product.trim() && !canAddPurchaseProduct">
-                                        <div class="px-2 py-2 text-[12px] text-slate-500">No matching product.</div>
+                                        <div class="px-2 py-2 text-[18px] font-bold text-slate-500">No matching product.</div>
                                     </template>
                                     <template x-for="(product, idx) in filteredPurchaseProducts" :key="product.id">
                                         <div :data-product-option-index="idx"
-                                             class="px-2 py-2 text-[12px] text-left cursor-pointer hover:bg-amber-100"
-                                             :class="productHighlightIndex === idx ? 'bg-amber-100 font-semibold' : (isProductSelected(product) ? 'bg-amber-50 font-semibold' : '')"
+                                             class="px-2 py-2 text-[18px] font-bold text-left cursor-pointer hover:bg-amber-100"
+                                             :class="productHighlightIndex === idx ? 'bg-amber-100 font-bold' : (isProductSelected(product) ? 'bg-amber-50 font-bold' : '')"
                                              @mouseenter="productHighlightIndex = idx"
                                              @mousedown.prevent="selectPurchaseProduct(product)"
                                              x-text="product.name"></div>
                                     </template>
                                     <template x-if="canAddPurchaseProduct">
                                         <div :data-product-option-index="filteredPurchaseProducts.length"
-                                             class="px-2 py-2 text-[12px] text-left cursor-pointer text-blue-700 hover:bg-amber-100"
-                                             :class="productHighlightIndex === filteredPurchaseProducts.length ? 'bg-amber-100 font-semibold' : ''"
+                                             class="px-2 py-2 text-[18px] font-bold text-left cursor-pointer text-blue-700 hover:bg-amber-100"
+                                             :class="productHighlightIndex === filteredPurchaseProducts.length ? 'bg-amber-100 font-bold' : ''"
                                              @mouseenter="productHighlightIndex = filteredPurchaseProducts.length"
                                              @mousedown.prevent="useNewPurchaseProduct()">
                                             <i class="fa-solid fa-plus"></i>

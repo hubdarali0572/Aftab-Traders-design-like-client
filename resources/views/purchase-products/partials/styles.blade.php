@@ -176,6 +176,66 @@
   font-weight: 700;
 }
 
+.pp-pending-table td:nth-child(2) {
+  font-size: 18px !important;
+  font-weight: 700 !important;
+}
+
+/* Purchase Item Name (Product Name) field: large, bold, clear selected & dropdown text */
+.pp-stockout-entry-strip .prd-stockout-entry-field.product label,
+#pp_entry_product,
+#pp_entry_product ~ div[x-show] > div {
+  font-size: 20px !important;
+  font-weight: 700 !important;
+}
+
+#pp_entry_product {
+  height: 42px !important;
+  line-height: 1.25 !important;
+  padding: 6px 32px 6px 10px !important;
+  color: #0f172a !important;
+  letter-spacing: 0.01em;
+}
+
+.pp-stockout-entry-strip .prd-stockout-entry-field.product button[aria-label="Show product options"] {
+  top: 47px !important;
+  bottom: auto !important;
+  height: 14px !important;
+  min-height: 14px !important;
+  right: 9px !important;
+  font-size: 13px !important;
+  line-height: 14px !important;
+  color: #1e293b !important;
+}
+
+#pp_entry_product ~ div[x-show] {
+  max-height: 320px !important;
+  border-color: #64748b !important;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.2) !important;
+}
+
+#pp_entry_product ~ div[x-show] > div {
+  padding: 10px 12px !important;
+  color: #0f172a !important;
+  line-height: 1.3 !important;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+#pp_entry_product ~ div[x-show] > div:hover,
+#pp_entry_product ~ div[x-show] > div.bg-amber-100 {
+  background-color: #fde68a !important;
+  color: #0f172a !important;
+}
+
+#pp_entry_product ~ div[x-show] > div.bg-amber-50 {
+  background-color: #fef3c7 !important;
+  color: #0f172a !important;
+}
+
+#pp_entry_product ~ div[x-show] > div.text-blue-700 {
+  color: #1d4ed8 !important;
+}
+
 /* Pending table needs width for CTNs/Pieces/Price/Total columns. */
 .prd-stockout-pending-table.pp-pending-table {
   min-width: 760px;
