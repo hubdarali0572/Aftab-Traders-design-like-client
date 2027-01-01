@@ -102,7 +102,7 @@
                            class="prd-input prd-input-number prd-input-xs @error('detail_rate') is-invalid @enderror">
                 </div>
 
-                <div class="prd-inline-field" style="flex-wrap: wrap; gap: 4px 10px;">
+                <div class="prd-inline-field prd-colours-field" style="flex-wrap: wrap; gap: 4px 10px;">
                     <label class="prd-label prd-label-inline">Colours:</label>
                     @foreach (['BLUE', 'GREEN', 'MULTI', 'NEON', 'PINK', 'PURPLE', 'RED', 'RGB', 'WHITE', 'YELLOW'] as $colourName)
                         <label class="prd-status-check" style="margin: 0; gap: 3px;">

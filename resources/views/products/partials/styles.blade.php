@@ -139,6 +139,7 @@
   background: #f3f4f6;
   padding: 10px 14px 12px;
   margin: 0 0 10px;
+  min-width: 0;
   box-shadow: inset 1px 1px 0 #ffffff;
 }
 
@@ -171,7 +172,9 @@
 }
 
 .prd-name-wrap {
-  max-width: 52%;
+  max-width: min(580px, 100%);
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .prd-inline-fields {
@@ -214,7 +217,8 @@
 }
 
 .prd-label {
-  width: 100px;
+  width: 136px;
+  min-width: max-content;
   flex-shrink: 0;
   text-align: right;
   font-size: 12px;
@@ -222,14 +226,17 @@
   color: #1f2937;
   margin: 0;
   user-select: none;
+  white-space: nowrap;
 }
 
 .prd-label-sm {
-  width: 76px;
+  width: 96px;
+  min-width: max-content;
 }
 
 .prd-label-inline {
   width: auto;
+  min-width: max-content;
   white-space: nowrap;
 }
 
@@ -298,11 +305,12 @@
 }
 
 .prd-checkbox {
-  width: 14px;
-  height: 14px;
+  width: 24px;
+  height: 24px;
   accent-color: #2563eb;
   margin: 0;
   flex-shrink: 0;
+  vertical-align: middle;
 }
 
 /* Bevel action buttons */
@@ -393,7 +401,7 @@
 }
 
 .prd-table-toolbar-note {
-  font-size: 11px;
+  font-size: 18px;
   color: #475569;
 }
 
@@ -412,7 +420,9 @@
 }
 
 .prd-products-search {
+  flex: 1 1 200px;
   width: min(320px, 100%);
+  min-width: 0;
 }
 
 .prd-products-page-size {
@@ -473,7 +483,7 @@
   width: 100%;
   min-width: 860px;
   border-collapse: collapse;
-  font-size: 11px;
+  font-size: 18px;
   color: #111827;
   background: #ffffff;
 }
@@ -575,17 +585,18 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 20px;
+  width: 30px;
+  height: 28px;
   padding: 0;
   border-radius: 3px;
   border: 1px solid #cbd5e1;
   background: #f8fafc;
   color: #334155;
-  font-size: 10px;
+  font-size: 13px;
   cursor: pointer;
   text-decoration: none !important;
   transition: all 0.12s ease;
+  vertical-align: middle;
 }
 
 .prd-icon-btn:hover {
@@ -1167,11 +1178,14 @@
   }
 
   .prd-label {
-    width: 116px;
+    width: auto;
+    min-width: max-content;
+    white-space: nowrap;
   }
 
   .prd-label-inline {
     width: auto;
+    min-width: max-content;
   }
 
   .prd-inline-fields {
@@ -1183,7 +1197,7 @@
   }
 
   .prd-field-error {
-    margin-left: 124px;
+    margin-left: 0;
   }
 
   .prd-stock-form .prd-label {
@@ -1262,6 +1276,13 @@
     gap: 4px;
   }
 
+  .prd-form-row-name {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
   .prd-inline-fields {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1270,11 +1291,18 @@
 
   .prd-inline-field {
     width: 100%;
+    min-width: 0;
+  }
+
+  .prd-colours-field,
+  .prd-status-field {
+    grid-column: 1 / -1;
   }
 
   .prd-input-xs {
     width: 100%;
     flex: 1 1 auto;
+    min-width: 0;
   }
 
   .prd-label,
@@ -1284,8 +1312,16 @@
     text-align: left;
   }
 
+  .prd-form-row-name .prd-label {
+    width: auto;
+    min-width: max-content;
+    white-space: nowrap;
+    text-align: left;
+  }
+
   .prd-label-inline {
     width: auto;
+    min-width: max-content;
   }
 
   .prd-field-error {
@@ -1353,14 +1389,17 @@
   position: relative;
   display: flex;
   min-width: 0;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
 }
 
 .prd-history-filter-field label {
   color: #334155;
   font-size: 11px;
   font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .prd-history-suggestions {

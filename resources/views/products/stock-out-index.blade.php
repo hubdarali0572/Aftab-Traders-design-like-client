@@ -1,4 +1,4 @@
-@extends('layout.master')
+﻿@extends('layout.master')
 
 @section('title', 'Stock-OUT')
 
@@ -200,7 +200,7 @@
                  return Array.from(groups.values())
                      .map(group => {
                          const quantity = Number(group.quantity.toFixed(2)).toLocaleString('en-US', { maximumFractionDigits: 2 });
-                         return `${group.label} — Total Qty: ${quantity} ${group.unit}`;
+                         return `${group.label} â€” Total Qty: ${quantity} ${group.unit}`;
                      })
                      .join(' | ');
              },
@@ -401,7 +401,7 @@
                                        :disabled="productOptions.length === 0">
                                 <button type="button"
                                         class="absolute text-slate-500"
-                                        style="border:0;background:transparent;right:6px;top:28px;padding:0 4px;line-height:1;"
+                                        style="border:0;background:transparent;right:6px;top:50%;transform:translateY(-50%);padding:0 4px;line-height:1;"
                                         @click="toggleProductDropdown()"
                                         aria-label="Toggle product list">
                                     <i class="fas fa-chevron-down" style="font-size:10px;"></i>
@@ -559,6 +559,7 @@
                                 <div class="prd-history-filter-field prd-history-filter-product" style="position:relative;" @click.outside="historyProductDropdownOpen=false; historyProductHighlightIndex=-1">
                                     <label for="stock_history_product">Product Name :</label>
                                     <input type="hidden" name="product_id" :value="historySelectedProductId">
+                                    <div style="position:relative; flex:1 1 auto; min-width:0;">
                                     <input id="stock_history_product"
                                            type="text"
                                            class="prd-select"
@@ -575,7 +576,7 @@
                                            autocomplete="off">
                                     <button type="button"
                                             class="absolute text-slate-500"
-                                            style="border:0;background:transparent;right:6px;top:28px;padding:0 4px;line-height:1;"
+                                            style="border:0;background:transparent;right:6px;top:50%;transform:translateY(-50%);padding:0 4px;line-height:1;"
                                             @click="toggleHistoryProductDropdown()"
                                             aria-label="Toggle product list">
                                         <i class="fas fa-chevron-down" style="font-size:10px;"></i>
@@ -596,6 +597,7 @@
                                                  @mousedown.prevent="selectHistoryProduct(product)"
                                                  x-text="product.name"></div>
                                         </template>
+                                    </div>
                                     </div>
                                 </div>
                                 <div class="prd-history-filter-field">
@@ -678,7 +680,7 @@
                                                     class="prd-stock-history-suggestion"
                                                     @mousedown.prevent
                                                     @click="selectHistorySuggestion(option)"
-                                                    x-text="option.productName + ' — ' + option.colour"></button>
+                                                    x-text="option.productName + ' â€” ' + option.colour"></button>
                                         </template>
                                     </div>
                                 </div>
@@ -758,3 +760,6 @@
         </div>
     </div>
 @endsection
+
+
+

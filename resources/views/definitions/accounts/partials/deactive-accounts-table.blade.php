@@ -29,7 +29,7 @@
                     <td x-text="acc.mobile_1 || ''"></td>
                     <td x-text="formatDate(acc.created_at)"></td>
                     <td style="text-align: center;">
-                        <span title="Deactive" aria-label="Deactive" style="display:inline-flex; align-items:center; gap:4px; color:#dc2626; font-size:11px; font-weight:700;">
+                        <span title="Deactive" aria-label="Deactive" style="display:inline-flex; align-items:center; gap:4px; color:#dc2626; font-size:18px; font-weight:700;">
                             <i class="fa-solid fa-circle-xmark"></i>
                             <span>Deactive</span>
                         </span>

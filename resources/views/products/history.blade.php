@@ -1,4 +1,4 @@
-@extends('layout.master')
+﻿@extends('layout.master')
 
 @section('title', 'Product History')
 
@@ -396,7 +396,7 @@
                                  }"
                                  @click.outside="open = false; highlightIndex = -1">
                                 <label for="product_search">Product Name :</label>
-                                <div class="relative" style="width:100%; display:block;">
+                                <div class="relative" style="position:relative; flex:1 1 auto; min-width:0; width:auto; display:block;">
                                     <input id="product_search"
                                            type="text"
                                            x-model="query"
@@ -572,3 +572,4 @@
     </div>
 
 @endsection
+

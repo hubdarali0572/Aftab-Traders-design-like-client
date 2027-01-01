@@ -487,8 +487,8 @@
 
 .aftab-dialog-titlebar .window-title-text {
   color: #f8fafc !important;
-  font-weight: 500 !important;
-  font-size: 12px !important;
+  font-weight: 600 !important;
+  font-size: 25px !important;
   letter-spacing: 0.2px !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
@@ -620,8 +620,8 @@
   background: linear-gradient(180deg, #f8fafc 0%, #e5e7eb 100%) !important;
   border-bottom: 1px solid #cbd5e1 !important;
   padding: 5px 12px !important;
-  font-size: 12px !important;
-  font-weight: 500 !important;
+  font-size: 22px !important;
+  font-weight: 600 !important;
   color: #374151 !important;
 }
 
@@ -803,8 +803,8 @@
 }
 
 .native-checkbox {
-  width: 14px !important;
-  height: 14px !important;
+  width: 25px !important;
+  height: 25px !important;
   accent-color: #2563eb !important;
   margin: 0 !important;
   flex-shrink: 0 !important;
@@ -827,7 +827,7 @@
   border: 1px solid #9ca3af !important;
   border-bottom: 1px solid #ffffff !important;
   padding: 4px 10px !important;
-  font-size: 12px !important;
+  font-size: 20px !important;
   font-weight: 600 !important;
   color: #1f2937 !important;
   border-radius: 3px 3px 0 0 !important;
@@ -838,7 +838,7 @@
 
 .users-list-tab-icon {
   color: #d97706 !important;
-  font-size: 12px !important;
+  font-size: 20px !important;
 }
 
 .search-input-row {
@@ -879,7 +879,7 @@
   width: 100% !important;
   min-width: 460px !important;
   border-collapse: collapse !important;
-  font-size: 11px !important;
+  font-size: 20px !important;
   color: #111827 !important;
   background: #ffffff !important;
 }
@@ -1246,8 +1246,8 @@
   display: inline-flex;
   align-items: center !important;
   justify-content: center !important;
-  width: 20px !important;
-  height: 20px !important;
+  width: 30px !important;
+  height: 30px !important;
   border-radius: 3px !important;
   border: 1px solid #fecaca !important;
   background: #fef2f2 !important;
@@ -1277,7 +1277,7 @@
 
 .table-delete-disabled {
   color: #9ca3af !important;
-  font-size: 12px !important;
+  font-size: 18px !important;
   user-select: none !important;
 }
 
@@ -1342,7 +1342,7 @@
 
 .delete-confirm-title {
   margin: 0 !important;
-  font-size: 14px !important;
+  font-size: 18px !important;
   font-weight: 700 !important;
   color: #0f172a !important;
   line-height: 1.2 !important;
