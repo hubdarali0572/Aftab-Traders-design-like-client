@@ -472,7 +472,7 @@
         <!-- Main Body: Items Grid (Left) + Summary & Buttons (Right) -->
         <div class="flex flex-col lg:flex-row gap-3 items-stretch">
             <!-- Left: Items Grid -->
-            <div class="flex-1 csi-grid-wrap">
+            <div class="flex-1 min-w-0 csi-grid-wrap">
                 <table class="csi-table">
                     <thead>
                         <tr>
@@ -508,35 +508,35 @@
             </div>
 
             <!-- Right: Summary & Actions -->
-            <div class="w-full lg:w-[270px] flex flex-col justify-start py-1">
+            <div class="w-full lg:w-[350px] lg:flex-shrink-0 flex flex-col justify-start py-1">
                 <div class="space-y-2">
                     <div class="flex items-center justify-end gap-2">
-                        <label class="text-[12px] font-bold text-slate-900">Total Amount:</label>
+                        <label class="text-[12px] font-bold text-slate-900 whitespace-nowrap">Total Amount:</label>
                         <input type="text" readonly :value="formatMoney(totalAmount)" class="csi-summary-input">
                     </div>
 
                     <div class="flex items-center justify-end gap-2">
-                        <label class="text-[12px] font-bold text-slate-900">Discount:</label>
+                        <label class="text-[12px] font-bold text-slate-900 whitespace-nowrap">Discount:</label>
                         <input type="number" step="0.01" min="0" :max="totalAmount" x-model="discount" @input="clampDiscount()" class="csi-summary-input editable">
                     </div>
 
                     <div class="flex items-center justify-end gap-2">
-                        <label class="text-[12px] font-bold text-slate-900">Other Expenses:</label>
+                        <label class="text-[12px] font-bold text-slate-900 whitespace-nowrap">Other Expenses:</label>
                         <input type="number" step="0.01" min="0" x-model="otherExpenses" @input="clampOtherExpenses()" class="csi-summary-input editable">
                     </div>
 
                     <div class="flex items-center justify-end gap-2">
-                        <label class="text-[12px] font-bold text-slate-900">Grand Total:</label>
+                        <label class="text-[12px] font-bold text-slate-900 whitespace-nowrap">Grand Total:</label>
                         <input type="text" readonly :value="formatMoney(grandTotal)" class="csi-summary-input">
                     </div>
 
                     <div class="flex items-center justify-end gap-2">
-                        <label class="text-[12px] font-bold text-slate-900">Adj. Amount:</label>
+                        <label class="text-[12px] font-bold text-slate-900 whitespace-nowrap">Adj. Amount:</label>
                         <input type="number" step="0.01" min="0" :max="grandTotal" x-model="adjAmount" @input="clampAdjAmount()" class="csi-summary-input editable">
                     </div>
 
                     <div class="flex items-center justify-end gap-2">
-                        <label class="text-[12px] font-bold text-slate-900">Net Amount:</label>
+                        <label class="text-[12px] font-bold text-slate-900 whitespace-nowrap">Net Amount:</label>
                         <input type="text" readonly :value="formatMoney(netAmount, 0)" class="csi-summary-input font-extrabold">
                     </div>
                 </div>
@@ -547,7 +547,7 @@
                         <span>PCs: <span x-text="totalPcs">0</span></span>
                     </div>
 
-                    <div class="flex items-center justify-end gap-2">
+                    <div class="flex flex-wrap items-center justify-end gap-2">
                         <button type="button" @click="confirmSave()" :disabled="saving" class="csi-win-btn">
                             <i class="fas fa-save text-slate-600"></i>
                             <span x-text="saving ? 'Saving...' : 'Save'"></span>
@@ -593,7 +593,7 @@
 
                     <!-- Body: Items Grid + Summary -->
                     <div class="flex flex-col lg:flex-row gap-3 items-stretch">
-                        <div class="flex-1 csi-grid-wrap !h-72">
+                        <div class="flex-1 min-w-0 csi-grid-wrap !h-72">
                             <table class="csi-table">
                                 <thead>
                                     <tr>
@@ -622,7 +622,7 @@
                             </table>
                         </div>
 
-                        <div class="w-full lg:w-[260px] flex flex-col justify-between py-1">
+                        <div class="w-full lg:w-[330px] lg:flex-shrink-0 flex flex-col justify-between py-1">
                             <div class="space-y-2">
                                 <div class="flex items-center justify-end gap-2">
                                     <label class="text-[12px] font-bold text-slate-900">Total Amount:</label>
