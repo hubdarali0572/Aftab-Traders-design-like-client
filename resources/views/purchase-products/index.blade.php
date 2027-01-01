@@ -914,8 +914,8 @@
                     });
 
                     this.entry = {
-                        product: product,
-                        colour: this.entry.colour,
+                        product: '',
+                        colour: '',
                         ctns: '',
                         pcs: '',
                     };
