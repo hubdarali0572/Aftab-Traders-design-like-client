@@ -16,7 +16,7 @@ class AccountController extends Controller
     public function index(): View
     {
         $accounts = Schema::hasTable('accounts')
-            ? Account::where('is_active', true)->orderBy('id', 'asc')->get()
+            ? Account::where('is_active', true)->orderBy('name', 'asc')->orderBy('id', 'asc')->get()
             : collect();
 
         return view('definitions.accounts.index', compact('accounts'));
@@ -28,7 +28,7 @@ class AccountController extends Controller
     public function deactive(): View
     {
         $accounts = Schema::hasTable('accounts')
-            ? Account::where('is_active', false)->orderBy('id', 'asc')->get()
+            ? Account::where('is_active', false)->orderBy('name', 'asc')->orderBy('id', 'asc')->get()
             : collect();
 
         return view('definitions.accounts.deactive', compact('accounts'));

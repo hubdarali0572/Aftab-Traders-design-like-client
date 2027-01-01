@@ -196,6 +196,7 @@ class ReportController extends Controller
         $accounts = Account::query()
             ->when($filter === 'Local', fn ($q) => $q->whereRaw('LOWER(city_type) = ?', ['local']))
             ->when($filter === 'OutStation', fn ($q) => $q->whereRaw('LOWER(city_type) = ?', ['outstation']))
+            ->orderBy('name', 'asc')
             ->orderBy('id', 'asc')
             ->get(['id', 'name', 'account_title', 'city', 'city_type']);
 
@@ -246,7 +247,7 @@ class ReportController extends Controller
                 'last_payment' => $last ? (float) $last->amount : null,
                 'last_date' => $last ? $last->created_at : null,
             ];
-        });
+        })->sort(fn ($a, $b) => strnatcasecmp(trim((string) $a['name']), trim((string) $b['name'])))->values();
 
         return response()->json([
             'rows' => $rows,
@@ -316,7 +317,14 @@ class ReportController extends Controller
             }
         }
 
-        $rows = $entries->sortBy('created_at')->values();
+        $rows = $entries->sort(function ($a, $b) {
+            $cmp = strnatcasecmp(trim((string) $a['account_name']), trim((string) $b['account_name']));
+            if ($cmp !== 0) {
+                return $cmp;
+            }
+
+            return strcmp((string) $a['created_at'], (string) $b['created_at']);
+        })->values();
 
         return response()->json([
             'rows' => $rows,
@@ -457,6 +465,7 @@ class ReportController extends Controller
                             ->orWhere('id', $search);
                     });
                 })
+                ->orderBy('customer_name', 'asc')
                 ->orderBy('created_at')
                 ->orderBy('id')
                 ->get([
